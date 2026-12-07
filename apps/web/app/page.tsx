@@ -1,16 +1,16 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
   type Query,
   categories,
+  coverCategories,
   districts,
   featured,
   priceLabels,
   readFilters,
   searchPlaces,
 } from "../lib/places";
-import { SiteHeader } from "./chrome";
 import { Icon } from "./ui-icon";
+import "./home.css";
 
 export default async function Home({ searchParams }: { searchParams: Promise<Query> }) {
   const query = await searchParams;
@@ -43,88 +43,125 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
 
   return (
     <>
-      <section className="hero" aria-labelledby="hero-title">
-        <Image src="/photos/saigon.webp" alt="" fill preload sizes="100vw" className="hero-image" />
-        <div className="hero-shade" />
-        <SiteHeader onPhoto />
-        <div className="shell hero-content">
+      <section className="city-cover" aria-labelledby="hero-title">
+        <picture className="cover-photo">
+          <source media="(max-width: 680px)" srcSet="/photos/saigon-river-mobile.webp" />
+          <img
+            src="/photos/saigon-river-1600.webp"
+            srcSet="/photos/saigon-river-1600.webp 1600w, /photos/saigon-river-3600.webp 3600w"
+            sizes="(min-width: 2048px) 1792px, 92vw"
+            alt="Nắng chiều trên sông Sài Gòn, nhìn về những tòa nhà ở trung tâm thành phố"
+            fetchPriority="high"
+          />
+        </picture>
+        <header className="cover-header">
+          <Link href="/" className="cover-brand">
+            <Icon name="compass" /> AI Travel Planner
+          </Link>
+          <div className="cover-nav">
+            <Link href="/trips/new">
+              Tạo chuyến đi <Icon name="up-right" />
+            </Link>
+            <details className="cover-menu">
+              <summary aria-label="Menu điều hướng">
+                <Icon name="menu" />
+              </summary>
+              <nav aria-label="Điều hướng chính">
+                <a href="#kham-pha">Khám phá địa điểm</a>
+                <Link href="/photo-credits">Nguồn ảnh</Link>
+              </nav>
+            </details>
+          </div>
+        </header>
+        <div className="cover-story">
           <h1 id="hero-title">
-            Cuối tuần
+            Một cuối tuần
             <br />ở Sài Gòn.
           </h1>
-          <p>Tìm chỗ muốn ghé. Lên lịch đi chơi vừa với ngân sách của bạn và cả nhóm.</p>
-          <Link className="button button-lime" href="/trips/new">
-            Tạo chuyến đi <Icon name="up-right" />
+          <p>Ghé chợ Bến Thành, dạo qua Bưu điện rồi tìm một quán cà phê gần đó.</p>
+        </div>
+        <div className="cover-index">
+          <nav aria-label="Khám phá theo loại địa điểm">
+            {coverCategories.map(({ category, label, count }) => (
+              <a key={category} href={`/?category=${category}#kham-pha`}>
+                {label} <span>{count}</span>
+              </a>
+            ))}
+          </nav>
+          <Link href="/places/p014" className="cover-postcard">
+            <img src="/photos/post-office.webp" alt="" width="640" height="428" />
+            <span>
+              Bưu điện Trung tâm <Icon name="up-right" />
+            </span>
           </Link>
         </div>
-        <div className="shell hero-bottom">
-          <Link href="#kham-pha">
-            Khám phá địa điểm <Icon name="down" />
-          </Link>
-          <Link href="/photo-credits" className="hero-caption">
-            <Icon name="pin" /> Sông Sài Gòn, TP.HCM
-          </Link>
-        </div>
+        <form action="/#kham-pha" method="get" className="cover-search" id="tim-dia-diem">
+          <label className="search-field">
+            Tìm địa điểm
+            <input
+              type="search"
+              name="q"
+              maxLength={120}
+              defaultValue={filters.q}
+              placeholder="Tên quán, bảo tàng…"
+            />
+          </label>
+          <label>
+            Loại địa điểm
+            <select name="category" defaultValue={filters.category}>
+              <option value="">Tất cả</option>
+              {categories.map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Khu vực
+            <select name="district" defaultValue={filters.district}>
+              <option value="">Tất cả</option>
+              {districts.map((district) => (
+                <option key={district}>{district}</option>
+              ))}
+            </select>
+          </label>
+          <details className="extra-filters">
+            <summary>
+              <strong>Giá &amp; giờ mở cửa</strong>
+              <span>
+                {filters.price || filters.at ? "Đang lọc" : "Tùy chọn"} <Icon name="chevron" />
+              </span>
+            </summary>
+            <div className="filter-panel">
+              <label>
+                Mức giá
+                <select name="price" defaultValue={filters.price}>
+                  <option value="">Tất cả</option>
+                  {priceLabels.map((label, i) => (
+                    <option key={label} value={i + 1}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Mở cửa lúc (giờ TP.HCM)
+                <input type="datetime-local" name="at" defaultValue={filters.at} />
+              </label>
+            </div>
+          </details>
+          <button type="submit">
+            <Icon name="search" /> Tìm kiếm
+          </button>
+        </form>
       </section>
       <main id="main" className="shell discovery">
         <section id="kham-pha" aria-labelledby="places-heading">
           <div className="discovery-heading">
-            <h2 id="places-heading">
-              Khám phá
-              <br /> địa điểm
-            </h2>
-            <p>Từ quán quen đến góc phố mới. Chọn nơi phù hợp với ngày giờ và túi tiền của bạn.</p>
+            <h2 id="places-heading">Khám phá địa điểm</h2>
+            <a href="#tim-dia-diem">Chỉnh bộ lọc ↑</a>
           </div>
-          <form action="/#kham-pha" method="get" className="filters">
-            <label className="search-field">
-              Tìm địa điểm
-              <input
-                type="search"
-                name="q"
-                maxLength={120}
-                defaultValue={filters.q}
-                placeholder="Tên quán, bảo tàng…"
-              />
-            </label>
-            <label>
-              Loại địa điểm
-              <select name="category" defaultValue={filters.category}>
-                <option value="">Tất cả</option>
-                {categories.map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Khu vực
-              <select name="district" defaultValue={filters.district}>
-                <option value="">Tất cả</option>
-                {districts.map((district) => (
-                  <option key={district}>{district}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Mức giá
-              <select name="price" defaultValue={filters.price}>
-                <option value="">Tất cả</option>
-                {priceLabels.map((label, i) => (
-                  <option key={label} value={i + 1}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Mở cửa lúc (giờ TP.HCM)
-              <input type="datetime-local" name="at" defaultValue={filters.at} />
-            </label>
-            <button className="button button-dark" type="submit">
-              <Icon name="search" /> Tìm kiếm
-            </button>
-          </form>
           {filters.dateInvalid && (
             <p className="filter-note">
               Ngày giờ mở cửa chưa đúng định dạng. Hãy chọn lại để lọc theo giờ.

@@ -2,7 +2,6 @@ import Link from "next/link";
 import { SiteHeader } from "../chrome";
 
 const photos = [
-  ["Saigon Skyline", "David Stanley", "Saigon_Skyline.jpg", "4.0", "by"],
   ["War Remnants Museum", "Christophe95", "War_Remnants_Museum.jpg", "4.0", "by-sa"],
   ["Bến Thành Market", "Lerdsuwa", "HCMC_Ben_Thanh.jpg", "3.0", "by-sa"],
   [
@@ -22,8 +21,14 @@ export default function Credits() {
           ← Trang chủ
         </Link>
         <h1>Nguồn ảnh</h1>
-        <p>Ảnh từ Wikimedia Commons, được thu nhỏ, cắt theo khung hiển thị và chuyển sang WebP.</p>
+        <p>Ảnh được cắt theo khung hiển thị và chuyển sang WebP.</p>
         <ul className="credit-list">
+          <li>
+            <a href="https://www.pexels.com/photo/stunning-sunset-over-saigon-river-skyline-32499986/">
+              Stunning Sunset over Saigon River Skyline
+            </a>{" "}
+            · Đan Thy Nguyễn Mai · <a href="https://www.pexels.com/license/">Pexels License</a>
+          </li>
           {photos.map(([title, author, file, version, kind]) => (
             <li key={file}>
               <a href={`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}`}>

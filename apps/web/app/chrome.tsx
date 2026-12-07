@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Icon } from "./ui-icon";
 
-export function SiteHeader({ onPhoto = false }: { onPhoto?: boolean }) {
+export function SiteHeader() {
   return (
-    <header className={onPhoto ? "header header-photo" : "header"}>
+    <header className="header">
       <div className="shell header-inner">
         <Link href="/" className="brand">
           <Icon name="compass" /> AI Travel Planner
@@ -28,7 +28,7 @@ export function SiteFooter() {
       <div className="credits">
         <span>Nguồn dữ liệu và ảnh</span>
         <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
-        <Link href="/photo-credits">Wikimedia Commons</Link>
+        <Link href="/photo-credits">Tác giả ảnh</Link>
         <a href="https://open-meteo.com/">Open-Meteo</a>
       </div>
     </footer>

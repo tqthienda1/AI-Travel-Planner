@@ -223,3 +223,9 @@ Date: 2026-11-25 to 2026-11-26 (GMT+7). Owner: Thịnh Nguyễn Đặng Đức.
 - Rejected a flattened opening-hours window because a venue can close between two periods. The date/time filter checks each published period and considers periods that carry over from the previous weekday.
 - Added tests for unaccented search, menu lookup, split opening hours, and overnight hours. The trip entry stores a browser draft; group persistence and itinerary generation belong to later work.
 - Verified the workspace checks, a production Next.js build, and browser flows at desktop and phone sizes. Browser checks covered combined filters, menu details, return navigation, and saving and reopening a trip draft.
+
+### Home visual revision
+
+- The owner rejected the original typography and soft photography and supplied a new visual reference. Codex adapted the framed photograph, two-line headline, inset place preview and search bar to the Saigon guide. The category links show counts from the local dataset.
+- Replaced the 1,024 px cover with a photograph by Đan Thy Nguyễn Mai. The 6,019 × 4,013 original supplies two landscape sizes and a separate phone crop. Updated the three venue images from larger source files and bundled the Vietnamese subsets of Fraunces and Manrope locally.
+- Checked the layout in Chrome from 320 to 2,048 CSS pixels wide and exercised search, opening-time filters, place details, return navigation and trip entry on desktop and phone.

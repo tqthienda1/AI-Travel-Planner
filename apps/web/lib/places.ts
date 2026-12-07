@@ -32,6 +32,11 @@ export const categories = [
 ].sort((a, b) => byLabel(a[1], b[1]));
 export const districts = [...new Set(placeData.map((place) => place.district))].sort(byLabel);
 
+export const coverCategories = ["cafe", "street_food", "market", "museum"].map((category) => {
+  const places = placeData.filter((place) => place.category === category);
+  return { category, label: places[0]?.category_vi, count: places.length };
+});
+
 function fold(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
 }
