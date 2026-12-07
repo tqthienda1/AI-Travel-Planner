@@ -1,1 +1,4 @@
 * text=auto eol=lf
+
+# Keep the published dataset byte-for-byte.
+data/atp-data-export/** -text

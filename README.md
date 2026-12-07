@@ -4,7 +4,7 @@ CSC13114 (`2609-AWAD-23KTPM1`) class project — an AI-assisted weekend trip sch
 
 ## Current state
 
-PA#2 harness, quality gate, and endpoint contract deliverables are in place on `main`: a runnable TypeScript/Fastify API (`GET /health`, `POST /plans/{planId}/save` with deterministic cost calculation, 5-rule backend validator, and 23 RFC 9457 contract tests), shared Zod/RFC 9457 schemas, Biome/TypeScript/Vitest/secret-scanner checks, GitHub Actions CI with protected `main` branch rules, `AGENTS.md`, `docs/permissions.md`, `docs/security.md`, `docs/contract/post-plans-save.md`, `PA2.md`, `AI-LOG.md`, and `SELF_ASSESSMENT_REPORT.md`. The React/Next.js frontend, PostgreSQL persistence, and live Groq LLM client are planned for PA#3+.
+PA#2 harness, quality gate, and endpoint contract deliverables are in place on `main`: a runnable TypeScript/Fastify API (`GET /health`, `POST /plans/{planId}/save` with deterministic cost calculation, 5-rule backend validator, and 23 RFC 9457 contract tests), shared Zod/RFC 9457 schemas, Biome/TypeScript/Vitest/secret-scanner checks, GitHub Actions CI with protected `main` branch rules, `AGENTS.md`, `docs/permissions.md`, `docs/security.md`, `docs/contract/post-plans-save.md`, `PA2.md`, `AI-LOG.md`, and `SELF_ASSESSMENT_REPORT.md`. The PA#3 Home page runs in the React/Next.js app. PostgreSQL persistence and a live Groq LLM client are planned for later PA#3 work.
 
 ## Stack
 
@@ -85,6 +85,10 @@ node scripts/scan-secrets.mjs
 The scanner exits `0` when configured patterns find nothing, `1` for policy findings and `2` for incomplete inspection. It covers reachable history, the index and working files including ignored local env files, with redacted diagnostics. Read [scope and limitations](docs/security.md). A shallow checkout must be completed before scanning. Never copy real local credentials into a verification clone.
 
 ## Local Development
+
+Start the travel website with `pnpm dev:web` and open <http://localhost:3000>. It uses the checked place and menu files from `data/atp-data-export/`. Home searches on the server, and opening-time filters use Ho Chi Minh City local time. The first trip screen saves a draft in the current browser.
+
+For a production build, run `pnpm --filter @ai-travel-planner/web build` and `pnpm --filter @ai-travel-planner/web start`.
 
 Start the API server in watch mode:
 

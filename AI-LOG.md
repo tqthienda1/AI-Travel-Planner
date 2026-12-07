@@ -216,3 +216,10 @@ Date: 2026-11-25 to 2026-11-26 (GMT+7). Owner: Thịnh Nguyễn Đặng Đức.
 ## Remaining evidence
 
 - Final team sign-off on `SELF_ASSESSMENT_REPORT.md`, final `pa2` tag on `main` + green tag CI run, and external redacted Groq Free Plan dashboard evidence if available.
+
+## KAN-14: Home and place discovery
+
+- Codex used Impeccable and the team's approved wireframe to build the Home page and place details. The visual reference informed the photo-led opening and staggered discovery section. The implementation uses credited Wikimedia Commons photos of Ho Chi Minh City.
+- Rejected a flattened opening-hours window because a venue can close between two periods. The date/time filter checks each published period and considers periods that carry over from the previous weekday.
+- Added tests for unaccented search, menu lookup, split opening hours, and overnight hours. The trip entry stores a browser draft; group persistence and itinerary generation belong to later work.
+- Verified the workspace checks, a production Next.js build, and browser flows at desktop and phone sizes. Browser checks covered combined filters, menu details, return navigation, and saving and reopening a trip draft.

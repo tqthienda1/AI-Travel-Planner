@@ -17,7 +17,8 @@
     "test:security": "node --test tests/security/scan-secrets.test.mjs",
     "secrets:check": "node scripts/scan-secrets.mjs",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test",
-    "dev:api": "pnpm --filter @ai-travel-planner/api dev"
+    "dev:api": "pnpm --filter @ai-travel-planner/api dev",
+    "dev:web": "pnpm --filter @ai-travel-planner/web dev"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
