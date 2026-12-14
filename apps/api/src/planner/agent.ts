@@ -107,7 +107,7 @@ const ranking = z
         z
           .object({
             id,
-            ratings: z.array(z.number().min(0).max(10)),
+            ratings: z.array(z.number().int().min(0).max(10)),
             reason: z.string().min(1).max(250),
             period: z.enum(["morning", "afternoon", "evening"]),
           })
