@@ -38,6 +38,30 @@ it("aborts a stalled model after 90 seconds", async () => {
     vi.useRealTimers();
   }
 });
+it("executes exactly twelve valid calls and rejects malformed arguments before dispatch", () => {
+  const run = new Run();
+  const read = vi.fn(() => []);
+  for (let i = 0; i < 13; i++) run.tool("get_profile", { member: "me" }, read);
+  expect(read).toHaveBeenCalledTimes(12);
+  expect(run.warning).toBe("TOOLS");
+  const other = new Run();
+  other.tool("get_menu", { place: "p001", userId: "unexpected" }, read);
+  expect(read).toHaveBeenCalledTimes(12);
+});
+it("removes arbitrary user text and rejects a model-supplied total before accepting a repair", async () => {
+  const run = new Run();
+  const fake = vi.fn(async (data: { places: { id: string }[] }) => {
+    const scores = data.places
+      .slice(0, 8)
+      .map((p) => ({ id: p.id, ratings: [5, 6], reason: "OK", period: "morning" }));
+    return run.repairs ? { scores } : { scores, total: 1 };
+  });
+  const result = await propose(run, trip, [["art", "do not transmit"], ["cafe"]], null, fake);
+  expect(result).toHaveLength(8);
+  expect(run.repairs).toBe(1);
+  expect(run.prompts[0]?.interests).toEqual([["art"], ["cafe"]]);
+  expect(run.warning).toBe("");
+});
 it("uses only the approved fields and respects pins and removals", async () => {
   const run = new Run();
   const fake = vi.fn(async (data: { places: { id: string }[] }) => ({
@@ -47,8 +71,8 @@ it("uses only the approved fields and respects pins and removals", async () => {
   }));
   const list = await propose(run, trip, [["cafe"], ["food"]], null, fake);
   expect(Object.keys(fake.mock.calls[0]?.[0] ?? {}).sort()).toEqual(["interests", "places"]);
-  const pin = list[0]?.id ?? "",
-    remove = list[1]?.id ?? "";
+  const pin = list[0]?.id ?? "";
+  const remove = list[1]?.id ?? "";
   const result = buildSchedule(
     run,
     trip,

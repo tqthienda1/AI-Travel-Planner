@@ -128,16 +128,17 @@ export async function propose(
   model?: Model,
   member = "me",
 ) {
-  const interests = (run.profiles ??=
+  run.profiles ??=
     run.tool("get_profile", { member }, () =>
       profiles.map((row) =>
         row.filter((tag) => [...catalog.values()].some((p) => p.interests.includes(tag))),
       ),
-    ) ?? []);
+    ) ?? [];
+  const interests = run.profiles;
   const rain = run.tool("get_weather", { date: trip.date }, () => forecast);
   if (rain === undefined) return [];
-  const pool = (run.pool ??= run.tool("search_places", {}, () => [...catalog.values()]) ?? []);
-  const choices = pool
+  run.pool ??= run.tool("search_places", {}, () => [...catalog.values()]) ?? [];
+  const choices = run.pool
     .flatMap((p) => {
       const distance = travel(trip.origin, p.id);
       const window = slot(trip, p.id, minutes(trip.start) + distance, rain);
@@ -157,7 +158,7 @@ export async function propose(
           ratings,
           period,
           score,
-          reason: p.category_vi + " · " + p.district,
+          reason: `${p.category_vi} · ${p.district}`,
           category: p.category,
           district: p.district,
           interests: p.interests,
@@ -222,8 +223,8 @@ export function buildSchedule(
   limit = 3,
 ) {
   const stops: Stop[] = [];
-  let prev = trip.origin,
-    at = minutes(trip.start);
+  let prev = trip.origin;
+  let at = minutes(trip.start);
   const ordered = [...choices].sort(
     (a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id)),
   );

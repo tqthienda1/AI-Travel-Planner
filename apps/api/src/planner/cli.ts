@@ -1,4 +1,4 @@
-import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { Run, propose, buildSchedule, toWire } from "./agent.js";
@@ -23,10 +23,14 @@ const request = z.object({
 });
 const [dir, file, out] = process.argv.slice(2);
 if (!dir || !file || !out) throw new Error("Usage: pnpm agent DATA REQUESTS OUTPUT");
+for (const name of ["plans", "tool-log", "audit"]) {
+  if (existsSync(join(out, `${name}.jsonl`)))
+    throw new Error("Use a new output folder to preserve the previous run.");
+}
 for (const name of ["places.json", "menu_items.json", "travel_time_matrix.json"]) {
-  const pinned = readFileSync(new URL("../../../../data/atp-data-export/" + name, import.meta.url));
+  const pinned = readFileSync(new URL(`../../../../data/atp-data-export/${name}`, import.meta.url));
   if (!readFileSync(join(dir, name)).equals(pinned))
-    throw new Error("Expected product owner release 50d277c for " + name);
+    throw new Error(`Expected product owner release 50d277c for ${name}`);
 }
 const weather = z
   .object({
@@ -39,9 +43,9 @@ const weather = z
   })
   .parse(JSON.parse(readFileSync(join(dir, "weather.json"), "utf8")));
 const model = configuredModel();
-const plans = [],
-  logs = [],
-  audit = [];
+const plans = [];
+const logs = [];
+const audit = [];
 for (const line of readFileSync(file, "utf8")
   .split(/\r?\n/)
   .filter((s) => s.trim())) {
@@ -95,6 +99,7 @@ for (const line of readFileSync(file, "utf8")
   audit.push({
     requestId: r.id,
     mode: model ? "groq" : "offline",
+    ...(model ? { model: process.env.GROQ_MODEL } : {}),
     warning: run.warning,
     prompts: run.prompts,
   });
@@ -102,8 +107,8 @@ for (const line of readFileSync(file, "utf8")
 mkdirSync(out, { recursive: true });
 for (const [name, rows] of Object.entries({ plans, "tool-log": logs, audit })) {
   writeFileSync(
-    join(out, name + ".jsonl"),
-    rows.map((row) => JSON.stringify(row)).join("\n") + "\n",
+    join(out, `${name}.jsonl`),
+    `${rows.map((row) => JSON.stringify(row)).join("\n")}\n`,
     { flag: "wx" },
   );
 }
@@ -114,3 +119,7 @@ console.log(
   audit.filter((a) => a.warning).length,
   "warnings",
 );
+if (model && audit.some((row) => row.warning || row.prompts.length === 0)) {
+  console.error("Incomplete Groq run. Check warnings in audit.jsonl before scoring.");
+  process.exitCode = 1;
+}

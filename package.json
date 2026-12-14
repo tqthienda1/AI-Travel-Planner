@@ -10,6 +10,8 @@
   },
   "scripts": {
     "agent": "tsx apps/api/src/planner/cli.ts",
+    "agent:groq": "node --import ./scripts/groq.mjs --import tsx apps/api/src/planner/cli.ts",
+    "dev:api:groq": "node --import ./scripts/groq.mjs --import tsx apps/api/src/index.ts",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",

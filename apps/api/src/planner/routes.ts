@@ -96,10 +96,7 @@ export async function plannerRoutes(app: FastifyInstance) {
     sessions.set(token, { user, group });
     reply.header(
       "Set-Cookie",
-      "atp_session=" +
-        token +
-        "; Path=/; HttpOnly; SameSite=Lax" +
-        (process.env.NODE_ENV === "production" ? "; Secure" : ""),
+      `atp_session=${token}; Path=/; HttpOnly; SameSite=Lax${process.env.NODE_ENV === "production" ? "; Secure" : ""}`,
     );
     return state({ user, group });
   });

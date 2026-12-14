@@ -26,8 +26,8 @@ export function menu(key: string) {
   return menus.get(key) ?? [];
 }
 export function travel(a: string, b: string) {
-  const i = indexes.get(a),
-    j = indexes.get(b);
+  const i = indexes.get(a);
+  const j = indexes.get(b);
   return i === undefined || j === undefined
     ? Number.POSITIVE_INFINITY
     : (matrix.minutes[i]?.[j] ?? Number.POSITIVE_INFINITY);
@@ -39,7 +39,7 @@ export function clock(n: number) {
   return [Math.floor(n / 60), n % 60].map((x) => String(x).padStart(2, "0")).join(":");
 }
 export function periods(place: Place, date: string) {
-  const day = new Date(date + "T00:00Z").getUTCDay();
+  const day = new Date(`${date}T00:00Z`).getUTCDay();
   const keys = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
   const windows = (index: number, offset: number) => {
     const key = keys[index];
@@ -82,14 +82,14 @@ export function validatePlan(
   cost = computeCost(stops, trip.caps.length),
 ) {
   const errors = [...cost.errors];
-  let prev = trip.origin,
-    at = minutes(trip.start);
+  let prev = trip.origin;
+  let at = minutes(trip.start);
   const legs: number[] = [];
   if (!stops.length) errors.push("EMPTY");
   for (const s of stops) {
     const p = catalog.get(s.id);
-    const from = minutes(s.start),
-      to = minutes(s.end);
+    const from = minutes(s.start);
+    const to = minutes(s.end);
     if (!p) {
       errors.push("PLACE");
       continue;

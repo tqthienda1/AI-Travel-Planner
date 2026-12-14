@@ -3,7 +3,7 @@ import type { Model } from "./agent.js";
 import type { Forecast } from "./catalog.js";
 
 export function configuredModel(): Model | undefined {
-  if (process.env.ATP_LIVE_MODEL !== "1") return;
+  if (process.env.NODE_ENV === "test" || process.env.ATP_LIVE_MODEL !== "1") return;
   const key = process.env.GROQ_API_KEY;
   const model = process.env.GROQ_MODEL;
   if (!model || !key) throw new Error("Live ranking requires server-side Groq configuration.");
@@ -11,7 +11,7 @@ export function configuredModel(): Model | undefined {
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       signal,
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify({
         model,
         temperature: 0,
@@ -40,12 +40,10 @@ export function inForecast(date: string, asOf: string) {
 export async function liveWeather(date: string): Promise<Forecast> {
   const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
   if (!inForecast(date, today)) return null;
+  if (process.env.NODE_ENV === "test") return {};
   try {
     const response = await fetch(
-      "https://api.open-meteo.com/v1/forecast?latitude=10.7769&longitude=106.7009&hourly=precipitation_probability&timezone=Asia%2FHo_Chi_Minh&start_date=" +
-        date +
-        "&end_date=" +
-        date,
+      `https://api.open-meteo.com/v1/forecast?latitude=10.7769&longitude=106.7009&hourly=precipitation_probability&timezone=Asia%2FHo_Chi_Minh&start_date=${date}&end_date=${date}`,
       { signal: AbortSignal.timeout(4000) },
     );
     if (!response.ok) return {};
