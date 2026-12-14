@@ -13,7 +13,7 @@ import {
   type Trip,
   type Forecast,
 } from "./catalog.js";
-import { configuredModel, liveWeather } from "./provider.js";
+import { configureGroq, liveWeather } from "./provider.js";
 import { webHoliday } from "@ai-travel-planner/shared";
 
 import { openDatabase, type Member, type Group } from "./database.js";
@@ -77,7 +77,7 @@ export async function plannerRoutes(
   app.addHook("onClose", async () => clearInterval(cleanup));
   const sessions = new Map<string, Session>();
   const groups = new Map<string, Group>();
-  const model = configuredModel();
+  const groq = configureGroq();
   async function identify(req: FastifyRequest): Promise<Session | "UNVERIFIED" | undefined> {
     if (db) {
       const key = sessionKey(req);
@@ -175,12 +175,30 @@ export async function plannerRoutes(
       const trip = { ...input, caps: caps(group, input.budget), holiday: webHoliday(input.date) };
       const run = new Run();
       const rain = await liveWeather(trip.date);
+      let lastHttpStatus: number | null = null;
+      const model = groq?.(({ status }) => {
+        lastHttpStatus = status;
+      });
       const choices = await propose(
         run,
         trip,
         group.members.map((m) => m.interests),
         rain,
         model,
+      );
+      const live = !!model && run.prompts.length > 0 && !run.warning && choices.length >= 8;
+      const source =
+        choices.length < 8 ? "unavailable" : !model ? "offline" : live ? "groq" : "fallback";
+      req.log.info(
+        {
+          event: "planner.ranking",
+          source,
+          lastHttpStatus,
+          attempts: run.prompts.length,
+          repairs: run.repairs,
+          warning: run.warning || null,
+        },
+        "Planner ranking",
       );
       if (choices.length < 8) return fail(422, "FEW");
       const key = randomUUID();
@@ -197,7 +215,7 @@ export async function plannerRoutes(
         draft: key,
         choices: choices.map(describe),
         warning: run.warning,
-        live: Boolean(model) && !run.warning,
+        live,
         holiday: trip.holiday,
         missingWeather: rain !== null && !Object.keys(rain).length,
         group: state(session),

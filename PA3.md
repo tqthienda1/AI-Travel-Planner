@@ -35,6 +35,23 @@ Day one is the request's `asOf` date or today in Ho Chi Minh City. Through day s
 
 ## Live Groq evaluation
 
+### Web evidence (KAN-31)
+
+The [route tests](apps/api/tests/kan31.test.ts) replace the HTTP transport before enabling the provider. They cover a rejected model total, server-side menu pricing, filtered interests, the seven tool names, fallback and the 2-repair, 12-call and 90-second limits. Run `pnpm exec vitest run apps/api/tests/kan31.test.ts`. These tests and the recorded CLI run do **not** establish that a public deployment uses Groq.
+
+On an approved deployment, request suggestions in a demo session. Compare the result label with the Fastify `planner.ranking` event for the same proposal request. Record the build revision, time, label and sanitized event, not credentials, cookies, prompts, account details or entire server logs.
+
+| Web result | Event `source` | Interpretation |
+| --- | --- | --- |
+| Groq AI | `groq` | The server accepted a provider ranking. Verify a successful `lastHttpStatus`, at least one attempt and no warning. |
+| Gợi ý cục bộ, with a warning | `fallback` | The local shortlist replaced an unsuccessful provider result. Even HTTP 200 can return an invalid ranking. |
+| Gợi ý cục bộ, no warning | `offline` | Groq was disabled. |
+| Too few choices | `unavailable` | No usable shortlist was returned. |
+
+`attempts` counts ranking attempts, not individual HTTP retries or tool calls. `lastHttpStatus` is the most recent HTTP status recorded by the adapter, or null if none was recorded. This event describes ranking only, not final validation or Save.
+
+### Local demo and recorded CLI run
+
 To run the Groq website alongside the offline demo, open two PowerShell terminals at the repository root. Use the private profile below. Only the API process loads it.
 
 ```powershell

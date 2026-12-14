@@ -11,11 +11,22 @@ export type GroqCall = {
   remainingTokens: number;
 };
 
-export function configuredModel(record?: (call: GroqCall) => void): Model | undefined {
+type Recorder = (call: GroqCall) => void;
+
+export function configuredModel(record?: Recorder): Model | undefined {
+  return configureGroq()?.(record);
+}
+
+// Validate configuration once at startup. Each request gets its own observer.
+export function configureGroq() {
   if (process.env.NODE_ENV === "test" || process.env.ATP_LIVE_MODEL !== "1") return;
   const key = process.env.GROQ_API_KEY;
   const model = process.env.GROQ_MODEL;
   if (!model || !key) throw new Error("Live ranking requires server-side Groq configuration.");
+  return (record?: Recorder) => groqModel(key, model, record);
+}
+
+function groqModel(key: string, model: string, record?: Recorder): Model {
   return async (prompt, signal) => {
     const count = prompt.interests.length;
     const send = () =>

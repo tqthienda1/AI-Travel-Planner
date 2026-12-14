@@ -315,3 +315,9 @@ Date: 2026-11-25 to 2026-11-26 (GMT+7). Owner: Thịnh Nguyễn Đặng Đức.
 - Replaced the site typography with locally hosted Literata and Inter, including Vietnamese subsets, and adjusted display weights across Home and the subpages.
 - Aligned the Home cover and discovery panel with one responsive frame so their edges match at every viewport size.
 - Reduced the width and padding of the Home hero search and planning controls, with a compact layout on phones.
+
+## KAN-31: Web ranking evidence and offline limit tests
+
+- GPT-6.3 Astra (max) added request-scoped [ranking events](apps/api/src/planner/routes.ts) and [tests](apps/api/tests/kan31.test.ts) with simulated Groq responses. The four initial evidence tests failed because the API emitted no ranking event. Both budget tests already passed.
+- **Changed:** Capture the provider status per request rather than across users. The event contains only the source, last recorded HTTP status, attempt and repair counts, and warning code. The tests also check both prompts after a rejected total and recompute charges from the server menu.
+- **Rejected:** Treating HTTP 200 as proof of an accepted ranking. Three simulated HTTP 200 responses with invalid scores exhausted both repairs and produced a local draft instead. The recorded CLI runs do not verify the public UI. No live provider request was made for this change.
