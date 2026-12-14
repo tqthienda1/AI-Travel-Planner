@@ -11,7 +11,7 @@ Use Node 22 and pnpm 9.12.0. Run `pnpm install --frozen-lockfile` and `pnpm chec
 3. Choose a date, hours and total budget. Request suggestions, pin one place, remove another and confirm. Review the generated times, menu choices and cost per person. Change one time, recheck and correct any violation.
 4. Refresh the second browser before and after Save. Only the saved schedule should appear. The browser's local form draft never publishes a schedule.
 
-Accounts, sessions, group preferences and saved schedules survive API restarts in PostgreSQL. Private proposals expire after one hour or an API restart. The current web form covers a single day. The CLI supports the one- and two-day dev requests. Holiday-aware planning and automatic repair of invalid schedules remain incomplete. The two model retries currently handle invalid ranking output.
+Accounts, sessions, group preferences and saved schedules survive API restarts in PostgreSQL. Private proposals expire after one hour or an API restart. The current web form covers a single day. The CLI supports the one- and two-day dev requests. Automatic repair of invalid schedules remains incomplete. The two model retries currently handle invalid ranking output.
 
 ## Data and reproducibility
 
@@ -24,6 +24,14 @@ node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/trave
 ```
 
 Use a fresh output directory each time. The [committed offline report](runs/pa3-offline/report.json) records 12 plans from 12 requests, zero violations and 134 valid tool records out of 134. Each two-day request currently receives one stop per day. The scorer checks validity. It cannot establish the quality of the recommendations, the confirmation flow or the presence of a real model.
+
+### Holidays and rain
+
+The CLI reads each date's `holiday` from the supplied `weather.json`, even outside the rain window. The Home filters, opening badges and planner API share the same holiday rules. The web server uses the [class calendar](data/atp-data-export/weather.json) first. For other dates it recognises selected fixed holidays plus the first day of Tết and Hùng Kings' Day in 2026 and 2027. The [calendar](packages/shared/src/holidays.ts) covers the named dates only. It does not infer substitute days off or entire holiday breaks. Sources include the government notices for [Tết 2026](https://xaydungchinhsach.chinhphu.vn/danh-sach-dia-diem-ban-phao-hoa-cua-34-tinh-thanh-chao-nam-moi-binh-ngo-2026-119260212095133877.htm), [Hùng Kings' Day 2026](https://xaydungchinhsach.chinhphu.vn/chi-tiet-thoi-gian-ke-hoach-to-chuc-gio-to-hung-vuong-le-hoi-den-hung-va-tuan-van-hoa-du-lich-dat-to-2026-119260329161504959.htm) and the [2027 calendar](https://xaydungchinhsach.chinhphu.vn/lich-nghi-tet-nghi-le-2027-119261115134738791.htm).
+
+The agent and final validator use the same opening periods. The [class catalog](data/atp-data-export/README.md) stores exceptions as prose. The reviewed closure for Ba Lù (`p141`) excludes it on the first day of Tết. If no special hours are documented, the usual weekday hours, breaks and closures apply. Longer hours mentioned only in notes cannot extend the periods accepted by the [scorer](data/travel-eval/eval.mjs). On holidays the model receives a per-place indication of whether holiday opening is documented. Users see a reminder to check the hours.
+
+Day one is the request's `asOf` date or today in Ho Chi Minh City. Through day seven, each hour touched by an outdoor visit must have a forecast of at most 60%. A visit ending at 10:00 excludes the 10:00 hour. A missing hour blocks outdoor visits that overlap it. The scheduler retries at the next hour within the same opening period, subject to the trip end and minimum visit length. Save refreshes the forecast. If validation fails, subsequent reviews use that latest result, including an unavailable forecast. From day eight the rain rule is inactive. The [API tests](apps/api/tests/weather.test.ts) use simulated forecasts and the [CLI test](apps/api/tests/weather-cli.test.ts) uses temporary files with network requests blocked. The class dev set alone has no holiday or hour above 60%.
 
 ## Live Groq evaluation
 
@@ -67,7 +75,7 @@ node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/trave
 | Criterion | Maximum | Local evidence | Required before submission |
 | --- | ---: | --- | --- |
 | Search and groups | 20 | [Place tests](apps/web/tests/places.test.ts), [group API](apps/api/src/planner/routes.ts) | Verify invitations and search on the public deployment with four accounts |
-| Agent | 25 | [Loop](apps/api/src/planner/agent.ts), [provider](apps/api/src/planner/provider.ts), [fake model tests](apps/api/tests/agent.test.ts), [live requests](runs/pa3-groq/audit.jsonl) | Verify the public UI with Groq and finish holiday handling and plan repair |
+| Agent | 25 | [Loop](apps/api/src/planner/agent.ts), [provider](apps/api/src/planner/provider.ts), [holiday and weather tests](apps/api/tests/weather.test.ts), [fake model tests](apps/api/tests/agent.test.ts), [live requests](runs/pa3-groq/audit.jsonl) | Verify the public UI with Groq and finish plan repair |
 | Two confirmations | 15 | [Screen](apps/web/app/trips/new/plan-flow.tsx), [two-session tests](apps/api/tests/gates.test.ts) | Record the end-to-end flow on desktop and check mobile layout |
 | Validator | 20 | [Five checks](apps/api/src/planner/catalog.ts), [rule tests](apps/api/tests/planner.test.ts) | Repeat invalid edits and direct Save requests against the deployment |
 | Command and eval | 10 | [CLI](apps/api/src/planner/cli.ts), [live run](runs/pa3-groq/) | Re-score from the final submission archive |

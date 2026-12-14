@@ -1,5 +1,21 @@
 # AI assistance log
 
+## KAN-32 · Review follow-up · 14 December 2026
+
+**Changed.** Codex reproduced the review findings and updated the draft forecast after the server checks that the draft is still current. Reviews now reflect a rejected Save without another weather request. Web and CLI share the nullable hourly schema. The scheduler checks later hours inside each opening period. Home and the planner share the holiday rules, including normalised Vietnamese labels and Propaganda's published year-round opening.
+
+**Rejected.** Reusing the original proposal forecast after a failed Save could incorrectly clear a rain warning. Discarding all 24 readings for one missing hour also hid visits with full forecast coverage. Missing data still blocks the affected outdoor visits.
+
+**Evidence.** Six cases failed against `d3ad3a4` with the assertions in `799792b`. All 17 tests in the weather, CLI weather and place discovery suites passed after the changes. The simulated Save sequence returned 422 for rain and then for a forecast outage. Each following review retained the corresponding error and the group had no saved schedule. The offline scorer passed all 12 plans and 134 tool calls. Plans and tool records matched the archived offline run after excluding elapsed seconds.
+
+## KAN-32 · Holiday hours and rain · 14 December 2026
+
+**Changed.** OpenAI Codex compared the class catalog, scorer and project brief, traced the unused holiday field and added a server calendar, a holiday notice and shared checks for proposals, edits and Save. The CLI keeps holiday information beyond the rain window. It accepts missing hourly values and blocks outdoor stops touching those hours.
+
+**Rejected.** Extending visits into longer holiday hours from prose would fail the scorer's weekday check. Closing every paid attraction on holidays would contradict the shared catalog. The [documented policy](PA3.md#holidays-and-rain) preserves weekly periods and applies the explicit first-day-of-Tết closure for Ba Lù.
+
+**Evidence.** Before implementation, the tests in `e1aba40` reproduced a holiday suggestion for a closed café, an absent holiday in the API response and a CLI parse failure on null rain. The [API tests](apps/api/tests/weather.test.ts) and [CLI test](apps/api/tests/weather-cli.test.ts) passed after the change. A simulated increase from 60% to 61% at Save returned 422 and left the shared list empty. TypeScript initially widened the new place field to a string. Typing the prompt explicitly fixed the check. A fresh offline run of the original class scorer passed all 12 requests with zero violations and 134 valid tool records. No live model or weather API was called.
+
 ## KAN-14 · SMTP and proxy review · 14 December 2026
 
 **Local checks.** The first format check requested another pass on the reset error expression. Codex extracted the predicate and reran formatting. The secret scanner flagged the Vietnamese validation message assigned to the PASSWORD translation key in both the index and the working tree. The UI now shares one length hint between the placeholder and both validation messages. Scanner rules were unchanged.

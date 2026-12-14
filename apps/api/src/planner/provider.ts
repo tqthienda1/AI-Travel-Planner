@@ -104,6 +104,7 @@ export function configuredModel(record?: (call: GroqCall) => void): Model | unde
     return JSON.parse(body.choices[0]?.message.content ?? "null");
   };
 }
+export const hourlyRain = z.array(z.number().min(0).max(100).nullable()).length(24);
 export function inForecast(date: string, asOf: string) {
   const diff = Date.parse(date) - Date.parse(asOf);
   return diff >= 0 && diff < 7 * 86400000;
@@ -121,11 +122,12 @@ export async function liveWeather(date: string): Promise<Forecast> {
     const body = z
       .object({
         hourly: z.object({
-          precipitation_probability: z.array(z.number().min(0).max(100)).length(24),
+          precipitation_probability: hourlyRain,
         }),
       })
       .parse(await response.json());
-    return body.hourly.precipitation_probability;
+    const rain = body.hourly.precipitation_probability;
+    return rain.every((value) => value === null) ? {} : rain;
   } catch {
     return {};
   }

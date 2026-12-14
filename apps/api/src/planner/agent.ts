@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { holidayHours } from "@ai-travel-planner/shared";
 import {
   catalog,
   clock,
@@ -62,7 +63,14 @@ export class Run {
   }
 }
 type Prompt = {
-  places: { id: string; category: string; district: string; interests: string[]; period: string }[];
+  places: {
+    id: string;
+    category: string;
+    district: string;
+    interests: string[];
+    period: string;
+    holidayHours?: ReturnType<typeof holidayHours>;
+  }[];
   interests: string[][];
 };
 export type Model = (prompt: Prompt, signal: AbortSignal) => Promise<unknown>;
@@ -113,11 +121,16 @@ export type Candidate = z.infer<typeof ranking>["scores"][number];
 function slot(trip: Trip, key: string, arrival: number, rain: Forecast) {
   const p = catalog.get(key);
   if (!p) return;
-  for (const [open, close] of periods(p, trip.date)) {
-    const start = Math.max(open, arrival);
-    const end = Math.min(start + p.typical_duration_min, close, minutes(trip.end));
-    if (end - start >= Math.min(30, p.typical_duration_min) && !rainError(p, start, end, rain))
-      return { start, end };
+  for (const [open, close] of periods(p, trip.date, trip.holiday)) {
+    const until = Math.min(close, minutes(trip.end));
+    const minimum = Math.min(30, p.typical_duration_min);
+    let start = Math.max(open, arrival);
+    while (start + minimum <= until) {
+      const end = Math.min(start + p.typical_duration_min, until);
+      if (!rainError(p, start, end, rain)) return { start, end };
+      // Rain and missing data change only at hour boundaries.
+      start = (Math.floor(start / 60) + 1) * 60;
+    }
   }
 }
 export async function propose(
@@ -135,13 +148,16 @@ export async function propose(
       ),
     ) ?? [];
   const interests = run.profiles;
-  const rain = run.tool("get_weather", { date: trip.date }, () => forecast);
-  if (rain === undefined) return [];
+  const weather = run.tool("get_weather", { date: trip.date }, () => ({
+    rain: forecast,
+    holiday: trip.holiday,
+  }));
+  if (!weather) return [];
   run.pool ??= run.tool("search_places", {}, () => [...catalog.values()]) ?? [];
   const choices = run.pool
     .flatMap((p) => {
       const distance = travel(trip.origin, p.id);
-      const window = slot(trip, p.id, minutes(trip.start) + distance, rain);
+      const window = slot(trip, p.id, minutes(trip.start) + distance, weather.rain);
       const standard = menu(p.id)[0];
       if (!window || p.ticket_price_vnd == null || !standard) return [];
       // Filter unaffordable standard admissions before spending the per-day call budget.
@@ -174,7 +190,7 @@ export async function propose(
     period: period as Candidate["period"],
   }));
   if (!model || run.warning || choices.length < 8) return fallback;
-  const prompt = {
+  const prompt: Prompt = {
     interests,
     places: choices.map(({ id, category, district, interests, period }) => ({
       id,
@@ -182,6 +198,7 @@ export async function propose(
       district,
       interests,
       period,
+      ...(weather.holiday ? { holidayHours: holidayHours(id, trip.date, weather.holiday) } : {}),
     })),
   };
   while (!run.warning) {

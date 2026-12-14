@@ -2,6 +2,14 @@ import { describe, expect, it } from "vitest";
 import { getMenu, isOpenAt, readFilters, searchPlaces } from "../lib/places";
 
 describe("place discovery", () => {
+  it("respects Ba Lu's first-day closure for both date and open-now filters", () => {
+    const cafe = expect.objectContaining({ id: "p141" });
+    const tet = "2027-02-06T09:00";
+    expect(searchPlaces(readFilters({ at: "2027-02-13T09:00" }))).toContainEqual(cafe);
+    expect(searchPlaces(readFilters({ at: tet }))).not.toContainEqual(cafe);
+    expect(searchPlaces(readFilters({ openNow: "1" }), tet)).not.toContainEqual(cafe);
+  });
+
   it("matches unaccented names and returns the published menu for the place", () => {
     const results = searchPlaces(readFilters({ q: "chung tich chien tranh", category: "museum" }));
     expect(results.map(({ id }) => id)).toEqual(["p001"]);
