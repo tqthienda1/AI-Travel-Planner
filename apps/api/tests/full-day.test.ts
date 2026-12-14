@@ -3,6 +3,7 @@ import { configuredModel } from "../src/planner/provider.js";
 import { buildApp } from "../src/app.js";
 import { Run, propose, buildSchedule, type Model } from "../src/planner/agent.js";
 import { catalog, minutes, validatePlan } from "../src/planner/catalog.js";
+import { dayOptions, dayRoute, search } from "../src/planner/day.js";
 
 const trip = {
   origin: "p079",
@@ -16,6 +17,56 @@ const interests = [["history", "cafe"]];
 const original = ["p004", "p016", "p034", "p143", "p129", "p138", "p132", "p140"];
 
 describe("full-day planning", () => {
+  it("prefers evening coverage over a seventh stop when the cap is tight", async () => {
+    const day = { ...trip, budget: 120000, caps: [120000] };
+    const run = new Run();
+    await propose(run, day, interests, null);
+    const choices = ["p121", "p033", "p082", "p088", "p063", "p029", "p001", "p004"].map((id) => ({
+      id,
+      period: id === "p121" ? ("evening" as const) : ("morning" as const),
+      reason: "OK",
+      ratings: [id === "p121" ? 10 : 5],
+    }));
+    const { stops, report } = buildSchedule(run, day, choices, [], null);
+    expect(stops.at(-1)?.end).toBe(day.end);
+    expect(stops.length).toBeGreaterThanOrEqual(5);
+    expect(report.errors).toEqual([]);
+    expect(report.total).toBeLessThanOrEqual(day.budget);
+    expect(report).toEqual(validatePlan(day, stops, null));
+    expect(run.log.length).toBeLessThanOrEqual(12);
+  });
+
+  it.each([
+    ["p012", "11:45"],
+    ["p047", "11:45"],
+    ["p141", "11:50"],
+  ] as const)("labels %s by the first reachable hour across noon", (id, start) => {
+    const day = { ...trip, start, end: "20:45" };
+    const pool = search(day.origin);
+    expect(pool.get(id)?.distance).toBeGreaterThan(minutes("12:00") - minutes(start));
+    const rows = [id, "p016", "p004", "p087", "p017", "p079"].map((key) => ({
+      id: key,
+      category: catalog.get(key)?.category ?? "",
+      period: "afternoon",
+    }));
+    const options = dayOptions(day, rows, pool, null);
+    expect(options.find((p) => p.id === id)?.period).toBe("afternoon");
+  });
+
+  it("scores a missing rating as zero without poisoning route comparisons", () => {
+    const pool = search(trip.origin);
+    const ranked = (ratings: number[]) =>
+      original.map((id) => ({
+        id,
+        period: "morning" as const,
+        reason: "OK",
+        ratings,
+      }));
+    const expected = dayRoute(trip, ranked([0]), [], null, pool, 7);
+    expect(expected).toBeDefined();
+    expect(dayRoute(trip, ranked([]), [], null, pool, 7)).toEqual(expected);
+  });
+
   it("asks Groq for every full-day option so it cannot truncate the dinner shortlist", async () => {
     const send = vi.fn<typeof fetch>().mockResolvedValue(
       Response.json({
