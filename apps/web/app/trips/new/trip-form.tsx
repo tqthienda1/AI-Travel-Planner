@@ -2,8 +2,10 @@
 
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
+import { PlanFlow, type Location } from "./plan-flow";
 
 const draftKey = "atp.trip-draft.v1";
+
 type Draft = {
   name: string;
   date: string;
@@ -12,12 +14,33 @@ type Draft = {
   origin: string;
   budget: string;
 };
+
+export type TripPrefill = Partial<Omit<Draft, "name">>;
+
 const empty: Draft = { name: "", date: "", start: "09:00", end: "17:00", origin: "", budget: "" };
 
-export function TripForm() {
-  const [draft, setDraft] = useState(empty);
-  const [status, setStatus] = useState("");
+function applyPrefill(base: Draft, prefill?: TripPrefill): Draft {
+  if (!prefill) return base;
+  return {
+    ...base,
+    date: prefill.date || base.date,
+    start: prefill.start || base.start,
+    end: prefill.end || base.end,
+    origin: prefill.origin || base.origin,
+    budget: prefill.budget || base.budget,
+  };
+}
+
+export function TripForm({ prefill, places }: { prefill?: TripPrefill; places: Location[] }) {
+  const hasPrefill = Boolean(
+    prefill && (prefill.date || prefill.start || prefill.end || prefill.origin || prefill.budget),
+  );
+  const [draft, setDraft] = useState<Draft>(() => applyPrefill(empty, prefill));
+  const [status, setStatus] = useState(
+    hasPrefill && prefill?.origin ? "Kiểm tra điểm xuất phát trước khi tìm gợi ý." : "",
+  );
   const [invalidTime, setInvalidTime] = useState(false);
+
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(draftKey);
@@ -28,15 +51,16 @@ export function TripForm() {
           const restored = { ...current };
           for (const key of Object.keys(empty) as (keyof Draft)[]) {
             const value = (values as Partial<Draft>)[key];
-            if (typeof value === "string") restored[key] = value;
+            if (typeof value === "string" && value) restored[key] = value;
           }
-          return restored;
+          return applyPrefill(restored, prefill);
         });
       }
     } catch {
       /* The form remains available when storage is unavailable. */
     }
-  }, []);
+  }, [prefill]);
+
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (draft.start >= draft.end) {
@@ -51,6 +75,7 @@ export function TripForm() {
       setStatus("Thiết bị chưa lưu được bản nháp. Kiểm tra quyền lưu trữ của trình duyệt.");
     }
   }
+
   function field(label: string, key: keyof Draft, type = "text") {
     return (
       <label>
@@ -72,20 +97,46 @@ export function TripForm() {
       </label>
     );
   }
+
   return (
-    <form className="trip-form" onSubmit={save}>
-      {field("Tên chuyến đi", "name")}
-      {field("Ngày đi", "date", "date")}
-      <div className="form-pair">
-        {field("Giờ bắt đầu", "start", "time")}
-        {field("Giờ kết thúc", "end", "time")}
-      </div>
-      {field("Điểm xuất phát", "origin")}
-      {field("Ngân sách (đồng)", "budget", "number")}
-      <button className="button button-dark" type="submit">
-        Lưu thông tin bản nháp
-      </button>
-      <output>{status}</output>
-    </form>
+    <PlanFlow draft={draft} places={places}>
+      <form className="trip-form" onSubmit={save}>
+        <h2>Thông tin chuyến đi</h2>
+        {field("Tên chuyến đi", "name")}
+        {field("Ngày đi", "date", "date")}
+        <div className="form-pair">
+          {field("Giờ bắt đầu", "start", "time")}
+          {field("Giờ kết thúc", "end", "time")}
+        </div>
+        <label>
+          Điểm xuất phát
+          <select
+            value={places.find((p) => p.id === draft.origin || p.name === draft.origin)?.id ?? ""}
+            onChange={(e) => setDraft({ ...draft, origin: e.target.value })}
+            required
+          >
+            <option value="">
+              {draft.origin ? `Chọn địa điểm gần ${draft.origin}` : "Chọn địa điểm tại TP.HCM"}
+            </option>
+            {[...places]
+              .sort(
+                (a, b) =>
+                  Number(b.district === draft.origin) - Number(a.district === draft.origin) ||
+                  a.name.localeCompare(b.name, "vi"),
+              )
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} · {p.district}
+                </option>
+              ))}
+          </select>
+        </label>
+        {field("Tổng ngân sách (đồng)", "budget", "number")}
+        <button className="button secondary" type="submit">
+          Lưu nháp trên máy
+        </button>
+        <output>{status}</output>
+      </form>
+    </PlanFlow>
   );
 }
