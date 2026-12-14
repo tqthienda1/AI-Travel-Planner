@@ -1,5 +1,6 @@
 import { PROBLEM_CONTENT_TYPE, createProblemDetails } from "@ai-travel-planner/shared";
 import Fastify, { type FastifyInstance } from "fastify";
+import { plannerRoutes } from "./planner/routes.js";
 import { registerPlansSavePlugin } from "./plans-save/route.js";
 import type { PlansSaveRuntimeOptions } from "./plans-save/types.js";
 
@@ -21,6 +22,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   });
 
   app.register(registerPlansSavePlugin, options.plansSave ?? {});
+  app.register(plannerRoutes, { prefix: "/planner" });
 
   app.setNotFoundHandler((request, reply) => {
     const problem = createProblemDetails({
