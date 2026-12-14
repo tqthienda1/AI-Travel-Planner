@@ -6,10 +6,18 @@ Run one [Render Free web service](https://render.com/docs/free) for the demo. Us
 
 1. Deploy the reviewed revision from the repository root using Node 22 and pnpm 9.12.0. Keep automatic deploys off while testing the ticket branch. Build with `pnpm install --frozen-lockfile --prod=false && pnpm build`. Start with `node --import tsx apps/api/src/production.ts`. The runtime needs the workspace's pinned tooling.
 2. Configure the service's private environment. Set `DATABASE_URL` to a dedicated direct Neon connection URI with the database name and `?sslmode=verify-full`. Use the project database role with table creation rights. Set `APP_ORIGIN` to the assigned HTTPS origin without a path. Set `HOST` to `0.0.0.0` and let Render supply `PORT`.
-3. Set `SMTP_HOST` to `smtp-relay.brevo.com`, `SMTP_PORT` to `2525`, `SMTP_FROM` to an approved sender, and `SMTP_USER` and `SMTP_PASSWORD` to the private SMTP login and key. [Brevo supports port 2525](https://help.brevo.com/hc/en-us/articles/10905415650322-Which-SMTP-port-should-I-use-Port-587-465-or-2525). Render Free blocks 25, 465 and 587. The API requires STARTTLS. Verify actual delivery with a controlled mailbox before handoff.
+3. Configure [Google Apps Script](#google-apps-script) for account mail. Leave SMTP settings unset on this service.
 4. Keep `ATP_LIVE_MODEL=0` and Groq credentials unset until separately authorized. Follow the [live ranking checks](../PA3.md) after approval.
 
 Fastify initializes PostgreSQL before Next.js opens the public port. Fastify listens on an ephemeral loopback port. The launcher sets the internal origin and trusts only the local Next.js hop. Leave `TRUSTED_EDGE_IP` unset unless the immediate proxy address and its forwarding behavior are verified. Requests behind a shared edge can share a rate limit. See [request limits](accounts.md#request-limits).
+
+## Google Apps Script
+
+Use the approved sender's Google account. Create a private standalone Apps Script project and copy [account-mail.gs](../scripts/account-mail.gs) into the editor. Set a random signing key of at least 32 characters as `APPS_SCRIPT_SECRET` in Script Properties and the API's private environment. Never put its value in the script source, project notes or browser code.
+
+Deploy a [web app](https://developers.google.com/apps-script/guides/web) that runs as the owner and accepts requests from anyone. The script independently requires a valid signature. Grant permission to send mail. Set `APPS_SCRIPT_URL` on the API to the deployed HTTPS URL ending in `/exec`. Deploy a new version after script changes. Check the [daily recipient quota](https://developers.google.com/apps-script/guides/services/quotas) before testing.
+
+Fastify signs the recipient, purpose, token, website origin and timestamp. The script rejects requests outside a two-minute window and records accepted signatures under a lock to prevent replay. It builds only verification and password reset messages. The API requires an explicit acknowledgement before activating a link. A transport failure preserves the previous valid link. There is no automatic SMTP retry. Verify receipt and link behavior with an authorized mailbox.
 
 ## Four demo accounts
 

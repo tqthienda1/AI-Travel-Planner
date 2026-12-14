@@ -153,6 +153,8 @@ Every value in `.env.example` is deliberately empty. Keep private values outside
 | `PORT` | API listen port; defaults to `3001` when unset |
 | `DATABASE_URL` | Server-only PostgreSQL connection string |
 | `APP_ORIGIN` | Trusted website origin for account links, including the local web port |
+| `APPS_SCRIPT_URL` | Deployed Google Apps Script HTTPS endpoint for account mail, ending in `/exec` |
+| `APPS_SCRIPT_SECRET` | Server-only HMAC key shared with Script Properties. See [mail setup](docs/deployment.md#google-apps-script) |
 | `SMTP_HOST` | Outgoing mail server. Development defaults to local Mailpit |
 | `SMTP_PORT` | SMTP port, 1025 for Mailpit, 465 for implicit TLS or 587 for STARTTLS |
 | `SMTP_FROM` | Sender email address |

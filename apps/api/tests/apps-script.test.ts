@@ -20,7 +20,7 @@ function fakeGoogle() {
   const sendEmail = vi.fn();
   const properties = new Map([["APPS_SCRIPT_SECRET", secret]]);
   const relay = runInNewContext(
-    readFileSync(new URL("../../../scripts/account-mail.gs", import.meta.url), "utf8") + "\ndoPost",
+    `${readFileSync(new URL("../../../scripts/account-mail.gs", import.meta.url), "utf8")}\ndoPost`,
     {
       PropertiesService: {
         getScriptProperties: () => ({
@@ -75,8 +75,26 @@ it("rejects stale messages and multiple recipients even with a valid signature",
   expect(sendEmail).not.toHaveBeenCalled();
 });
 
+it("fetches Google's acknowledgement without reposting the signed message", async () => {
+  const url = "https://script.googleusercontent.com/macros/echo?test=1";
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.redirect(url, 302))
+    .mockResolvedValueOnce(new Response("sent"));
+  vi.stubGlobal("fetch", request);
+  await accountMailer(config)(message);
+  expect(request.mock.calls[1]?.[0].href).toBe(url);
+  expect(request.mock.calls[1]?.[1]).toEqual({
+    redirect: "error",
+    signal: expect.any(AbortSignal),
+  });
+  request.mockResolvedValueOnce(Response.redirect("https://example.test/", 302));
+  await expect(accountMailer(config)(message)).rejects.toThrow("Account email delivery failed.");
+  expect(request).toHaveBeenCalledTimes(3);
+});
+
 it("fails closed on partial settings, untrusted URLs and missing delivery acknowledgement", async () => {
-  for (const url of ["", "https://example.test/exec", endpoint + "?debug=true"]) {
+  for (const url of ["", "https://example.test/exec", `${endpoint}?debug=true`]) {
     expect(() => accountMailer({ ...config, APPS_SCRIPT_URL: url })).toThrow();
   }
   expect(() => accountMailer({ ...config, APPS_SCRIPT_SECRET: "" })).toThrow();
