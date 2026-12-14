@@ -2,7 +2,7 @@ import { z } from "zod";
 import places from "../../../../data/atp-data-export/places.json" with { type: "json" };
 import items from "../../../../data/atp-data-export/menu_items.json" with { type: "json" };
 import matrix from "../../../../data/atp-data-export/travel_time_matrix.json" with { type: "json" };
-import { holidayHours } from "./holidays.js";
+import { holidayHours } from "@ai-travel-planner/shared";
 
 export const id = z.string().regex(/^p\d{3}$/);
 export const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);

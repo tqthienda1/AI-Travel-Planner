@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { holidayHours } from "./holidays.js";
+import { holidayHours } from "@ai-travel-planner/shared";
 import {
   catalog,
   clock,
@@ -122,10 +122,15 @@ function slot(trip: Trip, key: string, arrival: number, rain: Forecast) {
   const p = catalog.get(key);
   if (!p) return;
   for (const [open, close] of periods(p, trip.date, trip.holiday)) {
-    const start = Math.max(open, arrival);
-    const end = Math.min(start + p.typical_duration_min, close, minutes(trip.end));
-    if (end - start >= Math.min(30, p.typical_duration_min) && !rainError(p, start, end, rain))
-      return { start, end };
+    const until = Math.min(close, minutes(trip.end));
+    const minimum = Math.min(30, p.typical_duration_min);
+    let start = Math.max(open, arrival);
+    while (start + minimum <= until) {
+      const end = Math.min(start + p.typical_duration_min, until);
+      if (!rainError(p, start, end, rain)) return { start, end };
+      // Rain and missing data change only at hour boundaries.
+      start = (Math.floor(start / 60) + 1) * 60;
+    }
   }
 }
 export async function propose(

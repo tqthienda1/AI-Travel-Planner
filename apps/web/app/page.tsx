@@ -5,7 +5,7 @@ import {
   districts,
   featured,
   formatDuration,
-  isOpenAt,
+  isPlaceOpenAt,
   nowInHoChiMinh,
   priceLabels,
   readFilters,
@@ -285,7 +285,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
             <ul className="place-grid">
               {visiblePlaces.map((place) => {
                 const href = `/places/${place.id}${returnQuery ? `?from=${encodeURIComponent(returnQuery)}` : ""}`;
-                const open = isOpenAt(place.opening_hours, hcmcNow);
+                const open = isPlaceOpenAt(place, hcmcNow);
                 return (
                   <li key={place.id}>
                     <Link href={href} className="place-card">

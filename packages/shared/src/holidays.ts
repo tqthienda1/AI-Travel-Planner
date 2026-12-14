@@ -1,4 +1,4 @@
-import weather from "../../../../data/atp-data-export/weather.json" with { type: "json" };
+import weather from "../../../data/atp-data-export/weather.json" with { type: "json" };
 
 // Class dates (including an explicit null) take precedence. Open-Meteo only supplies rain.
 const classDays = new Map(Object.entries(weather.days));
@@ -44,13 +44,15 @@ const holidayOpening = new Set([
   "p073",
   "p078",
   "p108",
+  "p121",
 ]);
 
 export function holidayHours(id: string, date: string, holiday: string | null | undefined) {
   if (!holiday) return;
   if (
     id === "p141" &&
-    (lunarDates.get(date) === tetDayOne || /^m[ùồ]ng (1|một) tết\b/iu.test(holiday.trim()))
+    (lunarDates.get(date) === tetDayOne ||
+      /^m[ùồ]ng (1|một) tết\b/iu.test(holiday.trim().normalize("NFC")))
   )
     return "closed";
   return holidayOpening.has(id) ? "listed" : "weekday_fallback";

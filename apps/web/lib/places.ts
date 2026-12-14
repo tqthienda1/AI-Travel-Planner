@@ -1,5 +1,6 @@
 import menuData from "../../../data/atp-data-export/menu_items.json";
 import placeData from "../../../data/atp-data-export/places.json";
+import { holidayHours, webHoliday } from "../../../packages/shared/src/holidays";
 
 export type Place = (typeof placeData)[number];
 export type Query = Record<string, string | string[] | undefined>;
@@ -96,6 +97,14 @@ export function isOpenAt(hours: OpeningHours, localTime: string) {
   return matchesPeriod(today, time) || matchesPeriod(yesterday, time + 1440);
 }
 
+export function isPlaceOpenAt(place: Place, localTime: string) {
+  const date = localTime.slice(0, 10);
+  return (
+    holidayHours(place.id, date, webHoliday(date)) !== "closed" &&
+    isOpenAt(place.opening_hours, localTime)
+  );
+}
+
 export function readFilters(query: Query) {
   const value = (key: string) => (typeof query[key] === "string" ? query[key] : "");
   const at = value("at") ?? "";
@@ -135,7 +144,7 @@ export function searchPlaces(
     if (district && place.district !== district) return false;
     if (price && String(place.price_level) !== price) return false;
     if (indoor && place.indoor_outdoor !== indoor) return false;
-    if (checkTime && !isOpenAt(place.opening_hours, checkTime)) return false;
+    if (checkTime && !isPlaceOpenAt(place, checkTime)) return false;
     if (terms.length === 0) return true;
     const searchable = fold(
       [place.name, place.name_en, place.category_vi, place.district, place.description].join(" "),

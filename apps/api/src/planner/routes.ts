@@ -14,7 +14,7 @@ import {
   type Forecast,
 } from "./catalog.js";
 import { configuredModel, liveWeather } from "./provider.js";
-import { webHoliday } from "./holidays.js";
+import { webHoliday } from "@ai-travel-planner/shared";
 
 import { openDatabase, type Member, type Group } from "./database.js";
 import { sessionKey, authRoutes } from "./auth.js";
@@ -246,6 +246,8 @@ export async function plannerRoutes(
       return fail(409, "CHANGED");
     const existing = group.saved.find((s) => s.draft === key);
     if (existing) return existing;
+    // Even a rejected Save establishes the forecast for subsequent edits.
+    if (action === "save") draft.rain = forecast;
     const report = validatePlan({ ...trip, caps: caps(group, trip.budget) }, stops, forecast);
     const { pins, remove } = draft.confirmed;
     if (pins.some((k) => !stops.some((s) => s.id === k))) report.errors.push("PIN");

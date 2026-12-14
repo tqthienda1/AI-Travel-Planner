@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-32 · Review follow-up · 14 December 2026
+
+**Changed.** Codex reproduced the review findings and updated the draft forecast after the server checks that the draft is still current. Reviews now reflect a rejected Save without another weather request. Web and CLI share the nullable hourly schema. The scheduler checks later hours inside each opening period. Home and the planner share the holiday rules, including normalised Vietnamese labels and Propaganda's published year-round opening.
+
+**Rejected.** Reusing the original proposal forecast after a failed Save could incorrectly clear a rain warning. Discarding all 24 readings for one missing hour also hid visits with full forecast coverage. Missing data still blocks the affected outdoor visits.
+
+**Evidence.** Six cases failed against `d3ad3a4` with the assertions in `799792b`. All 17 tests in the weather, CLI weather and place discovery suites passed after the changes. The simulated Save sequence returned 422 for rain and then for a forecast outage. Each following review retained the corresponding error and the group had no saved schedule. The offline scorer passed all 12 plans and 134 tool calls. Plans and tool records matched the archived offline run after excluding elapsed seconds.
+
 ## KAN-32 · Holiday hours and rain · 14 December 2026
 
 **Changed.** OpenAI Codex compared the class catalog, scorer and project brief, traced the unused holiday field and added a server calendar, a holiday notice and shared checks for proposals, edits and Save. The CLI keeps holiday information beyond the rain window. It accepts missing hourly values and blocks outdoor stops touching those hours.

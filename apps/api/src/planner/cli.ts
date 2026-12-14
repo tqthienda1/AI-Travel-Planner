@@ -4,7 +4,7 @@ import { setTimeout as pause } from "node:timers/promises";
 import { z } from "zod";
 import { Run, propose, buildSchedule, toWire } from "./agent.js";
 import { id, time, money } from "./catalog.js";
-import { configuredModel, inForecast, type GroqCall } from "./provider.js";
+import { configuredModel, hourlyRain, inForecast, type GroqCall } from "./provider.js";
 
 const request = z.object({
   id: z.string(),
@@ -37,7 +37,7 @@ const weather = z
   .object({
     days: z.record(
       z.object({
-        rain: z.array(z.number().min(0).max(100).nullable()).length(24),
+        rain: hourlyRain,
         holiday: z.string().nullable(),
       }),
     ),
