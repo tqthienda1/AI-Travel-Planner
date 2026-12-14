@@ -47,16 +47,25 @@ export class Run {
   remaining() {
     return 90000 - (Date.now() - this.started);
   }
+  get toolsLeft() {
+    return 12 - this.log.length;
+  }
+  active(required = 0) {
+    if (this.remaining() <= 0) this.warning ||= "TIME";
+    if (required > this.toolsLeft) this.warning ||= "TOOLS";
+    return !this.warning;
+  }
+  beginRepair(required = 0) {
+    if (!this.active(required)) return false;
+    if (this.repairs >= 2) {
+      this.warning = "REPAIRS";
+      return false;
+    }
+    this.repairs++;
+    return true;
+  }
   tool<T>(tool: keyof typeof tools, args: unknown, read: () => T) {
-    if (this.warning) return;
-    if (this.remaining() <= 0) {
-      this.warning = "TIME";
-      return;
-    }
-    if (this.log.length >= 12) {
-      this.warning = "TOOLS";
-      return;
-    }
+    if (!this.active(1)) return;
     this.log.push({ tool, args, seq: this.log.length + 1 });
     if (!tools[tool].safeParse(args).success) return;
     return read();
@@ -77,13 +86,10 @@ export type Model = (prompt: Prompt, signal: AbortSignal) => Promise<unknown>;
 export async function runModel(run: Run, model: Model, prompt: Prompt) {
   const ctrl = new AbortController();
   let timeout: ReturnType<typeof setTimeout> | undefined;
-  if (run.remaining() <= 0) {
-    run.warning = "TIME";
-    return;
-  }
+  if (!run.active()) return;
   try {
     run.prompts.push(prompt);
-    return await Promise.race([
+    const output = await Promise.race([
       model(prompt, ctrl.signal),
       new Promise<undefined>((resolve) => {
         timeout = setTimeout(() => {
@@ -93,8 +99,10 @@ export async function runModel(run: Run, model: Model, prompt: Prompt) {
         }, run.remaining());
       }),
     ]);
+    // A late response may resolve before an overdue timer runs.
+    if (run.active()) return output;
   } catch {
-    run.warning ||= "MODEL";
+    if (run.active()) run.warning = "MODEL";
     return;
   } finally {
     clearTimeout(timeout);
@@ -118,7 +126,7 @@ const ranking = z
   })
   .strict();
 export type Candidate = z.infer<typeof ranking>["scores"][number];
-function slot(trip: Trip, key: string, arrival: number, rain: Forecast) {
+function slot(trip: Trip, key: string, arrival: number, rain: Forecast, compact = false) {
   const p = catalog.get(key);
   if (!p) return;
   for (const [open, close] of periods(p, trip.date, trip.holiday)) {
@@ -126,7 +134,7 @@ function slot(trip: Trip, key: string, arrival: number, rain: Forecast) {
     const minimum = Math.min(30, p.typical_duration_min);
     let start = Math.max(open, arrival);
     while (start + minimum <= until) {
-      const end = Math.min(start + p.typical_duration_min, until);
+      const end = Math.min(start + (compact ? minimum : p.typical_duration_min), until);
       if (!rainError(p, start, end, rain)) return { start, end };
       // Rain and missing data change only at hour boundaries.
       start = (Math.floor(start / 60) + 1) * 60;
@@ -213,11 +221,7 @@ export async function propose(
       )
         return rows;
     }
-    if (run.repairs >= 2) {
-      run.warning ||= "REPAIRS";
-      break;
-    }
-    if (!run.warning) run.repairs++;
+    if (!run.beginRepair()) break;
   }
   return fallback;
 }
@@ -230,6 +234,19 @@ export function toWire(date: string, stops: Stop[], members: string[]) {
     items: s.items.map((item, i) => ({ item, for: [members[i] ?? "me"] })),
   }));
 }
+type Draft = { stops: Stop[]; report: ReturnType<typeof validatePlan> };
+type Menu = ReturnType<typeof menu>;
+
+function selectItem(entries: Menu, cheaper: boolean) {
+  const first = entries[0];
+  // Never substitute a concession ticket, fee or unrelated item for admission.
+  if (!cheaper || !first || (first.kind !== "food" && first.kind !== "drink")) return first;
+  return entries.reduce(
+    (best, item) => (item.kind === first.kind && item.price_vnd < best.price_vnd ? item : best),
+    first,
+  );
+}
+
 export function buildSchedule(
   run: Run,
   trip: Trip,
@@ -238,46 +255,114 @@ export function buildSchedule(
   rain: Forecast,
   members = trip.caps.map((_, i) => String(i)),
   limit = 3,
-) {
-  const stops: Stop[] = [];
-  let prev = trip.origin;
-  let at = minutes(trip.start);
-  const ordered = [...choices].sort(
-    (a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id)),
-  );
-  for (const p of ordered) {
-    if (stops.length >= limit || run.warning) break;
-    const window = slot(trip, p.id, at + travel(prev, p.id), rain);
-    if (!window) continue;
-    if (run.log.length + 4 > 12) break;
-    const gap = run.tool("get_travel_time", { from: prev, to: p.id }, () => travel(prev, p.id));
-    const entries = run.tool("get_menu", { place: p.id }, () => menu(p.id));
-    if (!entries || gap === undefined) break;
-    const item = entries[0];
-    if (!item) continue;
-    const stop = {
-      id: p.id,
-      start: clock(window.start),
-      end: clock(window.end),
-      items: members.map(() => item.item_id),
-    };
-    // Prefer a standard ticket. Never silently select a discounted child ticket.
-    if (
-      !pins.includes(p.id) &&
-      computeCost([...stops, stop], members.length).perPerson.some(
-        (n) => n > Math.min(...trip.caps, trip.budget / members.length),
-      )
-    )
-      continue;
-    stops.push(stop);
-    at = window.end;
-    prev = p.id;
+): Draft {
+  // Restrict all attempts to the caller's selection. Only the server repairs the
+  // schedule: it never sends caps, money, member IDs or validator details to Groq.
+  const required = choices.filter((p) => pins.includes(p.id));
+  const optional = choices.filter((p) => !pins.includes(p.id));
+  const menus = new Map<string, Menu>();
+  const legs = new Map<string, number>();
+  const ceiling = Math.min(...trip.caps, trip.budget / members.length);
+  let last: Draft | undefined;
+  let compact = false;
+  let cheaper = false;
+
+  while (run.active()) {
+    const stops: Stop[] = [];
+    let prev = trip.origin;
+    let at = minutes(trip.start);
+    let spent = 0;
+    let skippedForBudget = false;
+    let earlierPin: string | undefined;
+    // validate_plan computes fresh costs itself on retries. The initial pass also
+    // calls compute_cost explicitly, as in the original seven-tool flow.
+    const reserve = last ? 1 : 2;
+    const order = last && required.length ? required : [...required, ...optional];
+    for (const { id } of order) {
+      if (stops.length >= limit || !run.active()) break;
+      const pinned = pins.includes(id);
+      const leg = `${prev}:${id}`;
+      const gap = legs.get(leg) ?? travel(prev, id);
+      const window = slot(trip, id, at + gap, rain, compact);
+      if (!window) {
+        if (pinned) break;
+        continue;
+      }
+      // If a later pin closes before this visit can even begin, validate the
+      // partial draft now. Spending two more lookups could prevent a repair.
+      if (pinned) {
+        earlierPin = required.slice(stops.length + 1).find((pin) => {
+          const place = catalog.get(pin.id);
+          const hours = place ? periods(place, trip.date, trip.holiday) : [];
+          return hours.length > 0 && hours.every(([, end]) => end <= window.start);
+        })?.id;
+        if (earlierPin) break;
+      }
+      // Reuse only identical lookups within this build. Reserve a validator call
+      // before acquiring any new leg/menu, even when an attempt did not fit.
+      const needed = reserve + Number(!legs.has(leg)) + Number(!menus.has(id));
+      if (run.toolsLeft < needed) {
+        if (pinned || (!stops.length && !skippedForBudget)) run.warning = "TOOLS";
+        break;
+      }
+      if (!legs.has(leg)) {
+        const value = run.tool("get_travel_time", { from: prev, to: id }, () => gap);
+        if (value === undefined) break;
+        legs.set(leg, value);
+      }
+      const entries = menus.get(id) ?? run.tool("get_menu", { place: id }, () => menu(id));
+      if (!entries) break;
+      menus.set(id, entries);
+      const item = selectItem(entries, cheaper);
+      if (!item) continue;
+      if (!pinned && spent + item.price_vnd > ceiling) {
+        skippedForBudget = true;
+        continue;
+      }
+      stops.push({
+        id,
+        start: clock(window.start),
+        end: clock(window.end),
+        items: members.map(() => item.item_id),
+      });
+      spent += item.price_vnd;
+      at = window.end;
+      prev = id;
+      if (spent > ceiling) break;
+    }
+    if (!run.active(reserve)) break;
+    const args = { stops: toWire(trip.date, stops, members) };
+    const cost = last
+      ? undefined
+      : run.tool("compute_cost", args, () => computeCost(stops, members.length));
+    const report = run.tool("validate_plan", args, () => validatePlan(trip, stops, rain, cost));
+    if (!report) {
+      run.warning ||= "SCHEMA";
+      break;
+    }
+    const missing = pins.filter((pin) => !stops.some((s) => s.id === pin));
+    if (missing.length) report.errors.push("PIN");
+    last = { stops, report };
+    if (!run.active() || !report.errors.length || !run.beginRepair(1)) break;
+
+    if (earlierPin)
+      required.sort((a, b) => Number(b.id === earlierPin) - Number(a.id === earlierPin));
+    else if (compact && missing.length)
+      required.sort((a, b) => Number(missing.includes(b.id)) - Number(missing.includes(a.id)));
+    compact ||= report.errors.some(
+      (e) =>
+        ["PIN", "HOURS", "TRAVEL", "RAIN", "FORECAST"].includes(e) ||
+        (e === "EMPTY" && !skippedForBudget),
+    );
+    cheaper ||= report.errors.some(
+      (e) => e === "CAP" || e === "TOTAL" || (e === "EMPTY" && skippedForBudget),
+    );
   }
-  const args = { stops: toWire(trip.date, stops, members) };
-  const cost = run.tool("compute_cost", args, () => computeCost(stops, members.length));
-  const report =
-    run.tool("validate_plan", args, () => validatePlan(trip, stops, rain, cost)) ??
-    validatePlan(trip, stops, rain);
-  if (pins.some((pin) => !stops.some((s) => s.id === pin))) report.errors.push("PIN");
-  return { stops, report };
+  // Never run unlogged validation after a limit. Only return a checked draft.
+  return (
+    last ?? {
+      stops: [],
+      report: { errors: [run.warning || "SCHEMA"], legs: [], costs: [], perPerson: [], total: 0 },
+    }
+  );
 }

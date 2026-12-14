@@ -27,6 +27,7 @@ type Group = {
 };
 type Proposal = {
   draft: string;
+  remainingMs: number;
   choices: Candidate[];
   live: boolean;
   warning: string;
@@ -56,6 +57,14 @@ const messages: Record<string, string> = {
   HOURS: "Giờ ghé không phù hợp với giờ mở cửa hoặc khung giờ chuyến đi.",
   TRAVEL: "Không đủ thời gian di chuyển.",
   PIN: "Không xếp được tất cả điểm đã ghim. Hãy thử ít điểm hơn.",
+  MODEL: "Groq chưa trả được kết quả.",
+  TIME: "Đã hết 90 giây tạo lịch.",
+  TOOLS: "Không đủ lượt kiểm tra trong giới hạn 12 lần gọi công cụ.",
+  REPAIRS: "Kết quả vẫn chưa hợp lệ sau 2 lần sửa.",
+  ITEM: "Vui lòng kiểm tra món hoặc vé của từng người.",
+  PLACE: "Không tìm thấy địa điểm đã chọn.",
+  REMOVED: "Lịch có điểm đã bỏ qua hoặc không có trong danh sách gợi ý.",
+  CONFIRM: "Hãy tạo lại gợi ý và xác nhận địa điểm trước khi lưu.",
   CHANGED: "Nhóm đã thay đổi. Vui lòng tạo lại gợi ý.",
   FEW: "Không đủ 8 điểm phù hợp. Thử mở rộng khung giờ hoặc điều chỉnh ngân sách.",
   INPUT: "Kiểm tra ngày đi, khung giờ và ngân sách.",
@@ -93,9 +102,20 @@ export function PlanFlow({
   const [interests, setInterests] = useState<string[]>([]);
   const [invite, setInvite] = useState("");
   const [proposal, setProposal] = useState<Proposal>();
+  const [secondsLeft, setSecondsLeft] = useState(0);
   const [pins, setPins] = useState<string[]>([]);
   const [remove, setRemove] = useState<string[]>([]);
   const [review, setReview] = useState<Review>();
+  useEffect(() => {
+    if (!proposal || proposal.warning || review) return;
+    const deadline = Date.now() + proposal.remainingMs;
+    const timer = window.setInterval(() => {
+      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setSecondsLeft(seconds);
+      if (!seconds) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [proposal, review]);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -195,6 +215,7 @@ export function PlanFlow({
       interests,
     });
     restore(result.group);
+    setSecondsLeft(Math.ceil(result.remainingMs / 1000));
     setProposal(result);
     focus();
   }
@@ -223,7 +244,9 @@ export function PlanFlow({
     );
   }
   const details = { draft: proposal?.draft, stops: review?.stops };
-  const warning = proposal?.warning || review?.warning;
+  const expired = !!proposal && !review && secondsLeft === 0;
+  const warning = proposal?.warning || review?.warning || (expired ? "TIME" : "");
+  const reasons = review?.report.errors.filter((code) => code !== warning) ?? [];
   return (
     <div ref={start} className="flow">
       <ol className="steps">
@@ -425,7 +448,10 @@ export function PlanFlow({
             <p>Không tải được dự báo. Chỉ hiển thị địa điểm trong nhà.</p>
           )}
           {warning && (
-            <p role="alert">Đã dừng tạo lịch ({warning}). Đây là bản nháp chưa thể chia sẻ.</p>
+            <p role="alert">
+              {proposal.warning && "Đây là danh sách dự phòng. "}
+              {explain([warning])} Không thể lưu bản nháp này. Chọn “Làm lại” để thử lại.
+            </p>
           )}
           {!review ? (
             <>
@@ -433,6 +459,7 @@ export function PlanFlow({
                 Ghim tối đa 3 điểm muốn đến. Bạn có thể bỏ qua những điểm không thích. Nhóm chưa
                 thấy lựa chọn của bạn.
               </p>
+              {!warning && <p role="timer">Còn {secondsLeft} giây để xác nhận và xếp lịch.</p>}
               {proposal.choices.map((c) => (
                 <div key={c.id} className="candidate" data-skip={remove.includes(c.id)}>
                   <div>
@@ -453,7 +480,12 @@ export function PlanFlow({
                   <div className="tags">
                     <button
                       type="button"
-                      disabled={remove.includes(c.id) || (!pins.includes(c.id) && pins.length >= 3)}
+                      disabled={
+                        busy ||
+                        !!warning ||
+                        remove.includes(c.id) ||
+                        (!pins.includes(c.id) && pins.length >= 3)
+                      }
                       aria-pressed={pins.includes(c.id)}
                       onClick={() =>
                         setPins(
@@ -465,7 +497,7 @@ export function PlanFlow({
                     </button>
                     <button
                       type="button"
-                      disabled={pins.includes(c.id)}
+                      disabled={busy || !!warning || pins.includes(c.id)}
                       aria-pressed={remove.includes(c.id)}
                       onClick={() =>
                         setRemove(
@@ -493,7 +525,7 @@ export function PlanFlow({
                   })
                 }
               >
-                Xác nhận địa điểm
+                {expired ? "Đã hết thời gian" : "Xác nhận địa điểm"}
               </button>
             </>
           ) : (
@@ -511,6 +543,7 @@ export function PlanFlow({
                         Đến
                         <input
                           type="time"
+                          disabled={busy || !review.confirmed}
                           value={s.start}
                           onChange={(e) => update(i, { start: e.target.value })}
                         />
@@ -519,6 +552,7 @@ export function PlanFlow({
                         Rời đi
                         <input
                           type="time"
+                          disabled={busy || !review.confirmed}
                           value={s.end}
                           onChange={(e) => update(i, { end: e.target.value })}
                         />
@@ -528,6 +562,7 @@ export function PlanFlow({
                       <label key={group?.members[j]?.member}>
                         Người {j + 1}
                         <select
+                          disabled={busy || !review.confirmed}
                           value={item}
                           onChange={(e) =>
                             update(i, {
@@ -563,17 +598,17 @@ export function PlanFlow({
                 </button>
               ) : (
                 <>
-                  <div className="total">
-                    <h3>Tổng dự kiến · {money(review.report.total)}</h3>
-                    {review.report.perPerson.map((v, i) => (
-                      <p key={group?.members[i]?.member}>
-                        Người {i + 1} · {money(v)}
-                      </p>
-                    ))}
-                  </div>
-                  {review.report.errors.length > 0 && (
-                    <p role="alert">{explain(review.report.errors)}</p>
+                  {review.stops.length > 0 && (
+                    <div className="total">
+                      <h3>Tổng dự kiến · {money(review.report.total)}</h3>
+                      {review.report.perPerson.map((v, i) => (
+                        <p key={group?.members[i]?.member}>
+                          Người {i + 1} · {money(v)}
+                        </p>
+                      ))}
+                    </div>
                   )}
+                  {reasons.length > 0 && <p role="alert">{explain(reasons)}</p>}
                   <p>Chỉ khi bạn lưu, nhóm mới xem được lịch trình này.</p>
                   <button
                     type="button"

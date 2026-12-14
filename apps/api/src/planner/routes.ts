@@ -200,6 +200,7 @@ export async function plannerRoutes(
         live: Boolean(model) && !run.warning,
         holiday: trip.holiday,
         missingWeather: rain !== null && !Object.keys(rain).length,
+        remainingMs: Math.max(0, run.remaining()),
         group: state(session),
       };
     }
@@ -223,8 +224,7 @@ export async function plannerRoutes(
       const eligible = choices.filter((p) => !remove.includes(p.id));
       if (!eligible.length) return fail(422, "EMPTY");
       const { stops, report } = buildSchedule(run, trip, eligible, pins, rain);
-      if (!run.warning && !report.errors.includes("PIN") && stops.length)
-        draft.confirmed = { pins, remove };
+      if (!run.warning && !report.errors.length && stops.length) draft.confirmed = { pins, remove };
       return {
         stops,
         report,
