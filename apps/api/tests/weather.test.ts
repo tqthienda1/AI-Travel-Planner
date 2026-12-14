@@ -1,0 +1,121 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildApp } from "../src/app.js";
+import { buildSchedule, propose, Run } from "../src/planner/agent.js";
+import { catalog, validatePlan } from "../src/planner/catalog.js";
+import { liveWeather } from "../src/planner/provider.js";
+
+const trip = {
+  origin: "p141",
+  date: "2027-02-06",
+  start: "08:00",
+  end: "11:00",
+  budget: 500000,
+  caps: [500000],
+};
+const cafe = { id: "p141", start: "09:00", end: "09:45", items: ["p141-m1"] };
+const holiday = "Mùng 1 Tết";
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe("PA3 holiday hours", () => {
+  it("honours the Ba Lu closure in suggestions, scheduling and manual edits", async () => {
+    const ordinary = { ...trip, date: "2027-02-13", holiday: null };
+    const tet = { ...trip, holiday };
+    const choices = await propose(new Run(), ordinary, [["cafe"]], null);
+    expect(choices.map((c) => c.id)).toContain(cafe.id);
+    const onHoliday = await propose(new Run(), tet, [["cafe"]], null);
+    expect(onHoliday.map((c) => c.id)).not.toContain(cafe.id);
+    const result = buildSchedule(new Run(), tet, choices, [cafe.id], null);
+    expect(result.report.errors).toContain("PIN");
+    expect(validatePlan(ordinary, [cafe], null).errors).toEqual([]);
+    expect(validatePlan(tet, [cafe], null).errors).toEqual(["HOURS"]);
+  });
+
+  it("preserves regular hours, breaks and the scorer's closing time on other holidays", () => {
+    const day = { ...trip, date: "2026-12-14", end: "19:00", holiday: "Test holiday" };
+    expect(validatePlan(day, [cafe], null).errors).toEqual([]);
+    const lunch = { id: "p005", start: "11:00", end: "14:00", items: ["p005-m1"] };
+    const late = { id: "p011", start: "17:00", end: "18:00", items: ["p011-m1"] };
+    for (const stop of [lunch, late])
+      expect(validatePlan(day, [stop], null).errors).toContain("HOURS");
+  });
+
+  it("uses the server calendar beyond the rain horizon and rejects client overrides", async () => {
+    vi.setSystemTime(new Date("2026-12-14T00:00:00Z"));
+    const app = buildApp();
+    try {
+      const session = await app.inject({ method: "POST", url: "/planner/session", payload: {} });
+      const cookie = session.headers["set-cookie"]?.toString().split(";")[0] ?? "";
+      const send = (extra: Record<string, unknown>) =>
+        app.inject({
+          method: "POST",
+          url: "/planner/propose",
+          headers: { cookie },
+          payload: {
+            date: trip.date,
+            origin: trip.origin,
+            start: trip.start,
+            end: trip.end,
+            budget: trip.budget,
+            interests: ["cafe"],
+            ...extra,
+          },
+        });
+      expect((await send({ holiday: null })).statusCode).toBe(400);
+      const response = await send({});
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ holiday, missingWeather: false });
+      expect(response.json().choices).not.toContainEqual(expect.objectContaining({ id: cafe.id }));
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("PA3 live weather", () => {
+  it("counts today in HCMC as day one and checks 60 vs 61 on day seven only", async () => {
+    vi.setSystemTime(new Date("2026-12-13T17:00:00Z"));
+    vi.stubEnv("NODE_ENV", "development");
+    const forecast = (chance: number) =>
+      Response.json({
+        hourly: { precipitation_probability: Array(24).fill(chance) },
+      });
+    const fetch = vi.fn().mockResolvedValueOnce(forecast(60)).mockResolvedValueOnce(forecast(61));
+    vi.stubGlobal("fetch", fetch);
+    const day = { ...trip, origin: "p009", date: "2026-12-20" };
+    const outdoor = { id: "p009", start: "09:00", end: "10:00", items: ["p009-m1"] };
+    for (const allowed of [true, false]) {
+      const rain = await liveWeather(day.date);
+      const list = await propose(new Run(), day, [["history"]], rain);
+      expect(list.some((p) => p.id === outdoor.id)).toBe(allowed);
+      expect(validatePlan(day, [outdoor], rain).errors).toEqual(allowed ? [] : ["RAIN"]);
+    }
+    expect(await liveWeather("2026-12-21")).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps indoor options and blocks outdoor edits if the forecast fails", async () => {
+    vi.setSystemTime(new Date("2026-12-14T01:00:00Z"));
+    vi.stubEnv("NODE_ENV", "development");
+    const fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(Response.json({ hourly: { precipitation_probability: [0] } }));
+    vi.stubGlobal("fetch", fetch);
+    const day = { ...trip, date: "2026-12-14" };
+    for (let i = 0; i < 2; i++) {
+      const rain = await liveWeather(day.date);
+      const list = await propose(new Run(), day, [[]], rain);
+      expect(list.length).toBeGreaterThan(0);
+      expect(list.every((p) => catalog.get(p.id)?.indoor_outdoor === "indoor")).toBe(true);
+      expect(validatePlan(day, [cafe], rain).errors).toEqual([]);
+      const outside = { id: "p009", start: "09:30", end: "10:00", items: ["p009-m1"] };
+      expect(validatePlan(day, [outside], rain).errors).toContain("FORECAST");
+    }
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+});
