@@ -128,6 +128,20 @@ describe("KAN-31 · ranking evidence", () => {
     expect(built.report).toMatchObject({ errors: [], total: expected, perPerson: [expected] });
   });
 
+  it("requires integer ratings on the server as well as in the provider schema", async () => {
+    const { transport, request } = await planner();
+    transport.mockImplementation(async (_, init) => {
+      const body = JSON.parse(String(init?.body));
+      const output = ranking(JSON.parse(body.messages[1].content));
+      if (transport.mock.calls.length === 1) output.scores[0]?.ratings.splice(0, 1, 7.5);
+      return response(output);
+    });
+    const proposal = (await request()).json();
+    expect(transport).toHaveBeenCalledTimes(2);
+    expect(proposal).toMatchObject({ live: true, warning: "" });
+    expect(proposal.choices[0].ratings).toEqual([8]);
+  });
+
   it("marks fallback after exactly two unsuccessful repairs, even with HTTP 200", async () => {
     const { transport, request, post, log } = await planner();
     transport.mockImplementation(async () => response({ scores: [] }));
