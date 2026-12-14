@@ -200,6 +200,7 @@ export async function plannerRoutes(
         live: Boolean(model) && !run.warning,
         holiday: trip.holiday,
         missingWeather: rain !== null && !Object.keys(rain).length,
+        remainingMs: Math.max(0, run.remaining()),
         group: state(session),
       };
     }

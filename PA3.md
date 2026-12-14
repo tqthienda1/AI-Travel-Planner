@@ -19,7 +19,9 @@ One request shares **two repair rounds, 12 tool calls and 90 seconds** across ra
 
 Each revised draft gets a new `validate_plan` call, which recalculates costs on the server. Identical menu and directed travel lookups can be reused within that build. If the remaining calls cannot cover the required lookups and validation, the agent stops. A warning or unresolved error blocks confirmation and Save. A corrected itinerary is still private until the owner presses Save and the backend checks it again. Manual edits and Save do not trigger automatic rewrites.
 
-Run `pnpm exec vitest run apps/api/tests/repair.test.ts` for the [fake ranking and Fastify tests](apps/api/tests/repair.test.ts). They cover a time conflict with two pins, a budget overrun, shared limits and both confirmation gates.
+Step 2 shows the approximate time left for both selection and scheduling. The server enforces the deadline even if the browser timer lags. If it expires, use **Làm lại** to request fresh suggestions. The one-hour draft lifetime does not extend the 90-second limit.
+
+Run `pnpm exec vitest run apps/api/tests/repair.test.ts` for the [fake ranking and Fastify tests](apps/api/tests/repair.test.ts). They cover reordering a morning pin before an afternoon visit, finding a cheaper drink after a cap cut with no pins, shared limits and both confirmation gates.
 
 ## Data and reproducibility
 

@@ -27,6 +27,7 @@ type Group = {
 };
 type Proposal = {
   draft: string;
+  remainingMs: number;
   choices: Candidate[];
   live: boolean;
   warning: string;
@@ -101,9 +102,20 @@ export function PlanFlow({
   const [interests, setInterests] = useState<string[]>([]);
   const [invite, setInvite] = useState("");
   const [proposal, setProposal] = useState<Proposal>();
+  const [secondsLeft, setSecondsLeft] = useState(0);
   const [pins, setPins] = useState<string[]>([]);
   const [remove, setRemove] = useState<string[]>([]);
   const [review, setReview] = useState<Review>();
+  useEffect(() => {
+    if (!proposal || proposal.warning || review) return;
+    const deadline = Date.now() + proposal.remainingMs;
+    const timer = window.setInterval(() => {
+      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setSecondsLeft(seconds);
+      if (!seconds) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [proposal, review]);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -203,6 +215,7 @@ export function PlanFlow({
       interests,
     });
     restore(result.group);
+    setSecondsLeft(Math.ceil(result.remainingMs / 1000));
     setProposal(result);
     focus();
   }
@@ -231,7 +244,8 @@ export function PlanFlow({
     );
   }
   const details = { draft: proposal?.draft, stops: review?.stops };
-  const warning = proposal?.warning || review?.warning;
+  const expired = !!proposal && !review && secondsLeft === 0;
+  const warning = proposal?.warning || review?.warning || (expired ? "TIME" : "");
   const reasons = review?.report.errors.filter((code) => code !== warning) ?? [];
   return (
     <div ref={start} className="flow">
@@ -445,6 +459,7 @@ export function PlanFlow({
                 Ghim tối đa 3 điểm muốn đến. Bạn có thể bỏ qua những điểm không thích. Nhóm chưa
                 thấy lựa chọn của bạn.
               </p>
+              {!warning && <p role="timer">Còn {secondsLeft} giây để xác nhận và xếp lịch.</p>}
               {proposal.choices.map((c) => (
                 <div key={c.id} className="candidate" data-skip={remove.includes(c.id)}>
                   <div>
@@ -465,7 +480,12 @@ export function PlanFlow({
                   <div className="tags">
                     <button
                       type="button"
-                      disabled={remove.includes(c.id) || (!pins.includes(c.id) && pins.length >= 3)}
+                      disabled={
+                        busy ||
+                        !!warning ||
+                        remove.includes(c.id) ||
+                        (!pins.includes(c.id) && pins.length >= 3)
+                      }
                       aria-pressed={pins.includes(c.id)}
                       onClick={() =>
                         setPins(
@@ -477,7 +497,7 @@ export function PlanFlow({
                     </button>
                     <button
                       type="button"
-                      disabled={pins.includes(c.id)}
+                      disabled={busy || !!warning || pins.includes(c.id)}
                       aria-pressed={remove.includes(c.id)}
                       onClick={() =>
                         setRemove(
@@ -505,7 +525,7 @@ export function PlanFlow({
                   })
                 }
               >
-                Xác nhận địa điểm
+                {expired ? "Đã hết thời gian" : "Xác nhận địa điểm"}
               </button>
             </>
           ) : (

@@ -272,6 +272,8 @@ export function buildSchedule(
     let prev = trip.origin;
     let at = minutes(trip.start);
     let spent = 0;
+    let skippedForBudget = false;
+    let earlierPin: string | undefined;
     // validate_plan computes fresh costs itself on retries. The initial pass also
     // calls compute_cost explicitly, as in the original seven-tool flow.
     const reserve = last ? 1 : 2;
@@ -286,11 +288,21 @@ export function buildSchedule(
         if (pinned) break;
         continue;
       }
+      // If a later pin closes before this visit can even begin, validate the
+      // partial draft now. Spending two more lookups could prevent a repair.
+      if (pinned) {
+        earlierPin = required.slice(stops.length + 1).find((pin) => {
+          const place = catalog.get(pin.id);
+          const hours = place ? periods(place, trip.date, trip.holiday) : [];
+          return hours.length > 0 && hours.every(([, end]) => end <= window.start);
+        })?.id;
+        if (earlierPin) break;
+      }
       // Reuse only identical lookups within this build. Reserve a validator call
       // before acquiring any new leg/menu, even when an attempt did not fit.
       const needed = reserve + Number(!legs.has(leg)) + Number(!menus.has(id));
       if (run.toolsLeft < needed) {
-        if (pinned || !stops.length) run.warning = "TOOLS";
+        if (pinned || (!stops.length && !skippedForBudget)) run.warning = "TOOLS";
         break;
       }
       if (!legs.has(leg)) {
@@ -302,7 +314,11 @@ export function buildSchedule(
       if (!entries) break;
       menus.set(id, entries);
       const item = selectItem(entries, cheaper);
-      if (!item || (!pinned && spent + item.price_vnd > ceiling)) continue;
+      if (!item) continue;
+      if (!pinned && spent + item.price_vnd > ceiling) {
+        skippedForBudget = true;
+        continue;
+      }
       stops.push({
         id,
         start: clock(window.start),
@@ -329,14 +345,18 @@ export function buildSchedule(
     last = { stops, report };
     if (!run.active() || !report.errors.length || !run.beginRepair(1)) break;
 
-    // The first time conflict shortens visits; on a second conflict try missed
-    // pins first. A cost failure permits a cheaper choice of the same kind.
-    if (compact && missing.length)
+    if (earlierPin)
+      required.sort((a, b) => Number(b.id === earlierPin) - Number(a.id === earlierPin));
+    else if (compact && missing.length)
       required.sort((a, b) => Number(missing.includes(b.id)) - Number(missing.includes(a.id)));
-    compact ||= report.errors.some((e) =>
-      ["PIN", "HOURS", "TRAVEL", "RAIN", "FORECAST", "EMPTY"].includes(e),
+    compact ||= report.errors.some(
+      (e) =>
+        ["PIN", "HOURS", "TRAVEL", "RAIN", "FORECAST"].includes(e) ||
+        (e === "EMPTY" && !skippedForBudget),
     );
-    cheaper ||= report.errors.some((e) => e === "CAP" || e === "TOTAL");
+    cheaper ||= report.errors.some(
+      (e) => e === "CAP" || e === "TOTAL" || (e === "EMPTY" && skippedForBudget),
+    );
   }
   // Never run unlogged validation after a limit. Only return a checked draft.
   return (

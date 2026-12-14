@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-33 · Review follow-up · 14 December 2026
+
+**Changed.** Codex traced an empty schedule after a cap reduction to skipped menu items. When the validator reports an empty draft after those skips, the next attempt can reuse menu lookups and select a cheaper item of the same kind. The scheduler now spots a later pin that closes before the current visit starts and validates the partial schedule before spending more tool calls.
+
+**Rejected.** Pausing the deadline while the owner chooses places would extend the whole flow beyond the 90 seconds specified in the [brief](docs/IA2/AI-Travel-Planner-final-project-brief.pdf). The server returns the remaining time. Step 2 displays a countdown and disables confirmation on expiry. The server independently checks the deadline.
+
+**Evidence.** Four new tests failed in `25000d0`. The first reordering implementation still exhausted the tool budget because it fetched a menu and travel time for an impossible order. After the earlier check, all 13 repair tests passed, including three pins in one repair, reduced caps with one or eight unpinned options, and a late confirmation that could not be saved.
+
 ## KAN-33 · Validator-driven schedule repair · 14 December 2026
 
 **Changed.** GPT-6.3 Astra (max) wrote [nine regression cases](apps/api/tests/repair.test.ts), then connected schedule validation to the same repair, tool and time budgets as ranking. The server handles repairs without sending financial data or validator messages to the model. A cheaper drink reduced a two-pin test plan from 145,000 to 110,000 VND against a 120,000 VND limit.
