@@ -15,7 +15,7 @@
 
 - Name each branch exactly after its Jira ticket: `KAN-8`, `KAN-9`, or `KAN-10`. Use a PR into `main`; keep commits and red/green evidence intact.
 - Follow [assistant permissions](docs/permissions.md). Existing user authorization takes precedence over routine permission prompts.
-- Keep rules concise and deliverable documentation in English. Record actual AI contributions, changes, rejected suggestions, and evidence in `AI-LOG.md`. Keep internal handoffs and temporary review reports outside Git.
+- Keep rules concise and deliverable documentation in English. Record actual AI contributions, changes, rejected suggestions, and evidence in `AI-LOG.md`. Keep supporting documentation in `docs/` and archive completed milestone reports in `docs/PA<N>/` after tagging the submission. Keep internal handoffs and temporary review reports outside Git.
 - Inspect quoted dotenv values with trailing `#` comments when changing the scanner; the original parser missed this syntax. Preserve the regression: [LOG-001](AI-LOG.md#log-001-quoted-env-comments).
 - Scan the staged index as well as working files and reachable history before claiming a clean commit; a clean working file can hide a staged secret. Preserve the regression: [LOG-002](AI-LOG.md#log-002-staged-content).
 

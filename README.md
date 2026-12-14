@@ -6,6 +6,8 @@ CSC13114 (`2609-AWAD-23KTPM1`) class project — an AI-assisted weekend trip sch
 
 The [PA#3 prototype](PA3.md) connects Next.js to Fastify for email accounts, group invitations, spending caps, candidate selection, schedule review and Save. It uses the product owners' data at `50d277c`. PostgreSQL stores accounts, sessions, memberships, preferences and saved plans. Local ranking is the default. The explicitly enabled [live Groq run](runs/pa3-groq/report.json) passed the 12 published dev requests. The PA#2 contract endpoint and its separate fixtures remain available for regression tests.
 
+See the archived [PA#2 evidence](docs/PA2/PA2.md) and [PA#2 self-assessment](docs/PA2/SELF_ASSESSMENT_REPORT.md).
+
 ## Stack
 
 - **Runtime:** Node.js `>= 22.0.0`
