@@ -13,6 +13,7 @@ import {
   totalPlaces,
 } from "../lib/places";
 import { CoverDock } from "./cover-dock";
+import { AccountButton } from "./account";
 import { Icon } from "./ui-icon";
 import "./home.css";
 
@@ -144,6 +145,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
             <a className="cover-explore" href="#kham-pha">
               Khám phá
             </a>
+            <AccountButton />
             <Link className="cover-plan" href="/trips/new">
               Tạo chuyến đi <Icon name="up-right" />
             </Link>

@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import { PlanFlow, type Location } from "./plan-flow";
 
-const draftKey = "atp.trip-draft.v1";
+import { useAccount, LoginPrompt } from "../../account";
 
 type Draft = {
   name: string;
@@ -31,7 +31,13 @@ function applyPrefill(base: Draft, prefill?: TripPrefill): Draft {
   };
 }
 
-export function TripForm({ prefill, places }: { prefill?: TripPrefill; places: Location[] }) {
+type Props = { prefill?: TripPrefill; places: Location[] };
+export function TripForm(props: Props) {
+  const { user } = useAccount();
+  if (!user?.verified) return <LoginPrompt />;
+  return <PersonalTrip key={user.id} {...props} draftKey={`atp.trip-draft.v2.${user.id}`} />;
+}
+function PersonalTrip({ prefill, places, draftKey }: Props & { draftKey: string }) {
   const hasPrefill = Boolean(
     prefill && (prefill.date || prefill.start || prefill.end || prefill.origin || prefill.budget),
   );
@@ -59,7 +65,7 @@ export function TripForm({ prefill, places }: { prefill?: TripPrefill; places: L
     } catch {
       /* The form remains available when storage is unavailable. */
     }
-  }, [prefill]);
+  }, [prefill, draftKey]);
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -1,16 +1,24 @@
 import { PROBLEM_CONTENT_TYPE, createProblemDetails } from "@ai-travel-planner/shared";
 import Fastify, { type FastifyInstance } from "fastify";
+import { isIP } from "node:net";
 import { plannerRoutes } from "./planner/routes.js";
+import type { SendMail } from "./planner/mail.js";
 import { registerPlansSavePlugin } from "./plans-save/route.js";
 import type { PlansSaveRuntimeOptions } from "./plans-save/types.js";
 
 export interface BuildAppOptions {
+  trustedProxyIp?: string | undefined;
+  sendMail?: SendMail;
+  databaseUrl?: string;
   logger?: boolean;
   plansSave?: PlansSaveRuntimeOptions;
 }
 
 export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
+  const proxy = options.trustedProxyIp?.trim();
+  if (proxy && !isIP(proxy)) throw new Error("Invalid trusted proxy IP.");
   const app = Fastify({
+    trustProxy: proxy ? (address, hop) => hop === 0 && address === proxy : false,
     logger: options.logger ?? false,
   });
 
@@ -22,7 +30,11 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   });
 
   app.register(registerPlansSavePlugin, options.plansSave ?? {});
-  app.register(plannerRoutes, { prefix: "/planner" });
+  app.register(plannerRoutes, {
+    prefix: "/planner",
+    databaseUrl: options.databaseUrl,
+    sendMail: options.sendMail,
+  });
 
   app.setNotFoundHandler((request, reply) => {
     const problem = createProblemDetails({

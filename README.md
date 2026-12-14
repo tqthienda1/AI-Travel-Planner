@@ -4,7 +4,7 @@ CSC13114 (`2609-AWAD-23KTPM1`) class project — an AI-assisted weekend trip sch
 
 ## Current state
 
-The [PA#3 prototype](PA3.md) connects Next.js to Fastify for group invitations, spending caps, candidate selection, schedule review and Save. It uses the product owners' data at `50d277c`. Server state lasts for one API process. Local ranking is the default. The explicitly enabled [live Groq run](runs/pa3-groq/report.json) passed the 12 published dev requests. The PA#2 contract endpoint and its separate fixtures remain available for regression tests.
+The [PA#3 prototype](PA3.md) connects Next.js to Fastify for email accounts, group invitations, spending caps, candidate selection, schedule review and Save. It uses the product owners' data at `50d277c`. PostgreSQL stores accounts, sessions, memberships, preferences and saved plans. Local ranking is the default. The explicitly enabled [live Groq run](runs/pa3-groq/report.json) passed the 12 published dev requests. The PA#2 contract endpoint and its separate fixtures remain available for regression tests.
 
 ## Stack
 
@@ -13,7 +13,8 @@ The [PA#3 prototype](PA3.md) connects Next.js to Fastify for group invitations, 
 - **Language:** TypeScript (strict mode)
 - **Backend API:** Fastify + Zod (`apps/api`)
 - **Shared Schemas & Types:** Zod + RFC 9457 Problem Details (`packages/shared`)
-- **Frontend:** React + Next.js. PostgreSQL persistence is pending.
+- **Frontend:** React + Next.js.
+- **Storage:** PostgreSQL 17, accessed only from Fastify.
 - **Quality Gate:** Biome (lint & format), `tsc --noEmit` (typecheck), Vitest (tests)
 
 ## Repository Layout
@@ -87,7 +88,7 @@ The scanner exits `0` when configured patterns find nothing, `1` for policy find
 
 ## Local Development
 
-Start `pnpm dev:api` and `pnpm dev:web` in separate terminals. Open <http://localhost:3000/trips/new>. Home searches on the server in Ho Chi Minh City local time. Only form fields are stored in local storage. The API keeps drafts private until Save.
+Configure [PostgreSQL and SMTP for the API](docs/accounts.md) before starting `pnpm dev:api` and `pnpm dev:web` in separate terminals. Open <http://localhost:3000/trips/new>. Verify the account using the email sent at registration. Home searches on the server in Ho Chi Minh City local time. Only form fields are stored in local storage, keyed by account. The API keeps drafts private until Save.
 
 Run the offline agent on the published dev set with a fresh output folder. See [PA3.md](PA3.md) for the Groq variant and scoring instructions.
 
@@ -142,9 +143,16 @@ Every value in `.env.example` is deliberately empty. Keep private values outside
 
 | Variable | Intended use |
 | --- | --- |
-| `HOST` | API listen address; defaults to `0.0.0.0` when unset |
+| `HOST` | API listen address. Development defaults to `127.0.0.1` and production to `0.0.0.0` |
+| `TRUSTED_PROXY_IP` | Optional exact IP of the only trusted reverse proxy. See [deployment notes](docs/accounts.md#request-limits) |
 | `PORT` | API listen port; defaults to `3001` when unset |
 | `DATABASE_URL` | Server-only PostgreSQL connection string |
+| `APP_ORIGIN` | Trusted website origin for account links, including the local web port |
+| `SMTP_HOST` | Outgoing mail server. Development defaults to local Mailpit |
+| `SMTP_PORT` | SMTP port, 1025 for Mailpit, 465 for implicit TLS or 587 for STARTTLS |
+| `SMTP_FROM` | Sender email address |
+| `SMTP_USER` | Server-side SMTP login, if required |
+| `SMTP_PASSWORD` | Server-side SMTP credential, if required |
 | `GROQ_API_KEY` | Server-only Groq API credential |
 | `GROQ_MODEL` | Server-only selected model identifier |
 | `ATP_LIVE_MODEL` | Explicit server opt-in for Groq, disabled by default |

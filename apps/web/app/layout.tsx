@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./styles.css";
+import "./account.css";
+import { AccountProvider } from "./account";
 import { SiteFooter } from "./chrome";
 
 export const metadata: Metadata = {
@@ -15,7 +17,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <a className="skip" href="#main">
           Đến nội dung chính
         </a>
-        {children}
+        <AccountProvider>{children}</AccountProvider>
         <SiteFooter />
       </body>
     </html>

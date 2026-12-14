@@ -4,14 +4,14 @@
 
 ## Run the prototype
 
-Use Node 22 and pnpm 9.12.0. Run `pnpm install --frozen-lockfile` and `pnpm check`. Start `pnpm dev:api` and `pnpm dev:web` in two terminals. Open [the planner](http://localhost:3000/trips/new). The website proxies JSON requests to Fastify on port 3001.
+Use Node 22 and pnpm 9.12.0. Run `pnpm install --frozen-lockfile` and `pnpm check`. Configure [PostgreSQL](docs/accounts.md), then start `pnpm dev:api` and `pnpm dev:web` in two terminals. Open [the planner](http://localhost:3000/trips/new). The website proxies JSON requests to Fastify on port 3001.
 
 1. From Home, try searching for Bến Thành. Check the details and menu. Start a trip and select a specific place for the starting point.
-2. Create a group and open its invitation in three separate browser profiles. Every browser gets its own session. Set a different cap in each, then refresh the owner's member list.
+2. Register using **Đăng nhập** and **Đăng ký**. Verify the email using the [configured inbox](docs/accounts.md#email-delivery). Open the group invitation in three separate browser profiles. Sign in with a different verified account in each, accept the invitation and set a cap, then refresh the owner's member list.
 3. Choose a date, hours and total budget. Request suggestions, pin one place, remove another and confirm. Review the generated times, menu choices and cost per person. Change one time, recheck and correct any violation.
 4. Refresh the second browser before and after Save. Only the saved schedule should appear. The browser's local form draft never publishes a schedule.
 
-The group lives in one API process. Restarting it clears sessions and saved trips. Browser profiles are temporary test identities. The current web form covers a single day. The CLI supports the one- and two-day dev requests. The product still needs reusable accounts and durable storage. Holiday-aware planning and automatic repair of invalid schedules remain incomplete. The two model retries currently handle invalid ranking output.
+Accounts, sessions, group preferences and saved schedules survive API restarts in PostgreSQL. Private proposals expire after one hour or an API restart. The current web form covers a single day. The CLI supports the one- and two-day dev requests. Holiday-aware planning and automatic repair of invalid schedules remain incomplete. The two model retries currently handle invalid ranking output.
 
 ## Data and reproducibility
 
@@ -26,6 +26,22 @@ node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/trave
 Use a fresh output directory each time. The [committed offline report](runs/pa3-offline/report.json) records 12 plans from 12 requests, zero violations and 134 valid tool records out of 134. Each two-day request currently receives one stop per day. The scorer checks validity. It cannot establish the quality of the recommendations, the confirmation flow or the presence of a real model.
 
 ## Live Groq evaluation
+
+To run the Groq website alongside the offline demo, open two PowerShell terminals at the repository root. Use the private profile below. Only the API process loads it.
+
+```powershell
+# Terminal 1
+$env:PORT = "3003"
+pnpm dev:api:groq
+```
+
+```powershell
+# Terminal 2
+$env:PLANNER_API_ORIGIN = "http://127.0.0.1:3003"
+pnpm --filter @ai-travel-planner/web exec next dev --hostname 127.0.0.1 --port 3002
+```
+
+Visit [the local Groq planner](http://localhost:3002/trips/new). Successful live suggestions carry the label **Groq AI**. Use a separate browser profile if you also need a session on the offline demo. Cookies are shared across ports on the same host.
 
 On 14 December 2026, the [published scorer](data/travel-eval/eval.mjs) returned **PASS** for [12 plans](runs/pa3-groq/plans.jsonl) and 32 stops. Re-scoring with the original classroom copy gave the same result. The [report](runs/pa3-groq/report.json) shows zero violations, zero over-budget plans, [134 valid tool calls out of 134](runs/pa3-groq/tool-log.jsonl), a maximum of 12 calls per request, p90 of 3.947 s and a maximum of 4.551 s. The CLI waits between independent requests for available quota. Per-plan times include work within a request and exclude queueing between requests.
 

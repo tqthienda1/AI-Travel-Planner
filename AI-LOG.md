@@ -1,5 +1,29 @@
 # AI assistance log
 
+## KAN-14 · Account and planner review · 14 December 2026
+
+**Tool.** OpenAI Codex applied review feedback in the PA3-home worktree. It matched the night cover to its credit, guarded dialog transitions, limited session refreshes on history navigation, added invitation cancellation and group retry, and sent the owner's cap with the proposal in one write. It added bounded draft storage, periodic cleanup, a session expiry index, gap-aware member positions and a loopback development default.
+
+**Decisions.** Kept the existing scrypt format and p=3 at N=32768 and r=8, consistent with the [OWASP 32 MiB configuration](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#scrypt). A bounded queue now handles bursts separately from IP and email rate limits. Chrome did not reproduce a crash during six dialog switches. The open-state guard avoids redundant calls. [MDN](https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/showModal#exceptions) describes an exception for dialogs already open in nonmodal mode.
+
+**Evidence.** The initial PostgreSQL run returned 429 to the fourth registration and a generic input error for an invalid cap. On rerun all four concurrent registrations and logins succeeded. The proposal persisted the cap and advanced the group revision once. In Chrome the initial session request count dropped from two to one. Desktop and phone loaded the night cover. With simulated planner responses, the browser test cancelled invalid and full invitations, retried a failed group load, blocked invalid caps, sent one proposal without a separate cap request and closed the account dialog on cross-tab logout. No live model call was made during this review.
+
+## KAN-14 · Email verification and password recovery · 14 December 2026
+
+**Tool.** OpenAI Codex added the PostgreSQL migration, API endpoints, SMTP transport, Vietnamese user flows, tests and [mail setup instructions](docs/accounts.md#email-delivery). It started Mailpit on loopback for local delivery. The configured mailbox is a development fixture.
+
+**Decisions.** Registration starts a session with limited access. Existing accounts need verification before planning. Verification requires the matching signed-in account and a confirmation click. The recovery flow uses a uniform acknowledgement, single-use token digests and transactionally revokes sessions. The API builds links from the configured origin and keeps tokens out of API responses. External mailbox delivery was not attempted.
+
+**Evidence.** The initial integration check found a missing verification status. The expanded PostgreSQL test then passed, including attempts to use a replaced link, a different account, an expired reset link and concurrent resets. The test still exercises both confirmations, group caps and durable saves. Chrome received verification and recovery links via the local SMTP capture, confirmed the account in a second tab, reset the password at a 360 px viewport and signed in with the new password.
+
+## KAN-14 · PostgreSQL accounts · 14 December 2026
+
+**Tool.** OpenAI Codex added Fastify authentication, PostgreSQL storage, Vietnamese account controls, per-account browser drafts, tests and [setup notes](docs/accounts.md). It initialized an isolated PostgreSQL 17.12 cluster on loopback with separate application and test databases. Windows reserved the first candidate port, so the cluster uses 15432.
+
+**Decisions.** The API uses salted scrypt and stores session digests. The account email stays out of group and model inputs. The implementation keeps anonymous fixtures out of server startup. It rejects stale group writes after validation and keeps unconfirmed proposals private. No anonymous records were assigned to newly registered users.
+
+**Evidence.** Before implementation the [integration test](apps/api/tests/postgres.integration.ts) received 200 instead of 401 for an anonymous session. The PostgreSQL rerun passed with two users, one saved plan after concurrent saves, a recreated Fastify instance and a revoked session. A local Chrome check through Next.js registered two dummy accounts, switched between them, verified browser draft isolation and restored the first draft after login and reload. The registration dialog fit a 360 px viewport. The first combined password test timed out twice. Separate cases retain the original assertions and check unknown hash versions with the same scrypt parameters. No live model call was needed for these checks.
+
 ## PA#3 · 14 December 2026 · KAN-14
 
 **Tool.** OpenAI Codex inspected the rubric and revised Classroom deadline, wrote tests before the shared-data validator, model limits and group routes, implemented the CLI and connected the trip form to Fastify.
@@ -17,6 +41,10 @@
 **Rejected.** HTTP success alone could not demonstrate a valid ranking. The interrupted trial was excluded from the submission run. The classroom requests, weather, scorer and validator were unchanged.
 
 **Evidence.** The [successful live batch](runs/pa3-groq/audit.jsonl) returned 14 valid rankings across 12 requests and used 14,870 + 4,106 = 18,976 tokens. The earlier failed trial separately reported 3 × 2,925 tokens. The successful batch would cost USD 0 per plan under a verified free quota. Billing status was not inspected. The [report](runs/pa3-groq/report.json) passed twice, including a second check with the original classroom scorer. The running web prototype remains in offline ranking mode.
+
+### Groq web prototype · 14 December 2026
+
+Codex started a separate loopback Fastify process with the private Groq profile on port 3003 and routed Next.js on port 3002 to it. The offline demo on port 3000 was left running. The screen labels a successful live proposal **Groq AI**. An HTTP check through the web origin returned eight candidates with live ranking enabled and no warning. Confirming one pin and one removal produced a private three-stop schedule. Review passed after 11 calls across the seven tools. The test did not publish the draft.
 
 ## PA#2 history
 

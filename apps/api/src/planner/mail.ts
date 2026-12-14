@@ -1,0 +1,69 @@
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { parseEnv } from "node:util";
+import nodemailer from "nodemailer";
+import { z } from "zod";
+import { minutes, type Purpose } from "./database.js";
+
+export type SendMail = (message: {
+  email: string;
+  purpose: Purpose;
+  token: string;
+}) => Promise<void>;
+
+export function smtpMailer(): SendMail {
+  const production = process.env.NODE_ENV === "production";
+  const file = join(homedir(), ".config", "ai-travel-planner", "mail.env");
+  const local = !production && existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {};
+  const env = { ...local, ...process.env };
+  const origin = new URL(env.APP_ORIGIN ?? (production ? "" : "http://localhost:3000"));
+  const host = env.SMTP_HOST ?? (production ? "" : "127.0.0.1");
+  const port = Number(env.SMTP_PORT ?? (production ? 587 : 1025));
+  const from = env.SMTP_FROM ?? (production ? "" : "planner@example.test");
+  const user = env.SMTP_USER;
+  const pass = env.SMTP_PASSWORD;
+  const loopback = !production && ["127.0.0.1", "localhost"].includes(host);
+  if (
+    !host ||
+    !Number.isInteger(port) ||
+    port < 1 ||
+    port > 65535 ||
+    !z.string().email().safeParse(from).success ||
+    Boolean(user) !== Boolean(pass) ||
+    (origin.protocol !== "https:" &&
+      (production ||
+        origin.protocol !== "http:" ||
+        !["127.0.0.1", "localhost"].includes(origin.hostname)))
+  ) {
+    throw new Error("Check server mail settings.");
+  }
+  const transport = nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    requireTLS: !loopback && port !== 465,
+    ...(user && pass ? { auth: { user, pass } } : {}),
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 12000,
+    disableFileAccess: true,
+    disableUrlAccess: true,
+  });
+  return async ({ email, purpose, token }) => {
+    const verify = purpose === "verify";
+    const link = `${origin.origin}/#${purpose}=${token}`;
+    const action = verify ? "Xác thực email" : "Đặt lại mật khẩu";
+    const intro = verify
+      ? "Đăng nhập đúng tài khoản và xác nhận địa chỉ email của bạn."
+      : "Mở liên kết để chọn mật khẩu mới cho tài khoản của bạn.";
+    const expires = `Liên kết chỉ dùng được một lần trong ${verify ? "24 giờ" : `${minutes.reset} phút`}. Nếu bạn không yêu cầu, hãy bỏ qua thư này.`;
+    await transport.sendMail({
+      from: { name: "AI Travel Planner", address: from },
+      to: { name: "", address: email },
+      subject: `${action} · AI Travel Planner`,
+      text: `${intro}\n\n${link}\n\n${expires}`,
+      html: `<div lang="vi" style="max-width:480px;margin:auto;padding:28px;font:16px/1.6 Arial,sans-serif;color:#172a28"><strong>AI Travel Planner</strong><h2>${action}</h2><p>${intro}</p><p style="margin:26px 0"><a style="display:inline-block;background:#1d3c38;color:#fff;text-decoration:none;padding:12px 22px;border-radius:25px" href="${link}">${action}</a></p><p style="font-size:14px;color:#4b6360">${expires}</p></div>`,
+    });
+  };
+}

@@ -46,7 +46,9 @@ const tags = {
   nightlife: "Về đêm",
 };
 const messages: Record<string, string> = {
+  FULL: "Nhóm đã đủ 12 thành viên.",
   CAP: "Chi phí vượt hạn mức thấp nhất của nhóm.",
+  CAP_INPUT: "Hạn mức phải là số nguyên từ 1 đến 1.000.000.000 đồng hoặc để trống.",
   TOTAL: "Chi phí vượt tổng ngân sách.",
   RAIN: "Điểm ngoài trời có xác suất mưa trên 60%.",
   FORECAST: "Chưa có dự báo. Hãy chọn điểm trong nhà.",
@@ -72,6 +74,7 @@ async function api<T>(action: string, body: unknown = {}): Promise<T> {
     body: JSON.stringify(body),
   });
   const result = await response.json();
+  if (response.status === 401) window.dispatchEvent(new Event("atp-expired"));
   if (!response.ok) throw new Error(explain(result.errors ?? ["Không thể xử lý yêu cầu."]));
   return result;
 }
@@ -82,6 +85,8 @@ export function PlanFlow({
 }: { draft: Form; places: Location[]; children: ReactNode }) {
   const [group, setGroup] = useState<Group>();
   const [cap, setCap] = useState("");
+  const invalidCap =
+    cap !== "" && (!/^\d+$/.test(cap) || Number(cap) < 1 || Number(cap) > 1_000_000_000);
   const [interests, setInterests] = useState<string[]>([]);
   const [invite, setInvite] = useState("");
   const [proposal, setProposal] = useState<Proposal>();
@@ -121,6 +126,17 @@ export function PlanFlow({
     setInvite(`${window.location.origin}/trips/new#join=${value.invite}`);
   }, []);
   const [joining, setJoining] = useState("");
+  function dismissInvite() {
+    window.history.replaceState(
+      window.history.state,
+      "",
+      window.location.pathname + window.location.search,
+    );
+    setJoining("");
+  }
+  async function loadGroup() {
+    restore(await api<Group>("state"));
+  }
   useEffect(() => {
     const code = new URLSearchParams(window.location.hash.slice(1)).get("join");
     if (code) {
@@ -128,16 +144,21 @@ export function PlanFlow({
       return;
     }
     let active = true;
-    api<Group>("state")
-      .then((value) => {
-        if (active) restore(value);
-      })
-      .catch(() => {});
+    const initial = window.setTimeout(() => {
+      api<Group>("state")
+        .then((value) => {
+          if (active) restore(value);
+        })
+        .catch(() => {
+          if (active) setError("Chưa tải được thông tin nhóm. Vui lòng thử lại.");
+        });
+    }, 0);
     return () => {
+      window.clearTimeout(initial);
       active = false;
     };
   }, [restore]);
-  const owner = !group || group.members[0]?.member === group.member;
+  const owner = group && group.members[0]?.member === group.member;
   function reset() {
     setReview(undefined);
     setProposal(undefined);
@@ -149,22 +170,20 @@ export function PlanFlow({
     setError("");
     focus();
   }
-  async function profile() {
-    const session = group ?? (await api<Group>("session"));
+  async function profile(session: Group) {
     const updated = await api<Group>("cap", {
       member: session.member,
       cap: cap ? Number(cap) : null,
       interests,
     });
     restore(updated);
-    return updated;
   }
   async function suggest() {
     const origin = places.find((p) => p.id === draft.origin || p.name === draft.origin);
     if (!origin || !draft.date || !draft.budget || draft.start >= draft.end)
       throw new Error("Chọn điểm xuất phát, ngày đi, khung giờ và ngân sách hợp lệ.");
-    await profile();
     const result = await api<Proposal>("propose", {
+      cap: cap ? Number(cap) : null,
       date: draft.date,
       start: draft.start,
       end: draft.end,
@@ -172,7 +191,7 @@ export function PlanFlow({
       origin: origin.id,
       interests,
     });
-    setGroup(result.group);
+    restore(result.group);
     setProposal(result);
     focus();
   }
@@ -228,13 +247,39 @@ export function PlanFlow({
             onClick={() =>
               perform(async () => {
                 restore(await api<Group>("session", { invite: joining }));
-                window.history.replaceState(null, "", "/trips/new");
-                setJoining("");
+                dismissInvite();
               })
             }
           >
             Tham gia nhóm
           </button>
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy}
+            onClick={() => {
+              dismissInvite();
+              perform(loadGroup);
+            }}
+          >
+            Hủy lời mời
+          </button>
+        </section>
+      ) : !group ? (
+        <section className="trip-form">
+          <h2>Nhóm của bạn</h2>
+          {error ? (
+            <button
+              type="button"
+              className="button secondary"
+              disabled={busy}
+              onClick={() => perform(loadGroup)}
+            >
+              Thử lại
+            </button>
+          ) : (
+            <p>Đang tải thông tin nhóm…</p>
+          )}
         </section>
       ) : shared ? (
         <section className="trip-form">
@@ -249,58 +294,66 @@ export function PlanFlow({
         <div className="plan-columns">
           {owner && children}
           <section className="trip-form">
-            <h2>{group ? "Nhóm của bạn" : "Đi một mình hay cùng nhóm?"}</h2>
-            {group ? (
-              <>
-                <p>
-                  {group.members.length} thành viên{" "}
-                  {group.budget ? ` · Ngân sách ${money(group.budget)}` : ""}
-                </p>
-                {group.members.map((m, i) => (
-                  <div className="member" key={m.member}>
-                    <strong>
-                      Người {i + 1}
-                      {m.member === group.member ? " (bạn)" : ""}
-                    </strong>
-                    <span>{m.cap ? money(m.cap) : "Chưa đặt hạn mức"}</span>
-                  </div>
-                ))}
-                {owner && (
-                  <label>
-                    Liên kết mời
-                    <input value={invite} readOnly onFocus={(e) => e.target.select()} />
-                  </label>
-                )}
-                <button
-                  type="button"
-                  className="button secondary"
-                  disabled={busy}
-                  onClick={() =>
-                    perform(async () => {
-                      restore(await api<Group>("state"));
-                      setNotice("Đã cập nhật nhóm.");
-                    })
-                  }
-                >
-                  Cập nhật danh sách
-                </button>
-              </>
-            ) : (
-              <p>
-                Đi một mình thì chọn sở thích và tìm gợi ý ngay. Nếu đi cùng bạn bè, tạo nhóm để gửi
-                liên kết mời trước.
-              </p>
+            <h2>Nhóm của bạn</h2>
+            <p>
+              {group.members.length} thành viên{" "}
+              {group.budget ? ` · Ngân sách ${money(group.budget)}` : ""}
+            </p>
+            {group.members.map((m, i) => (
+              <div className="member" key={m.member}>
+                <strong>
+                  Người {i + 1}
+                  {m.member === group.member ? " (bạn)" : ""}
+                </strong>
+                <span>{m.cap ? money(m.cap) : "Chưa đặt hạn mức"}</span>
+              </div>
+            ))}
+            {owner && (
+              <label>
+                Liên kết mời
+                <input value={invite} readOnly onFocus={(e) => e.target.select()} />
+              </label>
+            )}
+            <button
+              type="button"
+              className="button secondary"
+              disabled={busy}
+              onClick={() =>
+                perform(async () => {
+                  restore(await api<Group>("state"));
+                  setNotice("Đã cập nhật nhóm.");
+                })
+              }
+            >
+              Cập nhật danh sách
+            </button>
+            {!owner && (
+              <button
+                type="button"
+                className="button secondary"
+                disabled={busy}
+                onClick={() => perform(async () => restore(await api<Group>("home")))}
+              >
+                Về nhóm của tôi
+              </button>
             )}
             <label>
               Hạn mức của bạn (đồng, không bắt buộc)
               <input
-                type="number"
-                min="1"
+                type="text"
+                inputMode="numeric"
+                aria-invalid={invalidCap}
+                aria-describedby={invalidCap ? "cap-error" : undefined}
                 value={cap}
                 placeholder="Theo ngân sách chung"
                 onChange={(e) => setCap(e.target.value)}
               />
             </label>
+            {invalidCap && (
+              <p role="alert" id="cap-error">
+                {messages.CAP_INPUT}
+              </p>
+            )}
             <div className="tags">
               {Object.entries(tags).map(([key, label]) => (
                 <button
@@ -323,28 +376,28 @@ export function PlanFlow({
               <button
                 type="button"
                 className="button secondary"
-                disabled={busy}
+                disabled={busy || invalidCap}
                 onClick={() =>
                   perform(async () => {
-                    await profile();
+                    await profile(group);
                     setNotice("Đã lưu sở thích và hạn mức.");
                   })
                 }
               >
-                {group ? "Lưu lựa chọn" : "Tạo nhóm"}
+                Lưu lựa chọn
               </button>
               {owner && (
                 <button
                   type="button"
                   className="button button-dark"
-                  disabled={busy}
+                  disabled={busy || invalidCap}
                   onClick={() => perform(suggest)}
                 >
                   Tìm gợi ý →
                 </button>
               )}
             </div>
-            {group?.saved.map(summary)}
+            {group.saved.map(summary)}
           </section>
         </div>
       ) : (
@@ -357,7 +410,7 @@ export function PlanFlow({
           </div>
           <p>
             {draft.date.split("-").reverse().join("/")} · {draft.start} – {draft.end} ·{" "}
-            {money(Number(draft.budget))} · {proposal.live ? "AI" : "Gợi ý cục bộ"}
+            {money(Number(draft.budget))} · {proposal.live ? "Groq AI" : "Gợi ý cục bộ"}
           </p>
           {proposal.missingWeather && (
             <p>Không tải được dự báo. Chỉ hiển thị địa điểm trong nhà.</p>

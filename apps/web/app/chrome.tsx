@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "./ui-icon";
+import { AccountButton } from "./account";
 
 export function SiteHeader() {
   return (
@@ -12,6 +13,7 @@ export function SiteHeader() {
           <Link href="/#kham-pha" className="nav-link">
             Khám phá
           </Link>
+          <AccountButton />
           <Link href="/trips/new" className="nav-plan">
             Tạo chuyến đi <Icon name="up-right" />
           </Link>
