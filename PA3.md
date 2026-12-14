@@ -48,7 +48,7 @@ On an approved deployment, request suggestions in a demo session. Compare the re
 | Gợi ý cục bộ, no warning | `offline` | Groq was disabled. |
 | Too few choices | `unavailable` | No usable shortlist was returned. |
 
-`attempts` counts ranking attempts, not individual HTTP retries or tool calls. `lastHttpStatus` is the most recent HTTP status recorded by the adapter, or null if none was recorded. This event describes ranking only, not final validation or Save.
+`attempts` counts ranking attempts. An HTTP retry within one attempt does not increase that count. `lastHttpStatus` is the latest status recorded by the adapter, or null if none was recorded. A malformed HTTP 200 response retains its status and triggers fallback. The event describes ranking only. Validation and Save are separate steps.
 
 ### Local demo and recorded CLI run
 

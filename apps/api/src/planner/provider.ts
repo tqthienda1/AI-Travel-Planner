@@ -97,22 +97,22 @@ function groqModel(key: string, model: string, record?: Recorder): Model {
       tokenLimit: Number(response.headers.get("x-ratelimit-limit-tokens")),
       remainingTokens: Number(response.headers.get("x-ratelimit-remaining-tokens")),
     };
-    if (!response.ok) {
-      record?.({ ...limits, promptTokens: 0, completionTokens: 0 });
-      throw new Error("Ranking unavailable");
+    const call = { ...limits, promptTokens: 0, completionTokens: 0 };
+    try {
+      if (!response.ok) throw new Error("Ranking unavailable");
+      const body = z
+        .object({
+          choices: z.array(z.object({ message: z.object({ content: z.string() }) })),
+          usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }).optional(),
+        })
+        .parse(await response.json());
+      call.promptTokens = body.usage?.prompt_tokens ?? 0;
+      call.completionTokens = body.usage?.completion_tokens ?? 0;
+      return JSON.parse(body.choices[0]?.message.content ?? "null");
+    } finally {
+      // Record the HTTP result once, even if the response cannot be decoded.
+      record?.(call);
     }
-    const body = z
-      .object({
-        choices: z.array(z.object({ message: z.object({ content: z.string() }) })),
-        usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }).optional(),
-      })
-      .parse(await response.json());
-    record?.({
-      ...limits,
-      promptTokens: body.usage?.prompt_tokens ?? 0,
-      completionTokens: body.usage?.completion_tokens ?? 0,
-    });
-    return JSON.parse(body.choices[0]?.message.content ?? "null");
   };
 }
 export const hourlyRain = z.array(z.number().min(0).max(100).nullable()).length(24);
