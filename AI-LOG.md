@@ -1,5 +1,17 @@
 # AI assistance log
 
+## PA#3 · 14 December 2026 · KAN-14
+
+**Tool.** OpenAI Codex inspected the rubric and revised Classroom deadline, wrote tests before the shared-data validator, model limits and group routes, implemented the CLI and connected the trip form to Fastify.
+
+**Changed.** The first data check rejected all 150 places because the local export lacked `checked_at`. Codex retrieved the original [50d277c release](https://github.com/DuyITLOR/ai-travel-planner/commit/50d277c98b1d2ab16016517033f3188ac5a56fa6). The first offline run then returned `EMPTY_DAY` on d04. An expensive admission used the remaining menu and travel calls. Filtering unaffordable standard admissions before ranking left room for a stop on day two. The [re-run](runs/pa3-offline/report.json) passed all 12 requests with 134 valid tool records. The environment inventory regression also caught the missing server opt-in variable. The blank example and README now document it.
+
+**Rejected.** Reusing the PA#2 ticket subtotal would charge admission twice when a menu item already represents the ticket. The PA#3 calculator sums only the items each person selects. The test for two standard museum tickets expects 120,000 VND. The owner chose Groq after personal configuration and declined a local Qwen run.
+
+**Evidence.** Red test commits `877e015`, `db8632b` and `8faf261` precede their implementations. Direct requests through the local Next.js proxy with four cookie sessions showed zero published schedules before Save and one after two concurrent saves. The production build passed. Browser automation was unavailable for visual inspection. The intended Groq model is `openai/gpt-oss-20b`. Under a verified free quota, three attempts × USD 0 would cost USD 0. No live model, deployment or paid service was used.
+
+## PA#2 history
+
 Date: 2026-11-25 (GMT+7). Owner: Long Ngo Bao.
 Scope: KAN-8 (rules), KAN-9 (permissions/secrets), KAN-10 (AI log).
 All entries below describe observed work. Internal agent handoffs and detailed

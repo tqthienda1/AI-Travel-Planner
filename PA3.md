@@ -1,0 +1,53 @@
+# PA#3 · AI Travel Planner
+
+**Local prototype, 14 December 2026.** The revised Classroom deadline is 15 December at 22:00 ICT. The [extension announcement](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/p/OTAyODIxODk0NzUx) supersedes earlier dates. The public URL, four reusable demonstration accounts, live model evidence and recording are pending.
+
+## Run the prototype
+
+Use Node 22 and pnpm 9.12.0. Run `pnpm install --frozen-lockfile` and `pnpm check`. Start `pnpm dev:api` and `pnpm dev:web` in two terminals. Open [the planner](http://localhost:3000/trips/new). The website proxies JSON requests to Fastify on port 3001.
+
+1. From Home, try searching for Bến Thành. Check the details and menu. Start a trip and select a specific place for the starting point.
+2. Create a group and open its invitation in three separate browser profiles. Every browser gets its own session. Set a different cap in each, then refresh the owner's member list.
+3. Choose a date, hours and total budget. Request suggestions, pin one place, remove another and confirm. Review the generated times, menu choices and cost per person. Change one time, recheck and correct any violation.
+4. Refresh the second browser before and after Save. Only the saved schedule should appear. The browser's local form draft never publishes a schedule.
+
+The group lives in one API process. Restarting it clears sessions and saved trips. Browser profiles are temporary test identities. The current web form covers a single day. The CLI supports the one- and two-day dev requests. The product still needs reusable accounts and durable storage. Holiday-aware planning and automatic repair of invalid schedules remain incomplete. The two model retries currently handle invalid ranking output.
+
+## Data and reproducibility
+
+The checked release is [50d277c](https://github.com/DuyITLOR/ai-travel-planner/tree/50d277c98b1d2ab16016517033f3188ac5a56fa6/data). It contains 150 places, 602 items and 150 directed travel nodes. The frozen weather file is copied from the [class dev set](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/m/OTAyODI5NzAyODA3/details). The CLI verifies the three pinned catalog files and reads weather from the supplied folder. It never fetches a forecast. The web API requests Open-Meteo within the seven-day window and excludes outdoor stops if the forecast cannot be loaded.
+
+```sh
+node data/travel-eval/eval.mjs --data data/atp-data-export --check-data
+pnpm agent data/atp-data-export data/travel-eval/dev-set/requests.jsonl runs/local
+node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/travel-eval/dev-set/requests.jsonl --plans runs/local/plans.jsonl --tools runs/local/tool-log.jsonl --json runs/local/report.json
+```
+
+Use a fresh output directory each time. The [committed offline report](runs/pa3-offline/report.json) records 12 plans from 12 requests, zero violations and 134 valid tool records out of 134. Each two-day request currently receives one stop per day. The scorer checks validity. It cannot establish the quality of the recommendations, the confirmation flow or the presence of a real model.
+
+## Groq run pending
+
+Use the server-side model `openai/gpt-oss-20b`. For a local run, store only `GROQ_API_KEY` and `GROQ_MODEL` in `~/.config/ai-travel-planner/groq.env` outside this repository. Keep the credential out of chat, Git and the web environment. Verify the account is free before use. The budget is USD 0. At a verified free rate, up to three ranking attempts for a one-day request cost at most 3 × USD 0. Paid usage is outside scope. No live cost has been measured.
+
+After approval, use `pnpm dev:api:groq` in place of the offline API. For a live dev run use a fresh directory and inspect every warning and prompt before including any output in Git.
+
+```sh
+pnpm agent:groq data/atp-data-export data/travel-eval/dev-set/requests.jsonl runs/pa3-groq
+node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/travel-eval/dev-set/requests.jsonl --plans runs/pa3-groq/plans.jsonl --tools runs/pa3-groq/tool-log.jsonl --json runs/pa3-groq/report.json
+```
+
+## Evidence and outstanding work
+
+| Criterion | Maximum | Local evidence | Required before submission |
+| --- | ---: | --- | --- |
+| Search and groups | 20 | [Place tests](apps/web/tests/places.test.ts), [group API](apps/api/src/planner/routes.ts) | Verify invitations and search on the public deployment with four accounts |
+| Agent | 25 | [Loop](apps/api/src/planner/agent.ts), [provider](apps/api/src/planner/provider.ts), [fake model tests](apps/api/tests/agent.test.ts) | Run Groq, inspect prompt and limit behavior, finish holiday handling and plan repair |
+| Two confirmations | 15 | [Screen](apps/web/app/trips/new/plan-flow.tsx), [two-session tests](apps/api/tests/gates.test.ts) | Record the end-to-end flow on desktop and check mobile layout |
+| Validator | 20 | [Five checks](apps/api/src/planner/catalog.ts), [rule tests](apps/api/tests/planner.test.ts) | Repeat invalid edits and direct Save requests against the deployment |
+| Command and eval | 10 | [CLI](apps/api/src/planner/cli.ts), [offline run](runs/pa3-offline/) | Commit the real run and its re-scored report |
+| Test history | 5 | Validator tests `877e015`, limit tests `db8632b`, access tests `8faf261` | Keep original commits through review |
+| AI log | 5 | [AI log](AI-LOG.md) | Add the actual live run and any corrections |
+
+The planner uses JSON POST requests under `/planner`. The `cap` action returns 403 for a different member. The `save` action returns 401 without a session, 403 for another user's draft, 409 before confirmation and 422 with rule codes for invalid changes. A retry of a saved draft returns its existing result. PA#2's contract route uses a separate fixture store.
+
+Before hand-in, replace the PA#2 self-assessment with an evidence-based PA#3 report, finish the public URL, accounts and recording of at most five minutes, then review the PR and checks. Tag the approved submission `pa3`, push the tag and package the repository including `.git`. Use the sorted student IDs and the self-assessed total in the ZIP name. Keep the deployment available until PA#4 marks are released.
