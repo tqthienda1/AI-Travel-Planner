@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-31 · Route comparison review · 14 December 2026
+
+**Changed.** Codex compared complete routes across stop counts and used the first reachable visit time for both fixed and flexible period suggestions. An empty ratings array contributes zero to the score. The provider schema and approval gates are unchanged.
+
+**Rejected.** Returning the first feasible stop count discarded shorter routes before considering their end time and meal coverage. Under a 120,000 VND cap, the old seven-stop route ended at 18:41. The six-stop alternative reached 21:00 for the same cost. The earlier version could also suggest a morning visit when travel pushed arrival past noon.
+
+**Evidence.** Five regressions failed in `5a4991a` and all ten full-day tests passed after the fix. Across 48 offline combinations of origin, interests, budget and rain, 39 routes had seven stops and nine had six. All 48 passed validation, reached at least 20:00 and stayed within 12 tool calls. The unchanged class scorer accepted all 12 plans and 134 tool records. The archived runs were left intact.
+
 ## KAN-31 · Full-day itineraries · 14 December 2026
 
 **Changed.** Codex reproduced the 09:00–18:00 Bến Thành case that stopped at 11:51. The four initial regression tests in `1cee736` failed. The shortlist now includes later visits and dining options. A bounded server search compares timed routes within the confirmed selection. It reuses the standard item and initial journey returned by place search, then checks the selected route and server costs.

@@ -57,23 +57,26 @@ export function dayOptions<T extends Option>(trip: Trip, ranked: T[], pool: Pool
   const cap = Math.min(...trip.caps, trip.budget / trip.caps.length);
   const list = ranked.slice(0, 5).map((row) => ({ ...row }));
   const assigned = new Set<string>();
+  function reachable(row: T, at: number) {
+    const hit = pool.get(row.id);
+    if (hit) return slot(trip, row.id, Math.max(at, from + hit.distance), rain);
+  }
   function pick(at: number, kind: "meal" | "visit" | "any", affordable = false) {
     if (at < from || at + 30 > to) return;
-    const match = ranked.find((row) => {
-      const hit = pool.get(row.id);
-      if (!hit?.standard || assigned.has(row.id)) return false;
-      if (kind === "meal" && !meal(row.category)) return false;
-      if (kind === "visit" && (meal(row.category) || row.category === "cafe")) return false;
-      if (affordable && hit.standard.price_vnd > cap / 3) return false;
-      const start = Math.max(at, from + hit.distance);
-      const window = slot(trip, row.id, start, rain);
-      return window && window.start < at + 45;
-    });
-    if (!match) return;
-    const row = list.find((p) => p.id === match.id) ?? { ...match };
-    row.period = periodAt(at);
-    if (!list.includes(row)) list.push(row);
-    assigned.add(row.id);
+    for (const match of ranked) {
+      const hit = pool.get(match.id);
+      if (!hit?.standard || assigned.has(match.id)) continue;
+      if (kind === "meal" && !meal(match.category)) continue;
+      if (kind === "visit" && (meal(match.category) || match.category === "cafe")) continue;
+      if (affordable && hit.standard.price_vnd > cap / 3) continue;
+      const window = reachable(match, at);
+      if (!window || window.start >= at + 45) continue;
+      const row = list.find((p) => p.id === match.id) ?? { ...match };
+      row.period = periodAt(window.start);
+      if (!list.includes(row)) list.push(row);
+      assigned.add(row.id);
+      return;
+    }
   }
   for (const at of [720, 1110]) {
     if (at >= from && at + 45 <= to) {
@@ -100,7 +103,7 @@ export function dayOptions<T extends Option>(trip: Trip, ranked: T[], pool: Pool
   for (const [index, row] of list.entries()) {
     if (assigned.has(row.id)) continue;
     const at = Math.floor(from + ((to - from - 60) * index) / Math.max(1, list.length - 1));
-    const window = slot(trip, row.id, at, rain);
+    const window = reachable(row, at);
     if (window) row.period = periodAt(window.start);
   }
   return list;
@@ -133,6 +136,9 @@ export function dayRoute(
       {
         ...choice,
         rank,
+        quality:
+          choice.ratings.reduce((sum, value) => sum + value, 0) /
+          Math.max(1, choice.ratings.length),
         place: hit.place,
         price: hit.standard.price_vnd,
         pinned: pins.includes(choice.id),
@@ -140,6 +146,7 @@ export function dayRoute(
     ];
   });
   const firstCount = Math.min(limit, candidates.length, Math.ceil((to - from) / 110));
+  let overallBest: Route | undefined;
   for (let count = firstCount; count >= Math.max(3, pins.length); count--) {
     let routes: Route[] = [{ visits: [], spend: 0, score: 0, pinned: 0 }];
     for (let index = 0; index < count && routes.length; index++) {
@@ -171,10 +178,9 @@ export function dayRoute(
             mealtime &&
             !route.visits.some((v) => meal(v.category) && mealPeriod(v.start) === mealtime);
           const repeat = route.visits.filter((v) => v.category === place.category).length;
-          const quality = candidate.ratings.reduce((a, b) => a + b, 0) / candidate.ratings.length;
           const score =
             route.score +
-            quality * 2 -
+            candidate.quality * 2 -
             candidate.rank +
             (periodAt(start) === candidate.period ? 6 : 0) +
             (newMeal ? 55 : dining ? -30 : 0) +
@@ -200,6 +206,9 @@ export function dayRoute(
       routes = next.sort((a, b) => b.score - a.score).slice(0, 96);
     }
     const best = routes.find((route) => route.pinned === pins.length);
-    if (best) return best.visits;
+    // Compare complete routes across stop counts. In a tie, retain the longer
+    // route because the search visits larger counts first.
+    if (best && (!overallBest || best.score > overallBest.score)) overallBest = best;
   }
+  return overallBest?.visits;
 }
