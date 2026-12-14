@@ -1,9 +1,10 @@
 import { readFileSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
 import { z } from "zod";
 import { Run, propose, buildSchedule, toWire } from "./agent.js";
 import { id, time, money } from "./catalog.js";
-import { configuredModel, inForecast } from "./provider.js";
+import { configuredModel, inForecast, type GroqCall } from "./provider.js";
 
 const request = z.object({
   id: z.string(),
@@ -42,7 +43,20 @@ const weather = z
     ),
   })
   .parse(JSON.parse(readFileSync(join(dir, "weather.json"), "utf8")));
-const model = configuredModel();
+const calls: GroqCall[] = [];
+const model = configuredModel((call) => {
+  calls.push(call);
+  console.log(
+    "Groq HTTP",
+    call.status,
+    "tokens",
+    call.promptTokens + call.completionTokens,
+    "remaining",
+    call.remainingTokens,
+    "of",
+    call.tokenLimit,
+  );
+});
 const plans = [];
 const logs = [];
 const audit = [];
@@ -55,6 +69,19 @@ for (const line of readFileSync(file, "utf8")
   const members = group?.members.map((m) => m.id) ?? ["me"];
   const caps = group?.members.map((m) => m.cap ?? total) ?? [total];
   const profiles = members.map((m) => r.interests[m] ?? []);
+  // Pace independent requests before starting their 90-second run clocks.
+  const last = calls.at(-1);
+  if (last && last.tokenLimit > 0) {
+    const reserve = Math.min(
+      last.tokenLimit,
+      Math.max(3000, last.promptTokens + last.completionTokens + 500) * r.dates.length,
+    );
+    const wait = Math.ceil(
+      (60 * (reserve + last.completionTokens - last.remainingTokens)) / last.tokenLimit,
+    );
+    if (wait > 0) await pause((wait + 1) * 1000);
+  }
+  const offset = calls.length;
   const run = new Run();
   const all: ReturnType<typeof toWire> = [];
   const spent = members.map(() => 0);
@@ -99,10 +126,13 @@ for (const line of readFileSync(file, "utf8")
   audit.push({
     requestId: r.id,
     mode: model ? "groq" : "offline",
-    ...(model ? { model: process.env.GROQ_MODEL } : {}),
+    ...(model ? { model: process.env.GROQ_MODEL, calls: calls.slice(offset) } : {}),
     warning: run.warning,
     prompts: run.prompts,
   });
+  if (model) console.log(r.id, run.warning || "OK", seconds, "s", all.length, "stops");
+  if (model && run.warning === "MODEL")
+    throw new Error("Groq request failed. Stopping the batch without offline substitution.");
 }
 mkdirSync(out, { recursive: true });
 for (const [name, rows] of Object.entries({ plans, "tool-log": logs, audit })) {
