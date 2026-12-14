@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { configuredModel } from "../src/planner/provider.js";
 import { buildApp } from "../src/app.js";
 import { Run, propose, buildSchedule, type Model } from "../src/planner/agent.js";
 import { catalog, minutes, validatePlan } from "../src/planner/catalog.js";
@@ -15,6 +16,32 @@ const interests = [["history", "cafe"]];
 const original = ["p004", "p016", "p034", "p143", "p129", "p138", "p132", "p140"];
 
 describe("full-day planning", () => {
+  it("asks Groq for every full-day option so it cannot truncate the dinner shortlist", async () => {
+    const send = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({
+        choices: [{ message: { content: JSON.stringify({ scores: [] }) } }],
+      }),
+    );
+    vi.stubGlobal("fetch", send);
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("ATP_LIVE_MODEL", "1");
+    vi.stubEnv("GROQ_API_KEY", "test-placeholder");
+    vi.stubEnv("GROQ_MODEL", "fixture-model");
+    try {
+      const run = new Run();
+      const model = configuredModel();
+      expect(model).toBeDefined();
+      await propose(run, trip, interests, null, model);
+      const body = JSON.parse(String(send.mock.calls[0]?.[1]?.body));
+      const scores = body.response_format.json_schema.schema.properties.scores;
+      expect(scores.items.properties.id.enum).toHaveLength(12);
+      expect(scores).toMatchObject({ minItems: 12, maxItems: 12 });
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("covers the afternoon even when the ranking labels all eight Ben Thanh choices morning", async () => {
     const day = { ...trip, end: "18:00" };
     const run = new Run();
@@ -93,7 +120,7 @@ describe("full-day planning", () => {
       const session = await app.inject({ method: "POST", url: "/planner/session", payload: {} });
       const cookie = session.headers["set-cookie"]?.toString().split(";")[0] ?? "";
       const call = (action: string, payload: Record<string, unknown>) =>
-        app.inject({ method: "POST", url: "/planner/" + action, headers: { cookie }, payload });
+        app.inject({ method: "POST", url: `/planner/${action}`, headers: { cookie }, payload });
       const { caps, ...input } = trip;
       const { draft, choices } = (
         await call("propose", {

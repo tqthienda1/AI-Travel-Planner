@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-31 · Full-day itineraries · 14 December 2026
+
+**Changed.** Codex reproduced the 09:00–18:00 Bến Thành case that stopped at 11:51. The four initial regression tests in `1cee736` failed. The shortlist now includes later visits and dining options. A bounded server search compares timed routes within the confirmed selection. It reuses the standard item and initial journey returned by place search, then checks the selected route and server costs.
+
+**Rejected.** Increasing the stop count alone would exhaust the tool budget. Stretching visits to fill the day would misrepresent the catalog durations. The first live trial reached 21:00 but Groq returned only eight choices and omitted dinner. A regression exposed the loose lower bound on the requested list. The provider now requests the entire balanced shortlist when it fits the response schema.
+
+**Evidence.** The final local check through the Next.js proxy used 19 December, 09:00–21:00, Bến Thành, history and cafés, and 500,000 VND. Groq returned 12 choices in one attempt (HTTP 200, no warning). The server built seven stops from 09:05 to 21:00, including lunch and dinner, for 485,000 VND with 12 tool calls. Review found no violations. No itinerary was saved or shared. The offline class scorer also passed 12/12 plans and 134/134 tool records. Public deployment evidence is still pending.
+
 ## KAN-33 · Review follow-up · 14 December 2026
 
 **Changed.** Codex traced an empty schedule after a cap reduction to skipped menu items. When the validator reports an empty draft after those skips, the next attempt can reuse menu lookups and select a cheaper item of the same kind. The scheduler now spots a later pin that closes before the current visit starts and validates the partial schedule before spending more tool calls.

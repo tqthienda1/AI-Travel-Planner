@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { holidayHours } from "@ai-travel-planner/shared";
+import { dayLength, dayOptions, dayRoute, meal, search, slot, type Pool } from "./day.js";
 import {
   catalog,
   clock,
@@ -8,11 +9,9 @@ import {
   menu,
   minutes,
   periods,
-  rainError,
   travel,
   validatePlan,
   type Forecast,
-  type Place,
   type Stop,
   type Trip,
 } from "./catalog.js";
@@ -38,7 +37,7 @@ const tools = {
 };
 export class Run {
   profiles?: string[][];
-  pool?: Place[];
+  pool?: Pool;
   log: { tool: keyof typeof tools; args: unknown; seq: number }[] = [];
   warning = "";
   started = Date.now();
@@ -126,21 +125,6 @@ const ranking = z
   })
   .strict();
 export type Candidate = z.infer<typeof ranking>["scores"][number];
-function slot(trip: Trip, key: string, arrival: number, rain: Forecast, compact = false) {
-  const p = catalog.get(key);
-  if (!p) return;
-  for (const [open, close] of periods(p, trip.date, trip.holiday)) {
-    const until = Math.min(close, minutes(trip.end));
-    const minimum = Math.min(30, p.typical_duration_min);
-    let start = Math.max(open, arrival);
-    while (start + minimum <= until) {
-      const end = Math.min(start + (compact ? minimum : p.typical_duration_min), until);
-      if (!rainError(p, start, end, rain)) return { start, end };
-      // Rain and missing data change only at hour boundaries.
-      start = (Math.floor(start / 60) + 1) * 60;
-    }
-  }
-}
 export async function propose(
   run: Run,
   trip: Trip,
@@ -161,12 +145,10 @@ export async function propose(
     holiday: trip.holiday,
   }));
   if (!weather) return [];
-  run.pool ??= run.tool("search_places", {}, () => [...catalog.values()]) ?? [];
-  const choices = run.pool
-    .flatMap((p) => {
-      const distance = travel(trip.origin, p.id);
+  run.pool ??= run.tool("search_places", {}, () => search(trip.origin)) ?? new Map();
+  const ranked = [...run.pool.values()]
+    .flatMap(({ place: p, distance, standard }) => {
       const window = slot(trip, p.id, minutes(trip.start) + distance, weather.rain);
-      const standard = menu(p.id)[0];
       if (!window || p.ticket_price_vnd == null || !standard) return [];
       // Filter unaffordable standard admissions before spending the per-day call budget.
       if (standard.price_vnd > Math.min(...trip.caps, trip.budget / trip.caps.length)) return [];
@@ -189,9 +171,10 @@ export async function propose(
         },
       ];
     })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 20);
-  const fallback = choices.slice(0, 10).map(({ id, ratings, reason, period }) => ({
+    .sort((a, b) => b.score - a.score);
+  const longDay = dayLength(trip) >= 480;
+  const choices = longDay ? dayOptions(trip, ranked, run.pool, weather.rain) : ranked.slice(0, 20);
+  const fallback = choices.slice(0, longDay ? 12 : 10).map(({ id, ratings, reason, period }) => ({
     id,
     ratings,
     reason,
@@ -254,7 +237,7 @@ export function buildSchedule(
   pins: string[],
   rain: Forecast,
   members = trip.caps.map((_, i) => String(i)),
-  limit = 3,
+  limit = dayLength(trip) >= 480 ? 7 : 3,
 ): Draft {
   // Restrict all attempts to the caller's selection. Only the server repairs the
   // schedule: it never sends caps, money, member IDs or validator details to Groq.
@@ -263,6 +246,25 @@ export function buildSchedule(
   const menus = new Map<string, Menu>();
   const legs = new Map<string, number>();
   const ceiling = Math.min(...trip.caps, trip.budget / members.length);
+  const pool = run.pool;
+  const planned =
+    pool && limit > 3 && choices.length > pins.length && run.active()
+      ? dayRoute(trip, choices, pins, rain, pool, Math.min(limit, run.toolsLeft - 2))
+      : undefined;
+  if (planned && pool) {
+    // Reuse only the exact first leg and default items returned by search_places.
+    // Reserve at least one full menu lookup, prioritising lunch and dinner.
+    const first = planned[0];
+    const initial = first && pool.get(first.id);
+    if (first && initial) legs.set(`${trip.origin}:${first.id}`, initial.distance);
+    const menuBudget = run.toolsLeft - (planned.length - 1) - 2;
+    const food = planned.filter((visit) => meal(visit.category));
+    const detailed = food.length ? food.slice(0, menuBudget) : planned.slice(0, 1);
+    for (const visit of planned) {
+      const item = pool.get(visit.id)?.standard;
+      if (item && !detailed.includes(visit)) menus.set(visit.id, [item]);
+    }
+  }
   let last: Draft | undefined;
   let compact = false;
   let cheaper = false;
@@ -277,20 +279,28 @@ export function buildSchedule(
     // validate_plan computes fresh costs itself on retries. The initial pass also
     // calls compute_cost explicitly, as in the original seven-tool flow.
     const reserve = last ? 1 : 2;
-    const order = last && required.length ? required : [...required, ...optional];
-    for (const { id } of order) {
+    const order =
+      !last && planned ? planned : last && required.length ? required : [...required, ...optional];
+    for (const visit of order) {
+      const { id } = visit;
       if (stops.length >= limit || !run.active()) break;
       const pinned = pins.includes(id);
       const leg = `${prev}:${id}`;
       const gap = legs.get(leg) ?? travel(prev, id);
-      const window = slot(trip, id, at + gap, rain, compact);
+      const window = slot(
+        trip,
+        id,
+        "start" in visit ? Math.max(visit.start, at + gap) : at + gap,
+        rain,
+        compact,
+      );
       if (!window) {
         if (pinned) break;
         continue;
       }
       // If a later pin closes before this visit can even begin, validate the
       // partial draft now. Spending two more lookups could prevent a repair.
-      if (pinned) {
+      if (pinned && !planned) {
         earlierPin = required.slice(stops.length + 1).find((pin) => {
           const place = catalog.get(pin.id);
           const hours = place ? periods(place, trip.date, trip.holiday) : [];

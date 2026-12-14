@@ -13,6 +13,14 @@ Use Node 22 and pnpm 9.12.0. Run `pnpm install --frozen-lockfile` and `pnpm chec
 
 Accounts, sessions, group preferences and saved schedules survive API restarts in PostgreSQL. Private proposals expire after one hour or an API restart. The current web form covers a single day. The CLI supports the one- and two-day dev requests. The web and CLI use the same [schedule repair loop](apps/api/src/planner/agent.ts).
 
+### Full-day coverage
+
+For a single-day window of at least eight hours, the [scheduler](apps/api/src/planner/day.ts) aims for five to seven distinct stops spread across the requested hours. The shortlist includes feasible later visits and meal options. Groq ranks candidates. The server compares up to 96 partial routes per step, weighing the ranking, time of day, meal windows, variety, travel and idle time. A pin must be included, and removed places never re-enter the route. Opening hours, rain, participant caps, limited choices and travel can shorten a plan.
+
+Place search retains each default item and the travel time from the starting point on the server. Scheduling reuses the first leg, looks up subsequent legs and prioritises detailed menus for meals. It reserves calls for cost calculation and validation. Seven stops can fit in 12 calls. Short windows keep the compact flow. The two-day CLI path retains its separate one-stop-per-day allocation.
+
+Run `pnpm exec vitest run apps/api/tests/full-day.test.ts` for [coverage tests](apps/api/tests/full-day.test.ts), including the Bến Thành regression and the private web draft.
+
 ### Schedule repair (KAN-33)
 
 One request shares **two repair rounds, 12 tool calls and 90 seconds** across ranking and scheduling, including multiple CLI dates. On the web, the run clock starts before the weather request and continues while the owner selects places. A failed ranking consumes a repair before the next model attempt. Only an explicit selection starts scheduling. The server checks the first draft, then uses the errors to shorten visits, try missed pins first or choose a cheaper food or drink of the same kind. It never substitutes a concession ticket. Repairs may omit optional stops but cannot confirm a draft with a missing pin or a removed place.
