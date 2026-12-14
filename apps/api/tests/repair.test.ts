@@ -22,6 +22,57 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it("moves a morning-only pin before an afternoon pin on the first repair", async () => {
+  const run = new Run();
+  const day = { ...trip, origin: "p092", end: "18:00" };
+  const selected = ["p092", "p089", "p004"];
+  const choices = selected.map((id) => ({
+    id,
+    ratings: [8],
+    reason: "OK",
+    period: "morning" as const,
+  }));
+  await propose(run, day, [[]], null, rank);
+  const { stops, report } = buildSchedule(run, day, choices, selected, null);
+  expect(stops.map((stop) => stop.id)).toEqual(["p089", "p092", "p004"]);
+  expect(report.errors).toEqual([]);
+  expect(report).toEqual(validatePlan(day, stops, null));
+  expect(run.warning).toBe("");
+  expect(run.repairs).toBe(1);
+  expect(validations(run)).toHaveLength(2);
+  expect(run.log.length).toBeLessThanOrEqual(12);
+});
+
+it.each([1, 8])(
+  "recovers an empty unpinned schedule after a cap cut with %i choices",
+  async (count) => {
+    const run = new Run();
+    const day = { ...trip, origin: "p134", start: "09:00", end: "18:00" };
+    const choices = await propose(run, day, [["cafe"]], null, rank);
+    const selected = ["p134", "p007", "p011", "p013", "p048", "p049", "p050", "p052"].slice(
+      0,
+      count,
+    );
+    const options = selected.map((id) => ({
+      id,
+      ratings: [8],
+      reason: "OK",
+      period: "morning" as const,
+    }));
+    expect(choices.map((c) => c.id)).toContain("p134");
+    const reduced = { ...day, caps: [70000] };
+    const { stops, report } = buildSchedule(run, reduced, options, [], null);
+    expect(validations(run)[0]?.args).toEqual({ stops: [] });
+    expect(stops[0]).toMatchObject({ id: "p134", items: ["p134-m4"] });
+    expect(report).toMatchObject({ errors: [], total: 70000 });
+    expect(report).toEqual(validatePlan(reduced, stops, null));
+    expect(run.warning).toBe("");
+    expect(run.repairs).toBe(1);
+    expect(validations(run)).toHaveLength(2);
+    expect(run.log.length).toBeLessThanOrEqual(12);
+  },
+);
+
 it("repairs a ranking that leaves no time for the second pin, then revalidates both", async () => {
   const run = new Run();
   const fake = vi.fn(rank);
@@ -117,8 +168,11 @@ it("does not start another attempt if the first validation uses up the request c
   expect(run.repairs).toBe(0);
 });
 
-async function proposal() {
-  vi.spyOn(provider, "liveWeather").mockResolvedValue(null);
+async function proposal(onWeather = () => {}) {
+  vi.spyOn(provider, "liveWeather").mockImplementation(async () => {
+    onWeather();
+    return null;
+  });
   const app = buildApp();
   const start = await app.inject({ method: "POST", url: "/planner/session", payload: {} });
   const cookie = start.headers["set-cookie"]?.toString().split(";")[0] ?? "";
@@ -126,8 +180,32 @@ async function proposal() {
     app.inject({ method: "POST", url: `/planner/${action}`, headers: { cookie }, payload });
   const response = await call("propose", { ...input, interests: ["history"] });
   const { draft } = response.json();
-  return { app, call, draft, member: start.json().member };
+  return {
+    app,
+    call,
+    draft,
+    member: start.json().member,
+    remainingMs: response.json().remainingMs,
+  };
 }
+
+it("shows the unused portion of the shared clock and refuses a late selection", async () => {
+  let now = Date.parse("2026-12-14T01:00:00Z");
+  vi.spyOn(Date, "now").mockImplementation(() => now);
+  const { app, call, draft, remainingMs } = await proposal(() => {
+    now += 3500;
+  });
+  try {
+    expect(remainingMs).toBe(86500);
+    now += 86500;
+    const response = await call("confirm", { draft, pins, remove: [] });
+    expect(response.json()).toMatchObject({ confirmed: false, warning: "TIME" });
+    expect((await call("save", { draft, stops: [] })).statusCode).toBe(409);
+    expect((await call("state", {})).json().saved).toEqual([]);
+  } finally {
+    await app.close();
+  }
+});
 
 it("never confirms invalid drafts or replaces an adult admission after a cap change", async () => {
   const { app, call, draft, member } = await proposal();
