@@ -11,7 +11,9 @@ const app = buildApp({
   logger: true,
   databaseUrl: databaseUrl(),
   sendMail: smtpMailer(),
-  trustedProxyIp: process.env.TRUSTED_PROXY_IP,
+  trustedProxyIp:
+    process.env.TRUSTED_PROXY_IP?.trim() ||
+    (process.env.NODE_ENV !== "production" && host === "127.0.0.1" ? host : undefined),
 });
 
 app

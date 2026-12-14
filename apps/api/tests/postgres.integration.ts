@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { test } from "node:test";
 import postgres from "postgres";
 import { setTimeout as wait } from "node:timers/promises";
 import { buildApp } from "../src/app.js";
+import { openDatabase } from "../src/planner/database.js";
 
 test("Postgres accounts, private plans and group permissions survive an API restart", async () => {
   process.env.NODE_ENV = "test";
@@ -133,12 +134,24 @@ test("Postgres accounts, private plans and group permissions survive an API rest
       const item = inbox[count];
       assert.ok(item && item.purpose === "reset" && item.email === credentials.email);
       assert.ok(!result.body.includes(item.token));
+      // The transport captures the message just before the activation transaction.
+      const digest = createHash("sha256").update(item.token).digest("hex");
+      for (let i = 0; i < 100; i++) {
+        const [active] =
+          await sql`select 1 from planner_email_tokens where digest=${digest} and purpose='reset'`;
+        if (active) break;
+        if (i === 99) assert.fail("Reset message was captured but the delivery did not activate");
+        await wait(25);
+      }
       return { token: item.token, password: randomUUID() };
     };
     const expired = await requestReset();
     await sql`update planner_email_tokens set expires_at=now()-interval '1 minute' where account_id=${registration.json().id}`;
     assert.equal((await post("reset-password", "", expired)).statusCode, 400);
     const reset = await requestReset();
+    const weak = await post("reset-password", "", { ...reset, password: "short" });
+    assert.equal(weak.statusCode, 400);
+    assert.deepEqual(weak.json().errors, ["PASSWORD"]);
     assert.equal(
       (await post("verify-email", cookieOf(login), { token: reset.token })).statusCode,
       400,
@@ -188,5 +201,64 @@ test("four accounts can register and log in concurrently", async () => {
     }
   } finally {
     await app.close();
+  }
+});
+
+test("a failed resend leaves the original verification link usable and verification is rate limited", async () => {
+  process.env.NODE_ENV = "test";
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl || !new URL(databaseUrl).pathname.endsWith("_test"))
+    throw new Error("Use a disposable test database.");
+  let original = "";
+  const app = buildApp({
+    databaseUrl,
+    sendMail: async ({ token }) => {
+      if (original)
+        throw Object.assign(new Error("Simulated delivery failure"), { code: "ETIMEDOUT" });
+      original = token;
+    },
+  });
+  try {
+    const registration = await app.inject({
+      method: "POST",
+      url: "/planner/register",
+      payload: { email: `${randomUUID()}@example.test`, password: randomUUID() },
+    });
+    const cookie = String(registration.headers["set-cookie"]).split(";")[0] ?? "";
+    const post = (action: string, payload: Record<string, unknown>) =>
+      app.inject({ method: "POST", url: `/planner/${action}`, headers: { cookie }, payload });
+    assert.equal((await post("resend-verification", {})).statusCode, 503);
+    assert.equal((await post("verify-email", { token: original })).statusCode, 200);
+    for (let i = 0; i < 9; i++)
+      assert.equal((await post("verify-email", { token: original })).statusCode, 400);
+    assert.equal((await post("verify-email", { token: original })).statusCode, 429);
+  } finally {
+    await app.close();
+  }
+});
+
+test("late SMTP completions cannot replace a newer link or revive a reset session", async () => {
+  const url = process.env.DATABASE_URL;
+  if (!url || !new URL(url).pathname.endsWith("_test"))
+    throw new Error("Use a disposable test database.");
+  const db = await openDatabase(url);
+  const email = `${randomUUID()}@example.test`;
+  const older = randomUUID();
+  const newer = randomUUID();
+  try {
+    await db.signIn(email, randomUUID(), randomUUID(), "", undefined);
+    const first = await db.prepareDelivery(email, "reset");
+    const second = await db.prepareDelivery(email, "reset");
+    const inFlight = await db.prepareDelivery(email, "reset");
+    assert.ok(first && second && inFlight);
+    await db.activateDelivery(second, "reset", newer);
+    await db.activateDelivery(first, "reset", older);
+    assert.equal(await db.canReset(older), false);
+    assert.equal(await db.canReset(newer), true);
+    await db.resetPassword(newer, randomUUID());
+    await db.activateDelivery(inFlight, "reset", older);
+    assert.equal(await db.canReset(older), false);
+  } finally {
+    await db.close();
   }
 });

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { Run, propose, buildSchedule, type Candidate } from "./agent.js";
 import {
@@ -77,12 +77,12 @@ export async function plannerRoutes(
   const sessions = new Map<string, Session>();
   const groups = new Map<string, Group>();
   const model = configuredModel();
-  async function identify(req: FastifyRequest): Promise<Session | undefined> {
+  async function identify(req: FastifyRequest): Promise<Session | "UNVERIFIED" | undefined> {
     if (db) {
       const key = sessionKey(req);
       if (!key) return;
       const session = await db.load(key);
-      if (!session) return;
+      if (!session || session === "UNVERIFIED") return session;
       const current = drafts.get(key);
       if (current && current.invite === session.group.invite)
         return { ...session, draft: current.draft };
@@ -100,27 +100,19 @@ export async function plannerRoutes(
       return reply.code(403).send({ errors: ["ORIGIN"] });
   });
   if (db) authRoutes(app, db, (key) => drafts.delete(key), options.sendMail);
-  async function requireVerified(req: FastifyRequest, reply: FastifyReply) {
-    if (!db) return;
-    const key = sessionKey(req);
-    const account = key && (await db.me(key));
-    if (!account) return reply.code(401).send({ errors: ["SESSION"] });
-    if (!account.verified) return reply.code(403).send({ errors: ["UNVERIFIED"] });
-  }
-  app.post("/session", { preHandler: requireVerified }, async (req, reply) => {
+  const status = { SESSION: 401, UNVERIFIED: 403, FULL: 409, INVITE: 404 };
+  app.post("/session", async (req, reply) => {
     const body = z.object({ invite: uuid.optional() }).strict().safeParse(req.body);
     if (!body.success) return reply.code(400).send({ errors: ["INVITE"] });
     const invite = body.data.invite;
     if (db && invite) {
       const key = sessionKey(req);
       const error = await db.switchGroup(key, invite);
-      if (error)
-        return reply
-          .code(error === "SESSION" ? 401 : error === "FULL" ? 409 : 404)
-          .send({ errors: [error] });
+      if (error) return reply.code(status[error]).send({ errors: [error] });
       drafts.delete(key);
     }
     const current = await identify(req);
+    if (current === "UNVERIFIED") return reply.code(403).send({ errors: [current] });
     if (db) return current ? state(current) : reply.code(401).send({ errors: ["SESSION"] });
     if (current && (!invite || current.group.invite === invite)) return state(current);
     const group: Group | undefined = invite
@@ -139,138 +131,135 @@ export async function plannerRoutes(
     );
     return state({ user, group });
   });
-  app.post<{ Params: { action: string } }>(
-    "/:action",
-    { preHandler: requireVerified },
-    async (req, reply) => {
-      const fail = (status: number, ...errors: string[]) => reply.code(status).send({ errors });
-      const token = sessionKey(req);
-      const action = req.params.action;
-      if (db && action === "home") {
-        const error = await db.switchGroup(token);
-        if (error) return fail(401, "SESSION");
-        drafts.delete(token);
-      }
-      const session = await identify(req);
-      if (!session) return fail(401, "SESSION");
-      const { group, user } = session;
-      if (action === "state" || action === "home") return state(session);
-      if (action === "cap") {
-        const parsed = profile.safeParse(req.body);
-        if (!parsed.success)
-          return fail(
-            400,
-            parsed.error.issues.some((issue) => issue.path[0] === "cap") ? "CAP_INPUT" : "INPUT",
-          );
-        if (parsed.data.member !== user.member) return fail(403, "OWN_CAP");
-        user.cap = parsed.data.cap;
-        if (parsed.data.interests)
-          user.interests = parsed.data.interests.filter((t) => interests.has(t));
-        if (db && !(await db.write(token, group, user))) return fail(409, "CHANGED");
-        return state(session);
-      }
-      if (action === "propose") {
-        const parsed = requestSchema.safeParse(req.body);
-        if (!parsed.success)
-          return fail(
-            400,
-            parsed.error.issues.some((issue) => issue.path[0] === "cap") ? "CAP_INPUT" : "INPUT",
-          );
-        const { interests: tags, cap, ...input } = parsed.data;
-        if (!catalog.has(input.origin) || input.start >= input.end) return fail(400, "INPUT");
-        if (group.members[0] !== user) return fail(403, "OWNER");
-        if (cap !== undefined) user.cap = cap;
-        user.interests = tags.filter((t) => interests.has(t));
-        const trip = { ...input, caps: caps(group, input.budget) };
-        const run = new Run();
-        const rain = await liveWeather(trip.date);
-        const choices = await propose(
-          run,
-          trip,
-          group.members.map((m) => m.interests),
-          rain,
-          model,
+  app.post<{ Params: { action: string } }>("/:action", async (req, reply) => {
+    const fail = (status: number, ...errors: string[]) => reply.code(status).send({ errors });
+    const token = sessionKey(req);
+    const action = req.params.action;
+    if (db && action === "home") {
+      const error = await db.switchGroup(token);
+      if (error) return fail(status[error], error);
+      drafts.delete(token);
+    }
+    const session = await identify(req);
+    if (!session) return fail(401, "SESSION");
+    if (session === "UNVERIFIED") return fail(403, session);
+    const { group, user } = session;
+    if (action === "state" || action === "home") return state(session);
+    if (action === "cap") {
+      const parsed = profile.safeParse(req.body);
+      if (!parsed.success)
+        return fail(
+          400,
+          parsed.error.issues.some((issue) => issue.path[0] === "cap") ? "CAP_INPUT" : "INPUT",
         );
-        if (choices.length < 8) return fail(422, "FEW");
-        const key = randomUUID();
-        group.budget = input.budget;
-        if (db && !(await db.write(token, group, user))) return fail(409, "CHANGED");
-        session.draft = { key, trip, run, choices, rain };
-        if (db) {
-          drafts.set(token, {
-            invite: group.invite,
-            draft: session.draft,
-          });
-        }
-        return {
-          draft: key,
-          choices: choices.map(describe),
-          warning: run.warning,
-          live: Boolean(model) && !run.warning,
-          missingWeather: rain !== null && !Object.keys(rain).length,
-          group: state(session),
-        };
+      if (parsed.data.member !== user.member) return fail(403, "OWN_CAP");
+      user.cap = parsed.data.cap;
+      if (parsed.data.interests)
+        user.interests = parsed.data.interests.filter((t) => interests.has(t));
+      if (db && !(await db.write(token, group, user))) return fail(409, "CHANGED");
+      return state(session);
+    }
+    if (action === "propose") {
+      const parsed = requestSchema.safeParse(req.body);
+      if (!parsed.success)
+        return fail(
+          400,
+          parsed.error.issues.some((issue) => issue.path[0] === "cap") ? "CAP_INPUT" : "INPUT",
+        );
+      const { interests: tags, cap, ...input } = parsed.data;
+      if (!catalog.has(input.origin) || input.start >= input.end) return fail(400, "INPUT");
+      if (group.members[0] !== user) return fail(403, "OWNER");
+      if (cap !== undefined) user.cap = cap;
+      user.interests = tags.filter((t) => interests.has(t));
+      const trip = { ...input, caps: caps(group, input.budget) };
+      const run = new Run();
+      const rain = await liveWeather(trip.date);
+      const choices = await propose(
+        run,
+        trip,
+        group.members.map((m) => m.interests),
+        rain,
+        model,
+      );
+      if (choices.length < 8) return fail(422, "FEW");
+      const key = randomUUID();
+      group.budget = input.budget;
+      if (db && !(await db.write(token, group, user))) return fail(409, "CHANGED");
+      session.draft = { key, trip, run, choices, rain };
+      if (db) {
+        drafts.set(token, {
+          invite: group.invite,
+          draft: session.draft,
+        });
       }
-      const draft = session.draft;
-      if (!draft || draft.key !== (req.body as { draft?: unknown } | null)?.draft)
-        return fail(403, "PRIVATE");
-      const { key, trip, run, choices, rain } = draft;
-      const saved = group.saved.find((s) => s.draft === key);
-      if (saved && action === "save") return saved;
-      if (group.members.length !== trip.caps.length) return fail(409, "CHANGED");
-      trip.caps = caps(group, trip.budget);
-      if (action === "confirm") {
-        const parsed = selection.safeParse(req.body);
-        if (!parsed.success || draft.confirmed) return fail(409, "SELECTION");
-        const { pins, remove } = parsed.data;
-        if (
-          [...pins, ...remove].some((k) => !choices.some((p) => p.id === k)) ||
-          pins.some((k) => remove.includes(k))
-        )
-          return fail(400, "SELECTION");
-        const eligible = choices.filter((p) => !remove.includes(p.id));
-        if (!eligible.length) return fail(422, "EMPTY");
-        const { stops, report } = buildSchedule(run, trip, eligible, pins, rain);
-        if (!run.warning && !report.errors.includes("PIN") && stops.length)
-          draft.confirmed = { pins, remove };
-        return {
-          stops,
-          report,
-          warning: run.warning,
-          confirmed: !!draft.confirmed,
-          tools: run.log.map((x) => x.tool),
-        };
-      }
-      if (action !== "save" && action !== "review") return fail(404, "ROUTE");
-      if (!draft.confirmed || run.warning) return fail(409, "CONFIRM");
-      const parsed = z.object({ draft: uuid, stops: schedule }).strict().safeParse(req.body);
-      if (!parsed.success) return fail(422, "SCHEMA");
-      const { stops } = parsed.data;
-      const forecast = action === "save" ? await liveWeather(trip.date) : rain;
-      if (
-        (db ? drafts.get(token)?.draft : session.draft) !== draft ||
-        group.members.length !== trip.caps.length
-      )
-        return fail(409, "CHANGED");
-      const existing = group.saved.find((s) => s.draft === key);
-      if (existing) return existing;
-      const report = validatePlan({ ...trip, caps: caps(group, trip.budget) }, stops, forecast);
-      const { pins, remove } = draft.confirmed;
-      if (pins.some((k) => !stops.some((s) => s.id === k))) report.errors.push("PIN");
-      if (stops.some((s) => remove.includes(s.id) || !choices.some((c) => c.id === s.id)))
-        report.errors.push("REMOVED");
-      if (action === "review") return report;
-      if (report.errors.length) return reply.code(422).send(report);
-      const result = {
+      return {
         draft: key,
-        date: trip.date,
-        stops,
-        perPerson: report.perPerson,
-        total: report.total,
+        choices: choices.map(describe),
+        warning: run.warning,
+        live: Boolean(model) && !run.warning,
+        missingWeather: rain !== null && !Object.keys(rain).length,
+        group: state(session),
       };
-      if (db) return (await db.write(token, group, user, result)) || fail(409, "CHANGED");
-      group.saved.push(result);
-      return result;
-    },
-  );
+    }
+    const draft = session.draft;
+    if (!draft || draft.key !== (req.body as { draft?: unknown } | null)?.draft)
+      return fail(403, "PRIVATE");
+    const { key, trip, run, choices, rain } = draft;
+    const saved = group.saved.find((s) => s.draft === key);
+    if (saved && action === "save") return saved;
+    if (group.members.length !== trip.caps.length) return fail(409, "CHANGED");
+    trip.caps = caps(group, trip.budget);
+    if (action === "confirm") {
+      const parsed = selection.safeParse(req.body);
+      if (!parsed.success || draft.confirmed) return fail(409, "SELECTION");
+      const { pins, remove } = parsed.data;
+      if (
+        [...pins, ...remove].some((k) => !choices.some((p) => p.id === k)) ||
+        pins.some((k) => remove.includes(k))
+      )
+        return fail(400, "SELECTION");
+      const eligible = choices.filter((p) => !remove.includes(p.id));
+      if (!eligible.length) return fail(422, "EMPTY");
+      const { stops, report } = buildSchedule(run, trip, eligible, pins, rain);
+      if (!run.warning && !report.errors.includes("PIN") && stops.length)
+        draft.confirmed = { pins, remove };
+      return {
+        stops,
+        report,
+        warning: run.warning,
+        confirmed: !!draft.confirmed,
+        tools: run.log.map((x) => x.tool),
+      };
+    }
+    if (action !== "save" && action !== "review") return fail(404, "ROUTE");
+    if (!draft.confirmed || run.warning) return fail(409, "CONFIRM");
+    const parsed = z.object({ draft: uuid, stops: schedule }).strict().safeParse(req.body);
+    if (!parsed.success) return fail(422, "SCHEMA");
+    const { stops } = parsed.data;
+    const forecast = action === "save" ? await liveWeather(trip.date) : rain;
+    if (
+      (db ? drafts.get(token)?.draft : session.draft) !== draft ||
+      group.members.length !== trip.caps.length
+    )
+      return fail(409, "CHANGED");
+    const existing = group.saved.find((s) => s.draft === key);
+    if (existing) return existing;
+    const report = validatePlan({ ...trip, caps: caps(group, trip.budget) }, stops, forecast);
+    const { pins, remove } = draft.confirmed;
+    if (pins.some((k) => !stops.some((s) => s.id === k))) report.errors.push("PIN");
+    if (stops.some((s) => remove.includes(s.id) || !choices.some((c) => c.id === s.id)))
+      report.errors.push("REMOVED");
+    if (action === "review") return report;
+    if (report.errors.length) return reply.code(422).send(report);
+    const result = {
+      draft: key,
+      date: trip.date,
+      stops,
+      perPerson: report.perPerson,
+      total: report.total,
+    };
+    if (db) return (await db.write(token, group, user, result)) || fail(409, "CHANGED");
+    group.saved.push(result);
+    return result;
+  });
 }

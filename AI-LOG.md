@@ -1,5 +1,15 @@
 # AI assistance log
 
+## KAN-14 · SMTP and proxy review · 14 December 2026
+
+**Local checks.** The first format check requested another pass on the reset error expression. Codex extracted the predicate and reran formatting. The secret scanner flagged the Vietnamese validation message assigned to the PASSWORD translation key in both the index and the working tree. The UI now shares one length hint between the placeholder and both validation messages. Scanner rules were unchanged.
+
+**Tool.** OpenAI Codex checked the review against `fce4dcd`, which already guarded dialog state, bounded the rate map and indexed session expiry. It added socket-based forwarding through Next.js, an optional trusted edge, safe mail defaults and diagnostics, account switching during verification, a verification limit and a separate invalid-password response. It combined session verification and group reads into one SQL statement and added the session account index.
+
+**Decisions.** Blindly accepting browser forwarding headers would let the browser choose the rate-limit key. Next.js now replaces them, and Fastify trusts one configured peer. See [Fastify proxy settings](https://fastify.dev/docs/latest/Reference/Server/#trustproxy). SMTP acceptance precedes token activation. The API keeps database locks out of network waits and uses a sequence to reject out-of-order successes and links issued before a reset. Failure logs include only the purpose and allowlisted codes. See [Nodemailer error fields](https://nodemailer.com/errors).
+
+**Evidence.** Before the fixes, a simulated timeout invalidated the original verification link and a short password returned `LINK`. All four PostgreSQL tests passed after the fixes, including failed resends and delayed deliveries. Requests through the local Next.js server from two distinct loopback addresses reached Fastify with their respective addresses. Chrome and Mailpit reproduced a wrong-account rejection, then verified the correct account in the same tab with the same link. Password recovery and a fresh sign-in succeeded. No external SMTP server, production proxy or live model was used for these checks.
+
 ## KAN-14 · Account and planner review · 14 December 2026
 
 **Tool.** OpenAI Codex applied review feedback in the PA3-home worktree. It matched the night cover to its credit, guarded dialog transitions, limited session refreshes on history navigation, added invitation cancellation and group retry, and sent the owner's cap with the proposal in one write. It added bounded draft storage, periodic cleanup, a session expiry index, gap-aware member positions and a loopback development default.

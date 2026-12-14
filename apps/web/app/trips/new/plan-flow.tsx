@@ -61,6 +61,7 @@ const messages: Record<string, string> = {
   EMPTY: "Chọn ít nhất một điểm.",
   INVITE: "Liên kết mời đã hết hiệu lực.",
   SESSION: "Phiên đã hết hạn. Hãy tải lại trang.",
+  UNVERIFIED: "Hãy xác thực email trước khi lập lịch hoặc tham gia nhóm.",
   SCHEMA: "Kiểm tra lại thời gian và các món đã chọn.",
   PRIVATE: "Bản nháp không còn khả dụng. Hãy tìm lại gợi ý.",
   SELECTION: "Không thể xác nhận lựa chọn. Hãy thử lại.",
@@ -74,7 +75,8 @@ async function api<T>(action: string, body: unknown = {}): Promise<T> {
     body: JSON.stringify(body),
   });
   const result = await response.json();
-  if (response.status === 401) window.dispatchEvent(new Event("atp-expired"));
+  if (response.status === 401 || result.errors?.includes("UNVERIFIED"))
+    window.dispatchEvent(new Event("atp-expired"));
   if (!response.ok) throw new Error(explain(result.errors ?? ["Không thể xử lý yêu cầu."]));
   return result;
 }

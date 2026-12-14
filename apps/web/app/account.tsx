@@ -28,12 +28,14 @@ export function useAccount() {
   if (!value) throw new Error("Missing account provider");
   return value;
 }
+const lengthHint = "8 đến 128 ký tự";
 const messages: Record<string, string> = {
   EMAIL: "Nhập địa chỉ email hợp lệ.",
+  PASSWORD: `Mật khẩu mới phải có từ ${lengthHint}.`,
   LINK: "Liên kết không hợp lệ, đã hết hạn hoặc đã được dùng. Hãy kiểm tra tài khoản và mở thư mới nhất.",
   SESSION: "Phiên đã hết hạn. Vui lòng đăng nhập lại.",
   MAIL: "Chưa gửi được thư xác thực. Vui lòng thử gửi lại.",
-  CREDENTIALS: "Nhập email hợp lệ và mật khẩu từ 8 đến 128 ký tự.",
+  CREDENTIALS: `Nhập email hợp lệ và mật khẩu từ ${lengthHint}.`,
   INVALID: "Email hoặc mật khẩu chưa đúng.",
   DUPLICATE: "Email này đã được đăng ký. Hãy đăng nhập.",
   LIMIT: "Bạn đã thử nhiều lần. Vui lòng chờ một phút rồi thử lại.",
@@ -61,6 +63,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [switching, setSwitching] = useState(false);
   const link = useRef("");
   const dialog = useRef<HTMLDialogElement>(null);
   const version = useRef(0);
@@ -96,6 +99,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       const match = /^#(verify|reset)=([^&]*)$/.exec(window.location.hash);
       if (!match) return;
       link.current = match[2] ?? "";
+      setSwitching(false);
       window.history.replaceState(
         window.history.state,
         "",
@@ -129,6 +133,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     else if (!mode && el.open) el.close();
   }, [mode]);
   function open(next: Mode) {
+    setSwitching(false);
     setError("");
     setNotice("");
     link.current = "";
@@ -143,7 +148,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const verifying = mode === "verify";
   const register = mode === "register";
   const newPassword = register || mode === "reset";
-  const signingIn = mode === "login" || (verifying && !user);
+  const signingIn = mode === "login" || (verifying && (!user || switching));
   const emailField = signingIn || register || mode === "forgot";
   const passwordField = signingIn || newPassword;
   const unverified = mode === "account" && user && !user.verified;
@@ -153,9 +158,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     register: "Chúng tôi sẽ gửi liên kết xác thực đến email của bạn.",
     forgot: "Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu.",
     reset: "Chọn mật khẩu mới. Bạn sẽ cần đăng nhập lại trên mọi thiết bị.",
-    verify: user
-      ? `Xác nhận địa chỉ ${user.email} để bắt đầu lên lịch trình.`
-      : "Đăng nhập bằng tài khoản nhận được thư để xác thực email.",
+    verify:
+      user && !switching
+        ? `Xác nhận địa chỉ ${user.email} để bắt đầu lên lịch trình.`
+        : "Đăng nhập bằng tài khoản nhận được thư để xác thực email.",
     sent: "Nếu email đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu có hiệu lực trong 15 phút. Hãy kiểm tra cả thư rác.",
   };
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -183,7 +189,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         open("login");
         setNotice("Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.");
       } else if (verifying) {
-        if (!user) setAccount(await request("login", { email, password }));
+        if (signingIn) {
+          setAccount(await request("login", { email, password }));
+          setSwitching(false);
+        }
         await request("verify-email", { token: link.current });
         setAccount(await request("me"));
         open("account");
@@ -227,7 +236,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     register: "Đăng ký",
     forgot: "Gửi liên kết",
     reset: "Lưu mật khẩu mới",
-    verify: user ? "Xác thực email" : "Đăng nhập và xác thực",
+    verify: signingIn ? "Đăng nhập và xác thực" : "Xác thực email",
     sent: "Về đăng nhập",
   };
   return (
@@ -289,7 +298,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
                     minLength={8}
                     maxLength={128}
                     required
-                    placeholder="Tối thiểu 8 ký tự"
+                    placeholder={lengthHint}
                   />
                 </label>
                 {newPassword && (
@@ -327,6 +336,20 @@ export function AccountProvider({ children }: { children: ReactNode }) {
             )}
             {notice && <output>{notice}</output>}
             {error && <p role="alert">{error}</p>}
+            {verifying && user && !switching && (
+              <div className="account-switch">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setSwitching(true);
+                    setError("");
+                  }}
+                >
+                  Đăng nhập bằng tài khoản khác
+                </button>
+              </div>
+            )}
             {unverified && (
               <button type="button" className="button button-dark" disabled={busy} onClick={resend}>
                 Gửi lại email xác thực
@@ -349,19 +372,22 @@ export function AccountProvider({ children }: { children: ReactNode }) {
             >
               {busy ? "Đang xử lý…" : actions[mode]}
             </button>
-            {(mode === "forgot" || mode === "reset" || verifying) && (
+            {(mode === "forgot" || mode === "reset" || (verifying && switching && user)) && (
               <div className="account-switch">
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() =>
-                    open(mode === "reset" ? "forgot" : verifying && user ? "account" : "login")
-                  }
+                  onClick={() => {
+                    if (verifying) {
+                      setSwitching(false);
+                      setError("");
+                    } else open(mode === "reset" ? "forgot" : "login");
+                  }}
                 >
                   {mode === "reset"
                     ? "Yêu cầu liên kết mới"
                     : verifying && user
-                      ? "Về tài khoản"
+                      ? "Dùng tài khoản hiện tại"
                       : "Về đăng nhập"}
                 </button>
               </div>

@@ -7,7 +7,7 @@ const config: NextConfig = {
     return [
       {
         source: "/planner/:action",
-        destination: `${process.env.PLANNER_API_ORIGIN || "http://127.0.0.1:3001"}/planner/:action`,
+        destination: "/api/planner/:action",
       },
     ];
   },

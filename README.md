@@ -144,7 +144,8 @@ Every value in `.env.example` is deliberately empty. Keep private values outside
 | Variable | Intended use |
 | --- | --- |
 | `HOST` | API listen address. Development defaults to `127.0.0.1` and production to `0.0.0.0` |
-| `TRUSTED_PROXY_IP` | Optional exact IP of the only trusted reverse proxy. See [deployment notes](docs/accounts.md#request-limits) |
+| `TRUSTED_PROXY_IP` | IP of Next.js as seen by Fastify. See [deployment notes](docs/accounts.md#request-limits) |
+| `TRUSTED_EDGE_IP` | Optional immediate reverse proxy IP as seen by the Next.js server |
 | `PORT` | API listen port; defaults to `3001` when unset |
 | `DATABASE_URL` | Server-only PostgreSQL connection string |
 | `APP_ORIGIN` | Trusted website origin for account links, including the local web port |
@@ -156,7 +157,7 @@ Every value in `.env.example` is deliberately empty. Keep private values outside
 | `GROQ_API_KEY` | Server-only Groq API credential |
 | `GROQ_MODEL` | Server-only selected model identifier |
 | `ATP_LIVE_MODEL` | Explicit server opt-in for Groq, disabled by default |
-| `PLANNER_API_ORIGIN` | Internal API origin used by Next.js rewrites at build time |
+| `PLANNER_API_ORIGIN` | Internal Fastify origin used by the Next.js server at runtime |
 | `NODE_ENV` | Runtime mode. Production uses secure cookies and tests disable live providers. |
 
 As implementation introduces variables, update this inventory and the empty example in the same change. No sensitive variable may use a `NEXT_PUBLIC_` prefix. The model/database runtime boundary check is pending integration; the scanner is a development check, not a replacement for that boundary.

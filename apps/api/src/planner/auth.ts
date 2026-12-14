@@ -2,7 +2,7 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { z } from "zod";
 import { type Database, lifetime, type Purpose } from "./database.js";
-import type { SendMail } from "./mail.js";
+import { mailFailure, type SendMail } from "./mail.js";
 import { AuthLimits, PasswordQueue } from "./limits.js";
 
 const credentials = z
@@ -75,10 +75,13 @@ export function authRoutes(
     try {
       if (!sendMail) return false;
       const token = randomBytes(32).toString("hex");
-      if (await db.issue(email, purpose, digest(token))) await sendMail({ email, purpose, token });
+      const delivery = await db.prepareDelivery(email, purpose);
+      if (!delivery) return true;
+      await sendMail({ email, purpose, token });
+      await db.activateDelivery(delivery, purpose, digest(token));
       return true;
-    } catch {
-      app.log.error("Account email delivery failed");
+    } catch (error) {
+      app.log.error({ ...mailFailure(error), purpose }, "Account email delivery failed");
       return false;
     }
   }
@@ -103,6 +106,11 @@ export function authRoutes(
     return { ok: true };
   });
   app.post("/verify-email", small, async (req, reply) => {
+    if (
+      !limits.allowed(`verify-ip:${req.ip}`, 30) ||
+      !limits.allowed(`confirm:${req.ip}:${sessionKey(req)}`, 10)
+    )
+      return reply.code(429).send({ errors: ["LIMIT"] });
     const input = link.safeParse(req.body);
     if (!input.success || !(await db.verifyEmail(digest(input.data.token), sessionKey(req))))
       return reply.code(400).send({ errors: ["LINK"] });
@@ -110,7 +118,10 @@ export function authRoutes(
   });
   app.post("/reset-password", small, async (req, reply) => {
     const input = reset.safeParse(req.body);
-    if (!input.success) return reply.code(400).send({ errors: ["LINK"] });
+    if (!input.success) {
+      const badPassword = input.error.issues.every((issue) => issue.path[0] === "password");
+      return reply.code(400).send({ errors: [badPassword ? "PASSWORD" : "LINK"] });
+    }
     if (!limits.allowed(`change:${req.ip}`, 20)) return reply.code(429).send({ errors: ["LIMIT"] });
     const key = digest(input.data.token);
     if (!(await db.canReset(key))) return reply.code(400).send({ errors: ["LINK"] });

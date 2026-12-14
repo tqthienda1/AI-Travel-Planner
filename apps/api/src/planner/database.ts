@@ -22,6 +22,7 @@ export type Group = {
 };
 type Account = { id: string; email: string; verified: boolean };
 export type Purpose = "verify" | "reset";
+type Delivery = { id: string; sequence: string };
 export const minutes = { verify: 1440, reset: 15 };
 export const lifetime = 7 * 24 * 60 * 60;
 
@@ -54,12 +55,15 @@ export async function openDatabase(url: string) {
         created_at timestamptz not null default now()
       )`;
       await tx`alter table planner_accounts add column if not exists verified_at timestamptz`;
+      await tx`create sequence if not exists planner_mail_sequence`;
+      await tx`alter table planner_accounts add column if not exists mail_floor bigint not null default 0`;
       await tx`create table if not exists planner_email_tokens (
         account_id uuid not null references planner_accounts on delete cascade,
         purpose text not null check (purpose in ('verify','reset')),
         digest text not null unique, expires_at timestamptz not null,
         primary key(account_id,purpose)
       )`;
+      await tx`alter table planner_email_tokens add column if not exists mail_order bigint not null default 0`;
       await tx`create table if not exists planner_groups (
         invite uuid primary key default gen_random_uuid(),
         owner_id uuid not null unique references planner_accounts,
@@ -80,6 +84,7 @@ export async function openDatabase(url: string) {
         foreign key(invite,account_id) references planner_members(invite,account_id)
       )`;
       await tx`create index if not exists planner_sessions_by_expiry on planner_sessions(expires_at)`;
+      await tx`create index if not exists planner_sessions_by_account on planner_sessions(account_id)`;
       await tx`create table if not exists planner_saved (
         draft uuid primary key, invite uuid not null references planner_groups,
         plan jsonb not null, saved_at timestamptz not null default now()
@@ -132,15 +137,25 @@ export async function openDatabase(url: string) {
       return account;
     },
     logout: (digest: string) => sql`delete from planner_sessions where digest=${digest}`,
-    async issue(email: string, purpose: Purpose, digest: string) {
+    // No locks or open transactions while SMTP is in flight. Order by request,
+    // so a slow completion cannot replace a newer success or undo a reset.
+    async prepareDelivery(email: string, purpose: Purpose) {
+      const [delivery] = await sql<
+        Delivery[]
+      >`select id,nextval('planner_mail_sequence') as sequence
+        from planner_accounts where email=${email} and (${purpose}='reset' or verified_at is null)`;
+      return delivery;
+    },
+    async activateDelivery(delivery: Delivery, purpose: Purpose, digest: string) {
       return sql.begin(async (tx) => {
         const [account] =
-          await tx`select id,verified_at from planner_accounts where email=${email} for update`;
-        if (!account || (purpose === "verify" && account.verified_at)) return false;
-        await tx`insert into planner_email_tokens(account_id,purpose,digest,expires_at)
-          values (${account.id},${purpose},${digest},now()+${minutes[purpose]}*interval '1 minute')
-          on conflict(account_id,purpose) do update set digest=excluded.digest,expires_at=excluded.expires_at`;
-        return true;
+          await tx`select id from planner_accounts where id=${delivery.id} and mail_floor<${delivery.sequence}
+            and (${purpose}='reset' or verified_at is null) for update`;
+        if (!account) return;
+        await tx`insert into planner_email_tokens(account_id,purpose,digest,expires_at,mail_order)
+          values (${account.id},${purpose},${digest},clock_timestamp()+${minutes[purpose]}*interval '1 minute',${delivery.sequence})
+          on conflict(account_id,purpose) do update set digest=excluded.digest,expires_at=excluded.expires_at,mail_order=excluded.mail_order
+          where planner_email_tokens.mail_order<excluded.mail_order`;
       });
     },
     async verifyEmail(digest: string, session: string) {
@@ -150,7 +165,7 @@ export async function openDatabase(url: string) {
           where s.digest=${session} and s.expires_at>now() for update of a`;
         if (!account) return false;
         const [token] = await tx`delete from planner_email_tokens where account_id=${account.id}
-          and digest=${digest} and purpose='verify' and expires_at>now() returning account_id`;
+          and digest=${digest} and purpose='verify' and expires_at>clock_timestamp() returning account_id`;
         if (!token) return false;
         await tx`update planner_accounts set verified_at=now() where id=${account.id}`;
         return true;
@@ -170,7 +185,8 @@ export async function openDatabase(url: string) {
         const [claimed] =
           await tx`delete from planner_email_tokens where digest=${digest} and purpose='reset' and expires_at>clock_timestamp() returning account_id`;
         if (!claimed) return false;
-        await tx`update planner_accounts set password_hash=${hash},verified_at=coalesce(verified_at,now()) where id=${account.id}`;
+        await tx`update planner_accounts set password_hash=${hash},verified_at=coalesce(verified_at,now()),
+          mail_floor=nextval('planner_mail_sequence') where id=${account.id}`;
         await tx`delete from planner_email_tokens where account_id=${account.id}`;
         await tx`delete from planner_sessions where account_id=${account.id}`;
         return true;
@@ -179,9 +195,11 @@ export async function openDatabase(url: string) {
     async switchGroup(digest: string, invite?: string) {
       return sql.begin(async (tx) => {
         const [session] = await tx<
-          { account_id: string }[]
-        >`select account_id from planner_sessions where digest=${digest} and expires_at>now() for update`;
+          { account_id: string; verified: boolean }[]
+        >`select s.account_id,a.verified_at is not null as verified from planner_sessions s
+          join planner_accounts a on a.id=s.account_id where s.digest=${digest} and s.expires_at>now() for update of s`;
         if (!session) return "SESSION";
+        if (!session.verified) return "UNVERIFIED";
         const account = session.account_id;
         const [group] = await tx<
           { invite: string }[]
@@ -202,34 +220,33 @@ export async function openDatabase(url: string) {
       });
     },
     async load(digest: string) {
-      return sql.begin(async (tx) => {
-        const [session] = await tx<
-          { invite: string; account_id: string }[]
-        >`select invite,account_id from planner_sessions where digest=${digest} and expires_at>now() for share`;
-        if (!session) return;
-        const { invite, account_id } = session;
-        const [row] = await tx<
-          { budget: number | null; revision: number }[]
-        >`select budget,revision from planner_groups where invite=${invite} for share`;
-        if (!row) return;
-        const rows = await tx<
-          (Member & { mine: boolean })[]
-        >`select member,cap,interests,account_id=${account_id} as mine from planner_members where invite=${invite} order by position`;
-        const members = rows.map(({ member, cap, interests }) => ({ member, cap, interests }));
-        const user = members[rows.findIndex((m) => m.mine)];
-        if (!user) return;
-        const plans = await tx<
-          { plan: Saved }[]
-        >`select plan from planner_saved where invite=${invite} order by saved_at`;
-        const group: Group = {
-          invite,
-          members,
-          saved: plans.map((p) => p.plan),
-          revision: row.revision,
-        };
-        if (row.budget !== null) group.budget = row.budget;
-        return { group, user };
-      });
+      // A single snapshot for permission, member order, revision and saved plans.
+      const [row] = await sql<
+        {
+          verified: boolean;
+          member: string;
+          invite: string;
+          budget: number | null;
+          revision: number;
+          members: Member[];
+          saved: Saved[];
+        }[]
+      >`select a.verified_at is not null as verified,me.member,s.invite,g.budget,g.revision,
+        (select jsonb_agg(jsonb_build_object('member',m.member,'cap',m.cap,'interests',m.interests) order by m.position)
+          from planner_members m where m.invite=g.invite) as members,
+        coalesce((select jsonb_agg(p.plan order by p.saved_at) from planner_saved p where p.invite=g.invite),'[]') as saved
+        from planner_sessions s join planner_accounts a on a.id=s.account_id
+        join planner_members me on me.invite=s.invite and me.account_id=s.account_id
+        left join planner_groups g on g.invite=s.invite and a.verified_at is not null
+        where s.digest=${digest} and s.expires_at>now()`;
+      if (!row) return;
+      if (!row.verified) return "UNVERIFIED" as const;
+      const { members, invite, revision, budget, saved } = row;
+      const user = members.find((m) => m.member === row.member);
+      if (!user) return;
+      const group: Group = { invite, members, revision, saved };
+      if (budget !== null) group.budget = budget;
+      return { group, user };
     },
     // Reject stale validations without holding locks across weather or model requests.
     async write(digest: string, group: Group, user: Member, plan?: Saved) {

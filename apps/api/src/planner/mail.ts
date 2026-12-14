@@ -12,20 +12,55 @@ export type SendMail = (message: {
   token: string;
 }) => Promise<void>;
 
-export function smtpMailer(): SendMail {
-  const production = process.env.NODE_ENV === "production";
-  const file = join(homedir(), ".config", "ai-travel-planner", "mail.env");
-  const local = !production && existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {};
-  const env = { ...local, ...process.env };
-  const origin = new URL(env.APP_ORIGIN ?? (production ? "" : "http://localhost:3000"));
-  const host = env.SMTP_HOST ?? (production ? "" : "127.0.0.1");
-  const port = Number(env.SMTP_PORT ?? (production ? 587 : 1025));
-  const from = env.SMTP_FROM ?? (production ? "" : "planner@example.test");
-  const user = env.SMTP_USER;
-  const pass = env.SMTP_PASSWORD;
+const transportCodes = new Set([
+  "EAUTH",
+  "ETIMEDOUT",
+  "ECONNECTION",
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "EENVELOPE",
+  "EDNS",
+  "ESOCKET",
+  "ETLS",
+  "EMESSAGE",
+  "EPIPE",
+  "EPROTOCOL",
+  "ENOTFOUND",
+]);
+export function mailFailure(error: unknown) {
+  const { code, responseCode } = (error as { code?: unknown; responseCode?: unknown }) ?? {};
+  return {
+    code: typeof code === "string" && transportCodes.has(code) ? code : "UNKNOWN",
+    ...(typeof responseCode === "number" &&
+    Number.isInteger(responseCode) &&
+    responseCode >= 400 &&
+    responseCode <= 599
+      ? { responseCode }
+      : {}),
+  };
+}
+
+export function mailSettings(env: Record<string, string | undefined>) {
+  const production = env.NODE_ENV === "production";
+  let origin: URL;
+  try {
+    origin = new URL(env.APP_ORIGIN?.trim() || (production ? "" : "http://localhost:3000"));
+  } catch {
+    throw new Error("Check server mail settings.");
+  }
+  const host = env.SMTP_HOST?.trim() || (production ? "" : "127.0.0.1");
+  const port = Number(env.SMTP_PORT?.trim() || (production ? 587 : 1025));
+  const from = env.SMTP_FROM?.trim() || (production ? "" : "planner@example.test");
+  const user = env.SMTP_USER?.trim();
+  const pass = env.SMTP_PASSWORD?.trim() ? env.SMTP_PASSWORD : undefined;
   const loopback = !production && ["127.0.0.1", "localhost"].includes(host);
   if (
     !host ||
+    origin.username ||
+    origin.password ||
+    origin.pathname !== "/" ||
+    origin.search ||
+    origin.hash ||
     !Number.isInteger(port) ||
     port < 1 ||
     port > 65535 ||
@@ -38,6 +73,17 @@ export function smtpMailer(): SendMail {
   ) {
     throw new Error("Check server mail settings.");
   }
+  return { origin: origin.origin, host, port, from, user, pass, loopback };
+}
+
+export function smtpMailer(): SendMail {
+  const production = process.env.NODE_ENV === "production";
+  const file = join(homedir(), ".config", "ai-travel-planner", "mail.env");
+  const local = !production && existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {};
+  const { origin, host, port, from, user, pass, loopback } = mailSettings({
+    ...local,
+    ...process.env,
+  });
   const transport = nodemailer.createTransport({
     host,
     port,
@@ -52,7 +98,7 @@ export function smtpMailer(): SendMail {
   });
   return async ({ email, purpose, token }) => {
     const verify = purpose === "verify";
-    const link = `${origin.origin}/#${purpose}=${token}`;
+    const link = `${origin}/#${purpose}=${token}`;
     const action = verify ? "Xác thực email" : "Đặt lại mật khẩu";
     const intro = verify
       ? "Đăng nhập đúng tài khoản và xác nhận địa chỉ email của bạn."
