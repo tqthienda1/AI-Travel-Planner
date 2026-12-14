@@ -13,6 +13,14 @@ Use Node 22 and pnpm 9.12.0. Run `pnpm install --frozen-lockfile` and `pnpm chec
 
 Accounts, sessions, group preferences and saved schedules survive API restarts in PostgreSQL. Private proposals expire after one hour or an API restart. The current web form covers a single day. The CLI supports the one- and two-day dev requests. The web and CLI use the same [schedule repair loop](apps/api/src/planner/agent.ts).
 
+### Full-day coverage
+
+For a single-day window of at least eight hours, the [scheduler](apps/api/src/planner/day.ts) aims for five to seven distinct stops spread across the requested hours. Period suggestions include travel from the origin. Groq ranks the candidates. The server retains up to 96 partial routes per step for each stop count and compares completed routes across counts. A shorter route can win on evening coverage, meal timing, ranking, variety, travel or idle time. A pin must be included, and removed places never re-enter the route. Opening hours, rain, participant caps, limited choices and travel can shorten a plan.
+
+Place search retains each default item and the travel time from the starting point on the server. Scheduling reuses the first leg, looks up subsequent legs and prioritises detailed menus for meals. It reserves calls for cost calculation and validation. Seven stops can fit in 12 calls. Short windows keep the compact flow. The two-day CLI path retains its separate one-stop-per-day allocation.
+
+Run `pnpm exec vitest run apps/api/tests/full-day.test.ts` for [coverage tests](apps/api/tests/full-day.test.ts), including the Bến Thành regression and the private web draft.
+
 ### Schedule repair (KAN-33)
 
 One request shares **two repair rounds, 12 tool calls and 90 seconds** across ranking and scheduling, including multiple CLI dates. On the web, the run clock starts before the weather request and continues while the owner selects places. A failed ranking consumes a repair before the next model attempt. Only an explicit selection starts scheduling. The server checks the first draft, then uses the errors to shorten visits, try missed pins first or choose a cheaper food or drink of the same kind. It never substitutes a concession ticket. Repairs may omit optional stops but cannot confirm a draft with a missing pin or a removed place.
@@ -33,7 +41,7 @@ pnpm agent data/atp-data-export data/travel-eval/dev-set/requests.jsonl runs/loc
 node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/travel-eval/dev-set/requests.jsonl --plans runs/local/plans.jsonl --tools runs/local/tool-log.jsonl --json runs/local/report.json
 ```
 
-Use a fresh output directory each time. The [committed offline report](runs/pa3-offline/report.json) records 12 plans from 12 requests, zero violations and 134 valid tool records out of 134. Each two-day request currently receives one stop per day. The scorer checks validity. It cannot establish the quality of the recommendations, the confirmation flow or the presence of a real model.
+Use a fresh output directory each time. The [committed offline report](runs/pa3-offline/report.json) and [Groq run](runs/pa3-groq/) predate full-day scheduling. The archived offline report records 12 plans from 12 requests, zero violations and 134 valid tool records out of 134. Each two-day request currently receives one stop per day. The scorer checks validity. It cannot establish the quality of the recommendations, the confirmation flow or the presence of a real model.
 
 ### Holidays and rain
 

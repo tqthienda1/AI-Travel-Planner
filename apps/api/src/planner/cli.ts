@@ -109,7 +109,7 @@ for (const line of readFileSync(file, "utf8")
       [],
       rain,
       members,
-      r.dates.length === 1 ? 3 : 1,
+      r.dates.length === 1 ? undefined : 1,
     );
     all.push(...toWire(date, stops, members));
     report.perPerson.forEach((cost, i) => {
