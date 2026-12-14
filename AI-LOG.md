@@ -356,3 +356,8 @@ Date: 2026-11-25 to 2026-11-26 (GMT+7). Owner: Thịnh Nguyễn Đặng Đức.
 - Replaced the site typography with locally hosted Literata and Inter, including Vietnamese subsets, and adjusted display weights across Home and the subpages.
 - Aligned the Home cover and discovery panel with one responsive frame so their edges match at every viewport size.
 - Reduced the width and padding of the Home hero search and planning controls, with a compact layout on phones.
+
+## Documentation maintenance after PA#2
+
+- Codex verified both PA#2 reports against the submission tag, moved the working copies to [docs/PA2/](docs/PA2/), and updated their evidence links.
+- Antigravity removed unused local font families (Be Vietnam Pro, Fraunces, Manrope, Source Serif 4), superseded `saigon-river-*` cover images, and obsolete PA#2 notes/rubric files from `docs/IA2/`, moved an unrelated Seminar handoff archive outside the repository, and verified `pnpm check` (106 Vitest tests, 24 secret-scanner tests, 0 findings).
