@@ -71,6 +71,34 @@ async function planner(enabled = true) {
 }
 
 describe("KAN-31 · ranking evidence", () => {
+  it.each(["broken-json", "wrong-shape"])(
+    "records a 200 with %s once and keeps the body private",
+    async (kind) => {
+      const { transport, request, log } = await planner();
+      const raw =
+        kind === "broken-json"
+          ? "private diagnostic"
+          : JSON.stringify({ choices: "private diagnostic" });
+      transport.mockResolvedValueOnce(new Response(raw, { status: 200 }));
+      const proposal = await request();
+      expect(proposal.json()).toMatchObject({ live: false, warning: "MODEL" });
+      expect(transport).toHaveBeenCalledTimes(1);
+      expect(log).toHaveBeenCalledWith(
+        {
+          event: "planner.ranking",
+          source: "fallback",
+          lastHttpStatus: 200,
+          attempts: 1,
+          repairs: 0,
+          warning: "MODEL",
+        },
+        "Planner ranking",
+      );
+      expect(JSON.stringify(log.mock.calls)).not.toContain("private diagnostic");
+      expect(proposal.body).not.toContain("private diagnostic");
+    },
+  );
+
   it("discards a model total, restricts both prompts and charges the server's menu prices", async () => {
     const { transport, post, request, log, member } = await planner();
     transport.mockImplementation(async (_, init) => {
