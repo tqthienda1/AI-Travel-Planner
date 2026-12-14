@@ -361,3 +361,9 @@ Date: 2026-11-25 to 2026-11-26 (GMT+7). Owner: Thịnh Nguyễn Đặng Đức.
 
 - Codex verified both PA#2 reports against the submission tag, moved the working copies to [docs/PA2/](docs/PA2/), and updated their evidence links.
 - Antigravity removed unused local font families (Be Vietnam Pro, Fraunces, Manrope, Source Serif 4), superseded `saigon-river-*` cover images, and obsolete PA#2 notes/rubric files from `docs/IA2/`, moved an unrelated Seminar handoff archive outside the repository, and verified `pnpm check` (106 Vitest tests, 24 secret-scanner tests, 0 findings).
+
+## KAN-27 · Single-service demo
+
+- Codex added a production launcher, a private four-account provisioning command and [deployment instructions](docs/deployment.md). The environment test failed before the helper existed and passed after the launcher supplied Next.js with an explicit list of settings.
+- Rejected storing demo passwords in the checkout and using Render's expiring free database. The operator keeps a separate private file for each environment. The approved target is Neon Free with Groq disabled.
+- Local evidence included a Next.js production build, four PostgreSQL integration tests and two runs of account provisioning. HTTP checks exercised Home search, the Bến Thành detail page, photo, menu, map link, credits, four verified sign-ins, private planning, review and Save. All four accounts could retrieve the saved plan after both processes restarted. Public HTTPS and real mail delivery still need separate verification.

@@ -100,6 +100,8 @@ pnpm agent data/atp-data-export data/travel-eval/dev-set/requests.jsonl runs/loc
 
 For a production build, run `pnpm --filter @ai-travel-planner/web build` and `pnpm --filter @ai-travel-planner/web start`.
 
+For the [single-service PA#3 deployment](docs/deployment.md), run `pnpm build` and `pnpm start` from the repository root. This starts both Next.js and Fastify.
+
 Start the API server in watch mode:
 
 ```bash
