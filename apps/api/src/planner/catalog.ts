@@ -2,6 +2,7 @@ import { z } from "zod";
 import places from "../../../../data/atp-data-export/places.json" with { type: "json" };
 import items from "../../../../data/atp-data-export/menu_items.json" with { type: "json" };
 import matrix from "../../../../data/atp-data-export/travel_time_matrix.json" with { type: "json" };
+import { holidayHours } from "./holidays.js";
 
 export const id = z.string().regex(/^p\d{3}$/);
 export const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
@@ -9,7 +10,7 @@ export const money = z.number().int().min(1).max(1_000_000_000);
 export const inputs = z
   .object({ date: z.string().date(), start: time, end: time, origin: id, budget: money })
   .strict();
-export type Trip = z.infer<typeof inputs> & { caps: number[] };
+export type Trip = z.infer<typeof inputs> & { caps: number[]; holiday?: string | null };
 export const schedule = z
   .array(
     z.object({ id, start: time, end: time, items: z.array(z.string().max(24)).max(12) }).strict(),
@@ -17,7 +18,8 @@ export const schedule = z
   .min(1)
   .max(12);
 export type Stop = z.infer<typeof schedule>[number];
-export type Forecast = Record<number, number> | null;
+// null skips rain outside the seven-day window. Missing hours inside it block outdoor visits.
+export type Forecast = Record<number, number | null> | null;
 export type Place = (typeof places)[number];
 export const catalog = new Map(places.map((p) => [p.id, p]));
 const indexes = new Map(matrix.place_ids.map((key, i) => [key, i]));
@@ -38,7 +40,8 @@ export function minutes(value: string) {
 export function clock(n: number) {
   return [Math.floor(n / 60), n % 60].map((x) => String(x).padStart(2, "0")).join(":");
 }
-export function periods(place: Place, date: string) {
+export function periods(place: Place, date: string, holiday?: string | null) {
+  if (holidayHours(place.id, date, holiday) === "closed") return [];
   const day = new Date(`${date}T00:00Z`).getUTCDay();
   const keys = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
   const windows = (index: number, offset: number) => {
@@ -54,7 +57,7 @@ export function rainError(p: Place, from: number, to: number, forecast: Forecast
   if (p.indoor_outdoor !== "outdoor" || forecast === null) return;
   for (let h = Math.floor(from / 60); h * 60 < to; h++) {
     const chance = forecast[h];
-    if (chance === undefined || !Number.isFinite(chance)) return "FORECAST";
+    if (chance == null || !Number.isFinite(chance)) return "FORECAST";
     if (chance > 60) return "RAIN";
   }
 }
@@ -99,7 +102,7 @@ export function validatePlan(
       from >= to ||
       from < minutes(trip.start) ||
       to > minutes(trip.end) ||
-      !periods(p, trip.date).some(([a, b]) => from >= a && to <= b)
+      !periods(p, trip.date, trip.holiday).some(([a, b]) => from >= a && to <= b)
     )
       errors.push("HOURS");
     const leg = travel(prev, s.id);

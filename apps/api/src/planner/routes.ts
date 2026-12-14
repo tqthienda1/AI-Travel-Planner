@@ -14,6 +14,7 @@ import {
   type Forecast,
 } from "./catalog.js";
 import { configuredModel, liveWeather } from "./provider.js";
+import { webHoliday } from "./holidays.js";
 
 import { openDatabase, type Member, type Group } from "./database.js";
 import { sessionKey, authRoutes } from "./auth.js";
@@ -171,7 +172,7 @@ export async function plannerRoutes(
       if (group.members[0] !== user) return fail(403, "OWNER");
       if (cap !== undefined) user.cap = cap;
       user.interests = tags.filter((t) => interests.has(t));
-      const trip = { ...input, caps: caps(group, input.budget) };
+      const trip = { ...input, caps: caps(group, input.budget), holiday: webHoliday(input.date) };
       const run = new Run();
       const rain = await liveWeather(trip.date);
       const choices = await propose(
@@ -197,6 +198,7 @@ export async function plannerRoutes(
         choices: choices.map(describe),
         warning: run.warning,
         live: Boolean(model) && !run.warning,
+        holiday: trip.holiday,
         missingWeather: rain !== null && !Object.keys(rain).length,
         group: state(session),
       };

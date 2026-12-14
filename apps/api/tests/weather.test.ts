@@ -22,6 +22,28 @@ afterEach(() => {
 });
 
 describe("PA3 holiday hours", () => {
+  it("sends only the place's holiday status to the ranking model", async () => {
+    const run = new Run();
+    const day = { ...trip, origin: "p004", holiday: "Private calendar label" };
+    await propose(run, day, [[]], null, async ({ places }) => ({
+      scores: places.slice(0, 8).map(({ id }) => ({
+        id,
+        ratings: [5],
+        reason: "OK",
+        period: "morning",
+      })),
+    }));
+    expect(run.log.filter((entry) => entry.tool === "get_weather")).toHaveLength(1);
+    const prompt = run.prompts[0];
+    expect(prompt?.places).toContainEqual(
+      expect.objectContaining({ id: "p004", holidayHours: "listed" }),
+    );
+    expect(prompt?.places).toContainEqual(
+      expect.objectContaining({ holidayHours: "weekday_fallback" }),
+    );
+    expect(JSON.stringify(prompt)).not.toContain(day.holiday);
+  });
+
   it("honours the Ba Lu closure in suggestions, scheduling and manual edits", async () => {
     const ordinary = { ...trip, date: "2027-02-13", holiday: null };
     const tet = { ...trip, holiday };
@@ -77,6 +99,43 @@ describe("PA3 holiday hours", () => {
 });
 
 describe("PA3 live weather", () => {
+  it("rechecks rain on Save and keeps the invalid draft private", async () => {
+    vi.setSystemTime(new Date("2026-12-14T01:00:00Z"));
+    const app = buildApp();
+    try {
+      await app.ready();
+      vi.stubEnv("NODE_ENV", "development");
+      const fetch = vi.fn();
+      for (const rain of [60, 61])
+        fetch.mockResolvedValueOnce(
+          Response.json({ hourly: { precipitation_probability: Array(24).fill(rain) } }),
+        );
+      vi.stubGlobal("fetch", fetch);
+      const session = await app.inject({ method: "POST", url: "/planner/session", payload: {} });
+      const cookie = session.headers["set-cookie"]?.toString().split(";")[0] ?? "";
+      const call = (action: string, payload: Record<string, unknown>) =>
+        app.inject({ method: "POST", url: `/planner/${action}`, headers: { cookie }, payload });
+      const proposal = await call("propose", {
+        date: "2026-12-14",
+        start: "08:00",
+        end: "12:00",
+        origin: "p009",
+        budget: trip.budget,
+        interests: ["history"],
+      });
+      const { draft } = proposal.json();
+      const confirmed = await call("confirm", { draft, pins: ["p009"], remove: [] });
+      expect(confirmed.json()).toMatchObject({ confirmed: true, report: { errors: [] } });
+      const saved = await call("save", { draft, stops: confirmed.json().stops });
+      expect(saved.statusCode).toBe(422);
+      expect(saved.json().errors).toContain("RAIN");
+      expect((await call("state", {})).json().saved).toEqual([]);
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      await app.close();
+    }
+  });
+
   it("counts today in HCMC as day one and checks 60 vs 61 on day seven only", async () => {
     vi.setSystemTime(new Date("2026-12-13T17:00:00Z"));
     vi.stubEnv("NODE_ENV", "development");

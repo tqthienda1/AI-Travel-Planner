@@ -37,7 +37,7 @@ const weather = z
   .object({
     days: z.record(
       z.object({
-        rain: z.array(z.number().min(0).max(100)).length(24),
+        rain: z.array(z.number().min(0).max(100).nullable()).length(24),
         holiday: z.string().nullable(),
       }),
     ),
@@ -87,8 +87,10 @@ for (const line of readFileSync(file, "utf8")
   const spent = members.map(() => 0);
   for (const [index, date] of r.dates.entries()) {
     const remaining = r.dates.length - index;
+    const day = weather.days[date];
     const trip = {
       date,
+      holiday: day?.holiday ?? null,
       origin: r.startingPoint,
       start: r.hours.from,
       end: r.hours.to,
@@ -97,7 +99,7 @@ for (const line of readFileSync(file, "utf8")
         Math.floor((Math.min(...caps, cap) - Math.max(...spent)) / remaining),
       ),
     };
-    const rain = inForecast(date, r.asOf) ? (weather.days[date]?.rain ?? {}) : null;
+    const rain = inForecast(date, r.asOf) ? (day?.rain ?? {}) : null;
     const choices = await propose(run, trip, profiles, rain, model, members[0]);
     const fresh = choices.filter((p) => !all.some((s) => s.place === p.id));
     const { stops, report } = buildSchedule(

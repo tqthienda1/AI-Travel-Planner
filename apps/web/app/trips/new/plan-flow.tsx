@@ -31,6 +31,7 @@ type Proposal = {
   live: boolean;
   warning: string;
   missingWeather: boolean;
+  holiday: string | null;
   group: Group;
 };
 type Review = { stops: Stop[]; report: Report; confirmed: boolean; warning: string };
@@ -414,6 +415,12 @@ export function PlanFlow({
             {draft.date.split("-").reverse().join("/")} · {draft.start} – {draft.end} ·{" "}
             {money(Number(draft.budget))} · {proposal.live ? "Groq AI" : "Gợi ý cục bộ"}
           </p>
+          {proposal.holiday && (
+            <p>
+              {proposal.holiday} · Lịch dùng giờ mở cửa theo thứ khi chưa có thông tin riêng. Bạn
+              nên kiểm tra lại giờ mở cửa trước khi đi.
+            </p>
+          )}
           {proposal.missingWeather && (
             <p>Không tải được dự báo. Chỉ hiển thị địa điểm trong nhà.</p>
           )}
