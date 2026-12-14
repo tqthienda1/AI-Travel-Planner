@@ -15,7 +15,8 @@
       "docs",
       ".next",
       "apps/web/next-env.d.ts",
-      "data/atp-data-export"
+      "data/atp-data-export",
+      "data/travel-eval"
     ]
   },
   "formatter": {

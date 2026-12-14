@@ -2,3 +2,4 @@
 
 # Keep the published dataset byte-for-byte.
 data/atp-data-export/** -text
+data/travel-eval/** -text
