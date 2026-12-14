@@ -11,7 +11,15 @@ Use Node 22 and pnpm 9.12.0. Run `pnpm install --frozen-lockfile` and `pnpm chec
 3. Choose a date, hours and total budget. Request suggestions, pin one place, remove another and confirm. Review the generated times, menu choices and cost per person. Change one time, recheck and correct any violation.
 4. Refresh the second browser before and after Save. Only the saved schedule should appear. The browser's local form draft never publishes a schedule.
 
-Accounts, sessions, group preferences and saved schedules survive API restarts in PostgreSQL. Private proposals expire after one hour or an API restart. The current web form covers a single day. The CLI supports the one- and two-day dev requests. Automatic repair of invalid schedules remains incomplete. The two model retries currently handle invalid ranking output.
+Accounts, sessions, group preferences and saved schedules survive API restarts in PostgreSQL. Private proposals expire after one hour or an API restart. The current web form covers a single day. The CLI supports the one- and two-day dev requests. The web and CLI use the same [schedule repair loop](apps/api/src/planner/agent.ts).
+
+### Schedule repair (KAN-33)
+
+One request shares **two repair rounds, 12 tool calls and 90 seconds** across ranking and scheduling, including multiple CLI dates. On the web, the run clock starts before the weather request and continues while the owner selects places. A failed ranking consumes a repair before the next model attempt. Only an explicit selection starts scheduling. The server checks the first draft, then uses the errors to shorten visits, try missed pins first or choose a cheaper food or drink of the same kind. It never substitutes a concession ticket. Repairs may omit optional stops but cannot confirm a draft with a missing pin or a removed place.
+
+Each revised draft gets a new `validate_plan` call, which recalculates costs on the server. Identical menu and directed travel lookups can be reused within that build. If the remaining calls cannot cover the required lookups and validation, the agent stops. A warning or unresolved error blocks confirmation and Save. A corrected itinerary is still private until the owner presses Save and the backend checks it again. Manual edits and Save do not trigger automatic rewrites.
+
+Run `pnpm exec vitest run apps/api/tests/repair.test.ts` for the [fake ranking and Fastify tests](apps/api/tests/repair.test.ts). They cover a time conflict with two pins, a budget overrun, shared limits and both confirmation gates.
 
 ## Data and reproducibility
 
@@ -75,7 +83,7 @@ node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/trave
 | Criterion | Maximum | Local evidence | Required before submission |
 | --- | ---: | --- | --- |
 | Search and groups | 20 | [Place tests](apps/web/tests/places.test.ts), [group API](apps/api/src/planner/routes.ts) | Verify invitations and search on the public deployment with four accounts |
-| Agent | 25 | [Loop](apps/api/src/planner/agent.ts), [provider](apps/api/src/planner/provider.ts), [holiday and weather tests](apps/api/tests/weather.test.ts), [fake model tests](apps/api/tests/agent.test.ts), [live requests](runs/pa3-groq/audit.jsonl) | Verify the public UI with Groq and finish plan repair |
+| Agent | 25 | [Loop](apps/api/src/planner/agent.ts), [provider](apps/api/src/planner/provider.ts), [holiday and weather tests](apps/api/tests/weather.test.ts), [fake model tests](apps/api/tests/agent.test.ts), [live requests](runs/pa3-groq/audit.jsonl) | Verify Groq and the [repair flow](apps/api/tests/repair.test.ts) on the public UI |
 | Two confirmations | 15 | [Screen](apps/web/app/trips/new/plan-flow.tsx), [two-session tests](apps/api/tests/gates.test.ts) | Record the end-to-end flow on desktop and check mobile layout |
 | Validator | 20 | [Five checks](apps/api/src/planner/catalog.ts), [rule tests](apps/api/tests/planner.test.ts) | Repeat invalid edits and direct Save requests against the deployment |
 | Command and eval | 10 | [CLI](apps/api/src/planner/cli.ts), [live run](runs/pa3-groq/) | Re-score from the final submission archive |

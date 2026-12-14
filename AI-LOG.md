@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-33 · Validator-driven schedule repair · 14 December 2026
+
+**Changed.** GPT-6.3 Astra (max) wrote [nine regression cases](apps/api/tests/repair.test.ts), then connected schedule validation to the same repair, tool and time budgets as ranking. The server handles repairs without sending financial data or validator messages to the model. A cheaper drink reduced a two-pin test plan from 145,000 to 110,000 VND against a 120,000 VND limit.
+
+**Rejected.** Checking only for missing pins allowed a draft over a newly reduced cap to be marked confirmed. The [confirmation route](apps/api/src/planner/routes.ts) now requires a clean report. A failed tool or expired clock cannot trigger an unlogged call to the validator. A repaired plan still needs the owner's Save action.
+
+**Evidence.** All nine cases failed before the fix (test commit `6abf82c`) and passed locally afterwards. The offline class scorer passed 12 plans and 134/134 tool records. The tool log matched the committed offline log, and plans matched after excluding elapsed time. The local tsx wrapper could not open its IPC socket, so the CLI was run with `node --import tsx apps/api/src/planner/cli.ts`. No deployment or live model call was made.
+
 ## KAN-32 · Review follow-up · 14 December 2026
 
 **Changed.** Codex reproduced the review findings and updated the draft forecast after the server checks that the draft is still current. Reviews now reflect a rejected Save without another weather request. Web and CLI share the nullable hourly schema. The scheduler checks later hours inside each opening period. Home and the planner share the holiday rules, including normalised Vietnamese labels and Propaganda's published year-round opening.
