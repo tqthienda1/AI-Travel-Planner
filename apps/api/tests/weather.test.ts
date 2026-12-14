@@ -66,6 +66,23 @@ describe("PA3 holiday hours", () => {
       expect(validatePlan(day, [stop], null).errors).toContain("HOURS");
   });
 
+  it("recognises decomposed Vietnamese on dates supplied by the class calendar", () => {
+    const day = { ...trip, date: "2026-12-14", holiday: holiday.normalize("NFD") };
+    expect(validatePlan(day, [cafe], null).errors).toContain("HOURS");
+  });
+
+  it("marks Propaganda's published year-round opening in holiday prompts", async () => {
+    const run = new Run();
+    await propose(run, { ...trip, origin: "p121", holiday }, [[]], null, async ({ places }) => ({
+      scores: places
+        .slice(0, 8)
+        .map(({ id }) => ({ id, ratings: [5], reason: "OK", period: "morning" })),
+    }));
+    expect(run.prompts[0]?.places).toContainEqual(
+      expect.objectContaining({ id: "p121", holidayHours: "listed" }),
+    );
+  });
+
   it("uses the server calendar beyond the rain horizon and rejects client overrides", async () => {
     vi.setSystemTime(new Date("2026-12-14T00:00:00Z"));
     const app = buildApp();
@@ -129,11 +146,59 @@ describe("PA3 live weather", () => {
       const saved = await call("save", { draft, stops: confirmed.json().stops });
       expect(saved.statusCode).toBe(422);
       expect(saved.json().errors).toContain("RAIN");
+      const details = { draft, stops: confirmed.json().stops };
+      const review = await call("review", details);
+      expect(review.statusCode).toBe(200);
+      expect(review.json().errors).toContain("RAIN");
       expect((await call("state", {})).json().saved).toEqual([]);
       expect(fetch).toHaveBeenCalledTimes(2);
+
+      fetch.mockRejectedValueOnce(new Error("offline"));
+      const unavailable = await call("save", details);
+      expect(unavailable.statusCode).toBe(422);
+      expect(unavailable.json().errors).toContain("FORECAST");
+      const edited = { id: "p009", start: "09:30", end: "10:30", items: ["p009-m1"] };
+      const rechecked = await call("review", { draft, stops: [edited] });
+      expect(rechecked.json().errors).toEqual(["FORECAST"]);
+      expect(fetch).toHaveBeenCalledTimes(3);
+      expect((await call("state", {})).json().saved).toEqual([]);
     } finally {
       await app.close();
     }
+  });
+
+  it("waits for a dry hour within a session and never extends the trip to fit a visit", async () => {
+    const day = { ...trip, date: "2026-12-14", origin: "p009", start: "08:30" };
+    const rain = { 8: 61, 9: 60, 10: 61 };
+    const run = new Run();
+    const choices = await propose(run, day, [["history"]], rain);
+    expect(choices.map((c) => c.id)).toContain("p009");
+    const result = buildSchedule(run, day, choices, ["p009"], rain);
+    expect(result.stops[0]).toMatchObject({ id: "p009", start: "09:00", end: "10:00" });
+    expect(result.report.errors).toEqual([]);
+    const short = { ...day, end: "09:20" };
+    expect(buildSchedule(new Run(), short, choices, ["p009"], rain).report.errors).toContain("PIN");
+  });
+
+  it("retains other hours when one live probability is null", async () => {
+    vi.setSystemTime(new Date("2026-12-14T01:00:00Z"));
+    vi.stubEnv("NODE_ENV", "development");
+    const hours = Array<number | null>(24).fill(60);
+    hours[9] = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          hourly: { precipitation_probability: hours },
+        }),
+      ),
+    );
+    const day = { ...trip, date: "2026-12-14", origin: "p009" };
+    const rain = await liveWeather(day.date);
+    const stop = { id: "p009", start: "09:00", end: "10:00", items: ["p009-m1"] };
+    expect(validatePlan(day, [stop], rain).errors).toEqual(["FORECAST"]);
+    const dry = { ...stop, start: "10:00", end: "11:00" };
+    expect(validatePlan(day, [dry], rain).errors).toEqual([]);
   });
 
   it("counts today in HCMC as day one and checks 60 vs 61 on day seven only", async () => {
