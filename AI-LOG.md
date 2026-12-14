@@ -24,6 +24,15 @@
 
 **Evidence.** Six cases failed against `d3ad3a4` with the assertions in `799792b`. All 17 tests in the weather, CLI weather and place discovery suites passed after the changes. The simulated Save sequence returned 422 for rain and then for a forecast outage. Each following review retained the corresponding error and the group had no saved schedule. The offline scorer passed all 12 plans and 134 tool calls. Plans and tool records matched the archived offline run after excluding elapsed seconds.
 
+## KAN-31 · Web ranking evidence and offline limit tests · 14 December 2026
+
+**Review follow-up.** Codex reproduced missing status evidence for malformed JSON and an invalid response envelope in `1cd96ef`. Recording the response twice would inflate the CLI call count. The adapter now records one result in a finally block, even when decoding fails. Both simulated HTTP 200 cases produced a local fallback with the status preserved and no raw diagnostic in the response or ranking log. The original handoff commits and author metadata remain intact.
+
+- GPT-6.3 Astra (max) added request-scoped [ranking events](apps/api/src/planner/routes.ts) and [tests](apps/api/tests/kan31.test.ts) with simulated Groq responses. The four initial evidence tests failed because the API emitted no ranking event. Both budget tests already passed.
+- **Changed:** Capture the provider status per request rather than across users. The event contains only the source, last recorded HTTP status, attempt and repair counts, and warning code. The tests also check both prompts after a rejected total and recompute charges from the server menu.
+- **Rejected:** Treating HTTP 200 as proof of an accepted ranking. Three simulated HTTP 200 responses with invalid scores exhausted both repairs and produced a local draft instead. The recorded CLI runs do not verify the public UI. No live provider request was made for this change.
+- **Changed:** The provider schema required integer ratings but the server accepted 7.5. A fake-provider test reproduced the mismatch in one attempt. The server now rejects that value and accepts the corrected ranking on the second attempt.
+
 ## KAN-32 · Holiday hours and rain · 14 December 2026
 
 **Changed.** OpenAI Codex compared the class catalog, scorer and project brief, traced the unused holiday field and added a server calendar, a holiday notice and shared checks for proposals, edits and Save. The CLI keeps holiday information beyond the rain window. It accepts missing hourly values and blocks outdoor stops touching those hours.

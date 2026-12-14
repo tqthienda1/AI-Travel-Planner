@@ -11,11 +11,22 @@ export type GroqCall = {
   remainingTokens: number;
 };
 
-export function configuredModel(record?: (call: GroqCall) => void): Model | undefined {
+type Recorder = (call: GroqCall) => void;
+
+export function configuredModel(record?: Recorder): Model | undefined {
+  return configureGroq()?.(record);
+}
+
+// Validate configuration once at startup. Each request gets its own observer.
+export function configureGroq() {
   if (process.env.NODE_ENV === "test" || process.env.ATP_LIVE_MODEL !== "1") return;
   const key = process.env.GROQ_API_KEY;
   const model = process.env.GROQ_MODEL;
   if (!model || !key) throw new Error("Live ranking requires server-side Groq configuration.");
+  return (record?: Recorder) => groqModel(key, model, record);
+}
+
+function groqModel(key: string, model: string, record?: Recorder): Model {
   return async (prompt, signal) => {
     const count = prompt.interests.length;
     const send = () =>
@@ -86,22 +97,22 @@ export function configuredModel(record?: (call: GroqCall) => void): Model | unde
       tokenLimit: Number(response.headers.get("x-ratelimit-limit-tokens")),
       remainingTokens: Number(response.headers.get("x-ratelimit-remaining-tokens")),
     };
-    if (!response.ok) {
-      record?.({ ...limits, promptTokens: 0, completionTokens: 0 });
-      throw new Error("Ranking unavailable");
+    const call = { ...limits, promptTokens: 0, completionTokens: 0 };
+    try {
+      if (!response.ok) throw new Error("Ranking unavailable");
+      const body = z
+        .object({
+          choices: z.array(z.object({ message: z.object({ content: z.string() }) })),
+          usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }).optional(),
+        })
+        .parse(await response.json());
+      call.promptTokens = body.usage?.prompt_tokens ?? 0;
+      call.completionTokens = body.usage?.completion_tokens ?? 0;
+      return JSON.parse(body.choices[0]?.message.content ?? "null");
+    } finally {
+      // Record the HTTP result once, even if the response cannot be decoded.
+      record?.(call);
     }
-    const body = z
-      .object({
-        choices: z.array(z.object({ message: z.object({ content: z.string() }) })),
-        usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }).optional(),
-      })
-      .parse(await response.json());
-    record?.({
-      ...limits,
-      promptTokens: body.usage?.prompt_tokens ?? 0,
-      completionTokens: body.usage?.completion_tokens ?? 0,
-    });
-    return JSON.parse(body.choices[0]?.message.content ?? "null");
   };
 }
 export const hourlyRain = z.array(z.number().min(0).max(100).nullable()).length(24);
