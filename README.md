@@ -4,7 +4,7 @@ CSC13114 (`2609-AWAD-23KTPM1`) class project — an AI-assisted weekend trip sch
 
 ## Current state
 
-PA#2 harness, quality gate, and endpoint contract deliverables are in place on `main`: a runnable TypeScript/Fastify API (`GET /health`, `POST /plans/{planId}/save` with deterministic cost calculation, 5-rule backend validator, and 23 RFC 9457 contract tests), shared Zod/RFC 9457 schemas, Biome/TypeScript/Vitest/secret-scanner checks, GitHub Actions CI with protected `main` branch rules, `AGENTS.md`, `docs/permissions.md`, `docs/security.md`, `docs/contract/post-plans-save.md`, `PA2.md`, `AI-LOG.md`, and `SELF_ASSESSMENT_REPORT.md`. The React/Next.js frontend, PostgreSQL persistence, and live Groq LLM client are planned for PA#3+.
+The [PA#3 prototype](PA3.md) connects Next.js to Fastify for email accounts, group invitations, spending caps, candidate selection, schedule review and Save. It uses the product owners' data at `50d277c`. PostgreSQL stores accounts, sessions, memberships, preferences and saved plans. Local ranking is the default. The explicitly enabled [live Groq run](runs/pa3-groq/report.json) passed the 12 published dev requests. The PA#2 contract endpoint and its separate fixtures remain available for regression tests.
 
 ## Stack
 
@@ -13,7 +13,8 @@ PA#2 harness, quality gate, and endpoint contract deliverables are in place on `
 - **Language:** TypeScript (strict mode)
 - **Backend API:** Fastify + Zod (`apps/api`)
 - **Shared Schemas & Types:** Zod + RFC 9457 Problem Details (`packages/shared`)
-- **Planned frontend/data:** React + Next.js, PostgreSQL
+- **Frontend:** React + Next.js.
+- **Storage:** PostgreSQL 17, accessed only from Fastify.
 - **Quality Gate:** Biome (lint & format), `tsc --noEmit` (typecheck), Vitest (tests)
 
 ## Repository Layout
@@ -21,7 +22,8 @@ PA#2 harness, quality gate, and endpoint contract deliverables are in place on `
 ```text
 .
 ├── apps/
-│   └── api/              # Fastify API server, routes, and tests
+│   ├── api/              # Fastify API server, routes, and tests
+│   └── web/              # Next.js discovery and planning screens
 ├── packages/
 │   └── shared/           # Shared Zod schemas, types, and RFC 9457 helpers
 ├── docs/                 # Project briefs and endpoint contracts
@@ -86,6 +88,16 @@ The scanner exits `0` when configured patterns find nothing, `1` for policy find
 
 ## Local Development
 
+Configure [PostgreSQL and SMTP for the API](docs/accounts.md) before starting `pnpm dev:api` and `pnpm dev:web` in separate terminals. Open <http://localhost:3000/trips/new>. Verify the account using the email sent at registration. Home searches on the server in Ho Chi Minh City local time. Only form fields are stored in local storage, keyed by account. The API keeps drafts private until Save.
+
+Run the offline agent on the published dev set with a fresh output folder. See [PA3.md](PA3.md) for the Groq variant and scoring instructions.
+
+```sh
+pnpm agent data/atp-data-export data/travel-eval/dev-set/requests.jsonl runs/local
+```
+
+For a production build, run `pnpm --filter @ai-travel-planner/web build` and `pnpm --filter @ai-travel-planner/web start`.
+
 Start the API server in watch mode:
 
 ```bash
@@ -112,30 +124,41 @@ The selected provider is **Groq API**, using **`openai/gpt-oss-20b` on the Free 
 - [Billing FAQ](https://console.groq.com/docs/billing-faqs)
 - [Spend limits](https://console.groq.com/docs/spend-limits)
 
-**Budget: 0 USD/month in paid API charges.** Estimated provider cost per plan is **0 USD only while requests remain eligible under the verified Free Plan**. This estimate excludes hosting and other infrastructure. Model performance, request count and end-to-end plan quality have not been measured yet. Do not upgrade to the Developer Plan, add a payment method or use a paid fallback without a new explicit budget decision. No live model request was made during these checks.
+**Budget: 0 USD/month in paid API charges.** Estimated provider cost per plan is **0 USD only while requests remain eligible under the verified Free Plan**. This estimate excludes hosting and other infrastructure. The [Groq audit](runs/pa3-groq/audit.jsonl) records 18,976 tokens for 12 plans, or about 1,581 tokens per plan. At a verified free rate, 1,581 tokens multiplied by USD 0 per token equals USD 0. Billing status was not checked. Do not upgrade to the Developer Plan, add a payment method or use a paid fallback without a new explicit budget decision. The CLI used Groq for the recorded evaluation. Unit tests use mock responses.
 
 The intended account-side control is to keep the organization on the **Free Plan** and stop when its quota is exhausted. **The actual account plan, payment state, key restrictions and quotas still require owner verification before live use.** Groq's configurable spend cap is available only on a paid tier; spend tracking updates every 10–15 minutes and may allow overruns, so it is not a hard real-time cap. This branch does not claim a $0 provider cap has been configured. On Free, that configurable cap is **not applicable**. This is a rubric gap to clarify with Thiện/the lecturer, not a reason to enable paid billing. A local budget variable or this written policy is not proof of provider enforcement. KAN-9 remains partial until external account evidence and the spending-cap rubric decision exist.
 
-As checked on 2026-11-25, the published Free Plan table for this model lists 30 RPM, 1,000 RPD, 8,000 TPM and 200,000 TPD. Limits apply at organization level; the actual account dashboard is authoritative and limits can change. Planning example: 20 plans/day × 3 model requests/plan × 2,000 tokens/request is about 120,000 tokens/day. This is an estimate, not a benchmark or guaranteed capacity; prompt/output/reasoning token accounting and the 8,000 TPM limit still matter. Code may call tools in a fixed sequence, leaving the model to score candidates and propose the day frame, as allowed by the project brief. The fixed two confirmations and backend validator remain. Twelve tool calls do not necessarily mean twelve model calls. Quota errors should stop the AI attempt or leave the user in manual mode, never trigger paid fallback. These runtime behaviours remain application-integration requirements.
+As checked on 2026-11-25, the published Free Plan table for this model lists 30 RPM, 1,000 RPD, 8,000 TPM and 200,000 TPD. Limits apply at organization level; the actual account dashboard is authoritative and limits can change. Planning example: 20 plans/day × 3 model requests/plan × 2,000 tokens/request is about 120,000 tokens/day. This is an estimate, not a benchmark or guaranteed capacity; prompt/output/reasoning token accounting and the 8,000 TPM limit still matter. Code may call tools in a fixed sequence, leaving the model to score candidates and propose the day frame, as allowed by the project brief. The fixed two confirmations and backend validator remain. Twelve tool calls do not necessarily mean twelve model calls. Quota errors should stop the AI attempt or leave the user in manual mode, never trigger paid fallback. The CLI spaces requests based on quota headers. It stops on provider failure.
 
-Owner setup, once application integration is ready:
+### Owner setup
 
 1. Verify the Groq organization is on the Free Plan, has not been upgraded to paid billing, and can access the selected model within its quotas.
 2. Create a dedicated server-side API key and apply available restrictions. Keep it out of chat, Git, screenshots and browser code.
-3. Copy `.env.example` to `.env.local` and fill the local values for future model/database integration. The current Fastify process does not automatically load that file; it reads its process environment. Set `GROQ_MODEL` to `openai/gpt-oss-20b`. Obtain `DATABASE_URL` from the group's PostgreSQL setup; do not invent or commit credentials.
+3. Keep the two Groq fields in the private server profile described in [PA3.md](PA3.md). The web app does not read this file.
 4. Record the verification date, organization/plan, model, actual quota limits and redacted plan/billing evidence in the PA#2 evidence handoff. No live model calls are needed for unit tests.
 
 ## Environment and security
 
-Every value in `.env.example` is deliberately empty. The inventory covers the two variables currently read by the API process and three planned server-only integration variables:
+Every value in `.env.example` is deliberately empty. Keep private values outside the repository.
 
 | Variable | Intended use |
 | --- | --- |
-| `HOST` | API listen address; defaults to `0.0.0.0` when unset |
+| `HOST` | API listen address. Development defaults to `127.0.0.1` and production to `0.0.0.0` |
+| `TRUSTED_PROXY_IP` | IP of Next.js as seen by Fastify. See [deployment notes](docs/accounts.md#request-limits) |
+| `TRUSTED_EDGE_IP` | Optional immediate reverse proxy IP as seen by the Next.js server |
 | `PORT` | API listen port; defaults to `3001` when unset |
 | `DATABASE_URL` | Server-only PostgreSQL connection string |
+| `APP_ORIGIN` | Trusted website origin for account links, including the local web port |
+| `SMTP_HOST` | Outgoing mail server. Development defaults to local Mailpit |
+| `SMTP_PORT` | SMTP port, 1025 for Mailpit, 465 for implicit TLS or 587 for STARTTLS |
+| `SMTP_FROM` | Sender email address |
+| `SMTP_USER` | Server-side SMTP login, if required |
+| `SMTP_PASSWORD` | Server-side SMTP credential, if required |
 | `GROQ_API_KEY` | Server-only Groq API credential |
 | `GROQ_MODEL` | Server-only selected model identifier |
+| `ATP_LIVE_MODEL` | Explicit server opt-in for Groq, disabled by default |
+| `PLANNER_API_ORIGIN` | Internal Fastify origin used by the Next.js server at runtime |
+| `NODE_ENV` | Runtime mode. Production uses secure cookies and tests disable live providers. |
 
 As implementation introduces variables, update this inventory and the empty example in the same change. No sensitive variable may use a `NEXT_PUBLIC_` prefix. The model/database runtime boundary check is pending integration; the scanner is a development check, not a replacement for that boundary.
 

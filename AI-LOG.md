@@ -1,5 +1,63 @@
 # AI assistance log
 
+## KAN-14 · SMTP and proxy review · 14 December 2026
+
+**Local checks.** The first format check requested another pass on the reset error expression. Codex extracted the predicate and reran formatting. The secret scanner flagged the Vietnamese validation message assigned to the PASSWORD translation key in both the index and the working tree. The UI now shares one length hint between the placeholder and both validation messages. Scanner rules were unchanged.
+
+**Tool.** OpenAI Codex checked the review against `fce4dcd`, which already guarded dialog state, bounded the rate map and indexed session expiry. It added socket-based forwarding through Next.js, an optional trusted edge, safe mail defaults and diagnostics, account switching during verification, a verification limit and a separate invalid-password response. It combined session verification and group reads into one SQL statement and added the session account index.
+
+**Decisions.** Blindly accepting browser forwarding headers would let the browser choose the rate-limit key. Next.js now replaces them, and Fastify trusts one configured peer. See [Fastify proxy settings](https://fastify.dev/docs/latest/Reference/Server/#trustproxy). SMTP acceptance precedes token activation. The API keeps database locks out of network waits and uses a sequence to reject out-of-order successes and links issued before a reset. Failure logs include only the purpose and allowlisted codes. See [Nodemailer error fields](https://nodemailer.com/errors).
+
+**Evidence.** Before the fixes, a simulated timeout invalidated the original verification link and a short password returned `LINK`. All four PostgreSQL tests passed after the fixes, including failed resends and delayed deliveries. Requests through the local Next.js server from two distinct loopback addresses reached Fastify with their respective addresses. Chrome and Mailpit reproduced a wrong-account rejection, then verified the correct account in the same tab with the same link. Password recovery and a fresh sign-in succeeded. No external SMTP server, production proxy or live model was used for these checks.
+
+## KAN-14 · Account and planner review · 14 December 2026
+
+**Tool.** OpenAI Codex applied review feedback in the PA3-home worktree. It matched the night cover to its credit, guarded dialog transitions, limited session refreshes on history navigation, added invitation cancellation and group retry, and sent the owner's cap with the proposal in one write. It added bounded draft storage, periodic cleanup, a session expiry index, gap-aware member positions and a loopback development default.
+
+**Decisions.** Kept the existing scrypt format and p=3 at N=32768 and r=8, consistent with the [OWASP 32 MiB configuration](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#scrypt). A bounded queue now handles bursts separately from IP and email rate limits. Chrome did not reproduce a crash during six dialog switches. The open-state guard avoids redundant calls. [MDN](https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/showModal#exceptions) describes an exception for dialogs already open in nonmodal mode.
+
+**Evidence.** The initial PostgreSQL run returned 429 to the fourth registration and a generic input error for an invalid cap. On rerun all four concurrent registrations and logins succeeded. The proposal persisted the cap and advanced the group revision once. In Chrome the initial session request count dropped from two to one. Desktop and phone loaded the night cover. With simulated planner responses, the browser test cancelled invalid and full invitations, retried a failed group load, blocked invalid caps, sent one proposal without a separate cap request and closed the account dialog on cross-tab logout. No live model call was made during this review.
+
+## KAN-14 · Email verification and password recovery · 14 December 2026
+
+**Tool.** OpenAI Codex added the PostgreSQL migration, API endpoints, SMTP transport, Vietnamese user flows, tests and [mail setup instructions](docs/accounts.md#email-delivery). It started Mailpit on loopback for local delivery. The configured mailbox is a development fixture.
+
+**Decisions.** Registration starts a session with limited access. Existing accounts need verification before planning. Verification requires the matching signed-in account and a confirmation click. The recovery flow uses a uniform acknowledgement, single-use token digests and transactionally revokes sessions. The API builds links from the configured origin and keeps tokens out of API responses. External mailbox delivery was not attempted.
+
+**Evidence.** The initial integration check found a missing verification status. The expanded PostgreSQL test then passed, including attempts to use a replaced link, a different account, an expired reset link and concurrent resets. The test still exercises both confirmations, group caps and durable saves. Chrome received verification and recovery links via the local SMTP capture, confirmed the account in a second tab, reset the password at a 360 px viewport and signed in with the new password.
+
+## KAN-14 · PostgreSQL accounts · 14 December 2026
+
+**Tool.** OpenAI Codex added Fastify authentication, PostgreSQL storage, Vietnamese account controls, per-account browser drafts, tests and [setup notes](docs/accounts.md). It initialized an isolated PostgreSQL 17.12 cluster on loopback with separate application and test databases. Windows reserved the first candidate port, so the cluster uses 15432.
+
+**Decisions.** The API uses salted scrypt and stores session digests. The account email stays out of group and model inputs. The implementation keeps anonymous fixtures out of server startup. It rejects stale group writes after validation and keeps unconfirmed proposals private. No anonymous records were assigned to newly registered users.
+
+**Evidence.** Before implementation the [integration test](apps/api/tests/postgres.integration.ts) received 200 instead of 401 for an anonymous session. The PostgreSQL rerun passed with two users, one saved plan after concurrent saves, a recreated Fastify instance and a revoked session. A local Chrome check through Next.js registered two dummy accounts, switched between them, verified browser draft isolation and restored the first draft after login and reload. The registration dialog fit a 360 px viewport. The first combined password test timed out twice. Separate cases retain the original assertions and check unknown hash versions with the same scrypt parameters. No live model call was needed for these checks.
+
+## PA#3 · 14 December 2026 · KAN-14
+
+**Tool.** OpenAI Codex inspected the rubric and revised Classroom deadline, wrote tests before the shared-data validator, model limits and group routes, implemented the CLI and connected the trip form to Fastify.
+
+**Changed.** The first data check rejected all 150 places because the local export lacked `checked_at`. Codex retrieved the original [50d277c release](https://github.com/DuyITLOR/ai-travel-planner/commit/50d277c98b1d2ab16016517033f3188ac5a56fa6). The first offline run then returned `EMPTY_DAY` on d04. An expensive admission used the remaining menu and travel calls. Filtering unaffordable standard admissions before ranking left room for a stop on day two. The [re-run](runs/pa3-offline/report.json) passed all 12 requests with 134 valid tool records. The environment inventory regression also caught the missing server opt-in variable. The blank example and README now document it.
+
+**Rejected.** Reusing the PA#2 ticket subtotal would charge admission twice when a menu item already represents the ticket. The PA#3 calculator sums only the items each person selects. The test for two standard museum tickets expects 120,000 VND. The owner chose Groq after personal configuration and declined a local Qwen run.
+
+**Evidence.** Red test commits `877e015`, `db8632b` and `8faf261` precede their implementations. Direct requests through the local Next.js proxy with four cookie sessions showed zero published schedules before Save and one after two concurrent saves. The production build passed. Browser automation was unavailable for visual inspection. The intended Groq model is `openai/gpt-oss-20b`. Under a verified free quota, three attempts × USD 0 would cost USD 0. No live model, deployment or paid service was used.
+
+### Groq CLI evaluation · 14 December 2026
+
+**Tool and change.** After the owner configured the private key and authorized a live run, Codex ran the CLI with Groq `openai/gpt-oss-20b`. Three HTTP 200 results on d01 failed the ranking checks. The next request reached HTTP 429. Codex replaced generic JSON output with a strict shortlist and rating schema, kept the backend checks, and added quota-aware spacing and one bounded retry for a short rate limit. The [provider tests](apps/api/tests/groq.test.ts) mock the HTTP transport.
+
+**Rejected.** HTTP success alone could not demonstrate a valid ranking. The interrupted trial was excluded from the submission run. The classroom requests, weather, scorer and validator were unchanged.
+
+**Evidence.** The [successful live batch](runs/pa3-groq/audit.jsonl) returned 14 valid rankings across 12 requests and used 14,870 + 4,106 = 18,976 tokens. The earlier failed trial separately reported 3 × 2,925 tokens. The successful batch would cost USD 0 per plan under a verified free quota. Billing status was not inspected. The [report](runs/pa3-groq/report.json) passed twice, including a second check with the original classroom scorer. The running web prototype remains in offline ranking mode.
+
+### Groq web prototype · 14 December 2026
+
+Codex started a separate loopback Fastify process with the private Groq profile on port 3003 and routed Next.js on port 3002 to it. The offline demo on port 3000 was left running. The screen labels a successful live proposal **Groq AI**. An HTTP check through the web origin returned eight candidates with live ranking enabled and no warning. Confirming one pin and one removal produced a private three-stop schedule. Review passed after 11 calls across the seven tools. The test did not publish the draft.
+
+## PA#2 history
+
 Date: 2026-11-25 (GMT+7). Owner: Long Ngo Bao.
 Scope: KAN-8 (rules), KAN-9 (permissions/secrets), KAN-10 (AI log).
 All entries below describe observed work. Internal agent handoffs and detailed
@@ -216,3 +274,28 @@ Date: 2026-11-25 to 2026-11-26 (GMT+7). Owner: Thịnh Nguyễn Đặng Đức.
 ## Remaining evidence
 
 - Final team sign-off on `SELF_ASSESSMENT_REPORT.md`, final `pa2` tag on `main` + green tag CI run, and external redacted Groq Free Plan dashboard evidence if available.
+
+## KAN-14: Home and place discovery
+
+- Codex used Impeccable and the team's approved wireframe to build the Home page and place details. The visual reference informed the photo-led opening and staggered discovery section. The implementation uses credited Wikimedia Commons photos of Ho Chi Minh City.
+- Rejected a flattened opening-hours window because a venue can close between two periods. The date/time filter checks each published period and considers periods that carry over from the previous weekday.
+- Added tests for unaccented search, menu lookup, split opening hours, and overnight hours. The trip entry stores a browser draft; group persistence and itinerary generation belong to later work.
+- Verified the workspace checks, a production Next.js build, and browser flows at desktop and phone sizes. Browser checks covered combined filters, menu details, return navigation, and saving and reopening a trip draft.
+
+### Home visual revision
+
+- The owner rejected the original typography and soft photography and supplied a new visual reference. Codex adapted the framed photograph, two-line headline, inset place preview and search bar to the Saigon guide. The category links show counts from the local dataset.
+- Replaced the 1,024 px cover with a photograph by Đan Thy Nguyễn Mai. The 6,019 × 4,013 original supplies two landscape sizes and a separate phone crop. Updated the three venue images from larger source files and bundled the Vietnamese subsets of Fraunces and Manrope locally.
+- Checked the layout in Chrome from 320 to 2,048 CSS pixels wide and exercised search, opening-time filters, place details, return navigation and trip entry on desktop and phone.
+- After reviewing the edge-to-edge cover and an 8 px desktop frame, the owner requested a 12 px desktop preview. Codex set the outer margin to 12 px above 900 px, 8 px on tablets and 4 px on phones.
+- The owner then chose a 32 px desktop frame and a raised, glass-like finish. Codex sized the headline, inset photo and vertical spacing against the available viewport height, and moved the place index beside the headline on short landscape screens. Chrome measurements covered the entire opening section, including the search bar and both outer margins.
+- Codex matched the Home navigation to the translucent search bar. The centered navigation groups the brand, discovery link, trip action and menu. The phone layout keeps discovery in the menu, with the trip action visible.
+- At the owner's request, Codex replaced the sunset cover with Pham Huynh Tuan Vy's night photograph of the Saigon riverfront, prepared landscape and portrait WebP crops, and updated the image description and credit.
+
+- Refined the Home discovery section after visual feedback. Moved the filters above the featured photos, used frosted panels for controls and captions, and made the featured strip swipeable on mobile to keep the results within reach.
+- Reworked the Home discovery section after a visual reference was provided. Added an editorial photo layout with captions below the images and a working search, with filters in the results section.
+- Combined the featured photos and place listings under one Home heading after the second visual review. Replaced the always-visible filter panel with a disclosure and kept place details available from every result.
+- Replaced underlines with a subtle hover tint in place discovery, removed the row arrows, and added a sliding indicator and panel transition to the Home tabs. Both forms retain their input when switching modes. Verified keyboard navigation and reduced motion in the browser.
+- Replaced the site typography with locally hosted Literata and Inter, including Vietnamese subsets, and adjusted display weights across Home and the subpages.
+- Aligned the Home cover and discovery panel with one responsive frame so their edges match at every viewport size.
+- Reduced the width and padding of the Home hero search and planning controls, with a compact layout on phones.
