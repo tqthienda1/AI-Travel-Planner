@@ -1,6 +1,16 @@
 # PA#3 · AI Travel Planner
 
-**Local prototype, 14 December 2026.** The revised Classroom deadline is 15 December at 22:00 ICT. The [extension announcement](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/p/OTAyODIxODk0NzUx) supersedes earlier dates. The public URL, four reusable demonstration accounts and recording are pending.
+**[Public prototype](https://ai-travel-planner-pa3-hcmus.onrender.com/), 15 December 2026.** The revised Classroom deadline is 15 December at 22:00 ICT. The [extension announcement](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/p/OTAyODIxODk0NzUx) supersedes earlier dates. The recording is pending.
+
+## Public demo access
+
+The [deployed revision](https://github.com/tqthienda1/AI-Travel-Planner/commit/15aeb5bcd160192ccaf7fbc5507ed8b8137baeb1) runs Next.js and Fastify on Render Free with PostgreSQL 17 on Neon Free in Singapore. Allow about a minute for the first request after inactivity. The initial deployment uses offline ranking. Outbound email is disabled pending sender setup. Use the four verified demo accounts for testing.
+
+1. Obtain the assigned demo credentials privately from the operator. Use separate browser profiles. Account 1 owns the shared group.
+2. Sign in and open [the trip page](https://ai-travel-planner-pa3-hcmus.onrender.com/trips/new). Accounts 2–4 should open the owner's invitation and accept it after each fresh sign-in to return to that group.
+3. Check the saved plan for 26 December 2026. Only the owner can prepare a new proposal. Check its visibility from another profile before and after Save.
+
+On 15 December, Chrome displayed the Bến Thành search results, [place details](https://ai-travel-planner-pa3-hcmus.onrender.com/places/p079), photograph, menu, map link and source credits. Four independent HTTPS sessions verified sign-in, group membership, draft privacy and access after Save. After a Render service restart, all four signed in again and retrieved the saved plan. See [deployment and account setup](docs/deployment.md).
 
 ## Run the prototype
 
@@ -119,4 +129,4 @@ node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/trave
 
 The planner uses JSON POST requests under `/planner`. The `cap` action returns 403 for a different member. The `save` action returns 401 without a session, 403 for another user's draft, 409 before confirmation and 422 with rule codes for invalid changes. A retry of a saved draft returns its existing result. PA#2's contract route uses a separate fixture store.
 
-Before hand-in, replace the PA#2 self-assessment with an evidence-based PA#3 report, finish the public URL, accounts and recording of at most five minutes, then review the PR and checks. Tag the approved submission `pa3`, push the tag and package the repository including `.git`. Use the sorted student IDs and the self-assessed total in the ZIP name. Keep the deployment available until PA#4 marks are released.
+Before hand-in, complete the evidence-based PA#3 self-assessment, verify email delivery and live ranking, record the demo in at most five minutes, then review the PR and checks. Tag the approved submission `pa3`, push the tag and package the repository including `.git`. Use the sorted student IDs and the self-assessed total in the ZIP name. Keep the deployment available until PA#4 marks are released.
