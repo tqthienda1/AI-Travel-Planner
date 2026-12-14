@@ -9,6 +9,7 @@
     "pnpm": ">=9.0.0"
   },
   "scripts": {
+    "agent": "tsx apps/api/src/planner/cli.ts",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",

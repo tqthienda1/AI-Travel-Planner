@@ -141,7 +141,10 @@ export async function propose(
     .flatMap((p) => {
       const distance = travel(trip.origin, p.id);
       const window = slot(trip, p.id, minutes(trip.start) + distance, rain);
-      if (!window || p.ticket_price_vnd == null || !menu(p.id).length) return [];
+      const standard = menu(p.id)[0];
+      if (!window || p.ticket_price_vnd == null || !standard) return [];
+      // Filter unaffordable standard admissions before spending the per-day call budget.
+      if (standard.price_vnd > Math.min(...trip.caps, trip.budget / trip.caps.length)) return [];
       const ratings = interests.map((row) => (row.some((t) => p.interests.includes(t)) ? 9 : 5));
       const period = window.start < 720 ? "morning" : window.start < 1020 ? "afternoon" : "evening";
       const score =
