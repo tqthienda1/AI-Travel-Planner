@@ -10,6 +10,14 @@
 
 **Evidence.** Red test commits `877e015`, `db8632b` and `8faf261` precede their implementations. Direct requests through the local Next.js proxy with four cookie sessions showed zero published schedules before Save and one after two concurrent saves. The production build passed. Browser automation was unavailable for visual inspection. The intended Groq model is `openai/gpt-oss-20b`. Under a verified free quota, three attempts × USD 0 would cost USD 0. No live model, deployment or paid service was used.
 
+### Groq CLI evaluation · 14 December 2026
+
+**Tool and change.** After the owner configured the private key and authorized a live run, Codex ran the CLI with Groq `openai/gpt-oss-20b`. Three HTTP 200 results on d01 failed the ranking checks. The next request reached HTTP 429. Codex replaced generic JSON output with a strict shortlist and rating schema, kept the backend checks, and added quota-aware spacing and one bounded retry for a short rate limit. The [provider tests](apps/api/tests/groq.test.ts) mock the HTTP transport.
+
+**Rejected.** HTTP success alone could not demonstrate a valid ranking. The interrupted trial was excluded from the submission run. The classroom requests, weather, scorer and validator were unchanged.
+
+**Evidence.** The [successful live batch](runs/pa3-groq/audit.jsonl) returned 14 valid rankings across 12 requests and used 14,870 + 4,106 = 18,976 tokens. The earlier failed trial separately reported 3 × 2,925 tokens. The successful batch would cost USD 0 per plan under a verified free quota. Billing status was not inspected. The [report](runs/pa3-groq/report.json) passed twice, including a second check with the original classroom scorer. The running web prototype remains in offline ranking mode.
+
 ## PA#2 history
 
 Date: 2026-11-25 (GMT+7). Owner: Long Ngo Bao.

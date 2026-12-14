@@ -1,6 +1,6 @@
 # PA#3 · AI Travel Planner
 
-**Local prototype, 14 December 2026.** The revised Classroom deadline is 15 December at 22:00 ICT. The [extension announcement](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/p/OTAyODIxODk0NzUx) supersedes earlier dates. The public URL, four reusable demonstration accounts, live model evidence and recording are pending.
+**Local prototype, 14 December 2026.** The revised Classroom deadline is 15 December at 22:00 ICT. The [extension announcement](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/p/OTAyODIxODk0NzUx) supersedes earlier dates. The public URL, four reusable demonstration accounts and recording are pending.
 
 ## Run the prototype
 
@@ -25,14 +25,24 @@ node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/trave
 
 Use a fresh output directory each time. The [committed offline report](runs/pa3-offline/report.json) records 12 plans from 12 requests, zero violations and 134 valid tool records out of 134. Each two-day request currently receives one stop per day. The scorer checks validity. It cannot establish the quality of the recommendations, the confirmation flow or the presence of a real model.
 
-## Groq run pending
+## Live Groq evaluation
+
+On 14 December 2026, the [published scorer](data/travel-eval/eval.mjs) returned **PASS** for [12 plans](runs/pa3-groq/plans.jsonl) and 32 stops. Re-scoring with the original classroom copy gave the same result. The [report](runs/pa3-groq/report.json) shows zero violations, zero over-budget plans, [134 valid tool calls out of 134](runs/pa3-groq/tool-log.jsonl), a maximum of 12 calls per request, p90 of 3.947 s and a maximum of 4.551 s. The CLI waits between independent requests for available quota. Per-plan times include work within a request and exclude queueing between requests.
+
+The [audit](runs/pa3-groq/audit.jsonl) records 14 successful Groq responses for 14 requested days, with no warning or offline substitution. The successful batch used 14,870 input tokens and 4,106 completion tokens, or 18,976 ÷ 12 ≈ 1,581 tokens per plan. The earlier interrupted trial is outside these counts. The scorer checks validity and tool structure. Both two-day requests have just one stop per day.
 
 Use the server-side model `openai/gpt-oss-20b`. For a local run, store only `GROQ_API_KEY` and `GROQ_MODEL` in `~/.config/ai-travel-planner/groq.env` outside this repository. Keep the credential out of chat, Git and the web environment. Verify the account is free before use. The budget is USD 0. At a verified free rate, up to three ranking attempts for a one-day request cost at most 3 × USD 0. Paid usage is outside scope. No live cost has been measured.
 
 After approval, use `pnpm dev:api:groq` in place of the offline API. For a live dev run use a fresh directory and inspect every warning and prompt before including any output in Git.
 
 ```sh
-pnpm agent:groq data/atp-data-export data/travel-eval/dev-set/requests.jsonl runs/pa3-groq
+pnpm agent:groq data/atp-data-export data/travel-eval/dev-set/requests.jsonl runs/groq-repeat
+node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/travel-eval/dev-set/requests.jsonl --plans runs/groq-repeat/plans.jsonl --tools runs/groq-repeat/tool-log.jsonl --json runs/groq-repeat/report.json
+```
+
+Re-score the recorded run without any network calls.
+
+```sh
 node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/travel-eval/dev-set/requests.jsonl --plans runs/pa3-groq/plans.jsonl --tools runs/pa3-groq/tool-log.jsonl --json runs/pa3-groq/report.json
 ```
 
@@ -41,12 +51,12 @@ node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/trave
 | Criterion | Maximum | Local evidence | Required before submission |
 | --- | ---: | --- | --- |
 | Search and groups | 20 | [Place tests](apps/web/tests/places.test.ts), [group API](apps/api/src/planner/routes.ts) | Verify invitations and search on the public deployment with four accounts |
-| Agent | 25 | [Loop](apps/api/src/planner/agent.ts), [provider](apps/api/src/planner/provider.ts), [fake model tests](apps/api/tests/agent.test.ts) | Run Groq, inspect prompt and limit behavior, finish holiday handling and plan repair |
+| Agent | 25 | [Loop](apps/api/src/planner/agent.ts), [provider](apps/api/src/planner/provider.ts), [fake model tests](apps/api/tests/agent.test.ts), [live requests](runs/pa3-groq/audit.jsonl) | Verify the public UI with Groq and finish holiday handling and plan repair |
 | Two confirmations | 15 | [Screen](apps/web/app/trips/new/plan-flow.tsx), [two-session tests](apps/api/tests/gates.test.ts) | Record the end-to-end flow on desktop and check mobile layout |
 | Validator | 20 | [Five checks](apps/api/src/planner/catalog.ts), [rule tests](apps/api/tests/planner.test.ts) | Repeat invalid edits and direct Save requests against the deployment |
-| Command and eval | 10 | [CLI](apps/api/src/planner/cli.ts), [offline run](runs/pa3-offline/) | Commit the real run and its re-scored report |
+| Command and eval | 10 | [CLI](apps/api/src/planner/cli.ts), [live run](runs/pa3-groq/) | Re-score from the final submission archive |
 | Test history | 5 | Validator tests `877e015`, limit tests `db8632b`, access tests `8faf261` | Keep original commits through review |
-| AI log | 5 | [AI log](AI-LOG.md) | Add the actual live run and any corrections |
+| AI log | 5 | [AI log](AI-LOG.md) | Add any subsequent deployment changes |
 
 The planner uses JSON POST requests under `/planner`. The `cap` action returns 403 for a different member. The `save` action returns 401 without a session, 403 for another user's draft, 409 before confirmation and 422 with rule codes for invalid changes. A retry of a saved draft returns its existing result. PA#2's contract route uses a separate fixture store.
 
