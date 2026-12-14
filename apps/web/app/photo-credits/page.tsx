@@ -24,10 +24,10 @@ export default function Credits() {
         <p>Ảnh được cắt theo khung hiển thị và chuyển sang WebP.</p>
         <ul className="credit-list">
           <li>
-            <a href="https://www.pexels.com/photo/stunning-sunset-over-saigon-river-skyline-32499986/">
-              Stunning Sunset over Saigon River Skyline
+            <a href="https://www.pexels.com/photo/vibrant-ho-chi-minh-city-skyline-at-night-30546171/">
+              Vibrant Ho Chi Minh City Skyline at Night
             </a>{" "}
-            · Đan Thy Nguyễn Mai · <a href="https://www.pexels.com/license/">Pexels License</a>
+            · Pham Huynh Tuan Vy · <a href="https://www.pexels.com/license/">Pexels License</a>
           </li>
           {photos.map(([title, author, file, version, kind]) => (
             <li key={file}>

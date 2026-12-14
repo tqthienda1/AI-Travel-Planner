@@ -20,6 +20,8 @@ export function getPlace(id: string) {
   return placeData.find((place) => place.id === id);
 }
 
+export const totalPlaces = placeData.length;
+
 export const featured = [
   { id: "p001", src: "/photos/museum.webp", alt: "Mặt tiền Bảo tàng Chứng tích Chiến tranh" },
   { id: "p079", src: "/photos/market.webp", alt: "Cổng chính chợ Bến Thành" },
@@ -30,6 +32,15 @@ const byLabel = (a: string, b: string) => a.localeCompare(b, "vi");
 export const categories = [
   ...new Map(placeData.map((place) => [place.category, place.category_vi])),
 ].sort((a, b) => byLabel(a[1], b[1]));
+
+export const categoryCounts = categories
+  .map(([id, label]) => ({
+    id,
+    label,
+    count: placeData.filter((place) => place.category === id).length,
+  }))
+  .sort((a, b) => b.count - a.count || byLabel(a.label, b.label));
+
 export const districts = [...new Set(placeData.map((place) => place.district))].sort(byLabel);
 
 export const coverCategories = ["cafe", "street_food", "market", "museum"].map((category) => {
@@ -44,6 +55,28 @@ function fold(value: string) {
 function minutes(value: string) {
   const [hour = 0, minute = 0] = value.split(":").map(Number);
   return hour * 60 + minute;
+}
+
+export function nowInHoChiMinh(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const pick = (type: string) => parts.find((part) => part.type === type)?.value ?? "00";
+  const hour = pick("hour") === "24" ? "00" : pick("hour");
+  return `${pick("year")}-${pick("month")}-${pick("day")}T${hour}:${pick("minute")}`;
+}
+
+export function formatDuration(totalMinutes: number) {
+  if (totalMinutes < 60) return `~${totalMinutes} phút`;
+  const hours = totalMinutes / 60;
+  const formatted = Number.isInteger(hours) ? String(hours) : hours.toFixed(1).replace(".", ",");
+  return `~${formatted} giờ`;
 }
 
 type OpeningHours = Partial<Record<(typeof weekdays)[number], string[][]>>;
@@ -67,11 +100,16 @@ export function readFilters(query: Query) {
   const value = (key: string) => (typeof query[key] === "string" ? query[key] : "");
   const at = value("at") ?? "";
   const canonical = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at) ? new Date(`${at}Z`) : null;
+  const indoorRaw = value("indoor") ?? "";
+  const indoor = indoorRaw === "indoor" || indoorRaw === "outdoor" ? indoorRaw : "";
+  const openNow = value("openNow") === "1" || value("openNow") === "true";
   return {
     q: (value("q") ?? "").trim().slice(0, 120),
     category: value("category") ?? "",
     district: value("district") ?? "",
     price: value("price") ?? "",
+    indoor,
+    openNow,
     at:
       canonical &&
       Number.isFinite(canonical.getTime()) &&
@@ -86,15 +124,21 @@ export function readFilters(query: Query) {
   };
 }
 
-export function searchPlaces({ q, category, district, price, at }: ReturnType<typeof readFilters>) {
-  const terms = fold(q).split(/\s+/u);
+export function searchPlaces(
+  { q, category, district, price, indoor, openNow, at }: ReturnType<typeof readFilters>,
+  referenceTime?: string,
+) {
+  const terms = fold(q).split(/\s+/u).filter(Boolean);
+  const checkTime = at || (openNow ? (referenceTime ?? nowInHoChiMinh()) : "");
   return placeData.filter((place) => {
     if (category && place.category !== category) return false;
     if (district && place.district !== district) return false;
     if (price && String(place.price_level) !== price) return false;
-    if (at && !isOpenAt(place.opening_hours, at)) return false;
+    if (indoor && place.indoor_outdoor !== indoor) return false;
+    if (checkTime && !isOpenAt(place.opening_hours, checkTime)) return false;
+    if (terms.length === 0) return true;
     const searchable = fold(
-      [place.name, place.name_en, place.category_vi, place.district].join(" "),
+      [place.name, place.name_en, place.category_vi, place.district, place.description].join(" "),
     );
     return terms.every((term) => searchable.includes(term));
   });

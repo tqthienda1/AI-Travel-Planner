@@ -9,9 +9,11 @@ export function SiteHeader() {
           <Icon name="compass" /> AI Travel Planner
         </Link>
         <nav aria-label="Điều hướng chính">
-          <Link href="/#kham-pha">Khám phá</Link>
+          <Link href="/#kham-pha" className="nav-link">
+            Khám phá
+          </Link>
           <Link href="/trips/new" className="nav-plan">
-            Tạo chuyến <Icon name="up-right" />
+            Tạo chuyến đi <Icon name="up-right" />
           </Link>
         </nav>
       </div>
@@ -22,14 +24,24 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="shell footer">
-      <Link href="/" className="brand">
-        <Icon name="compass" /> AI Travel Planner
-      </Link>
+      <div className="footer-brand">
+        <Link href="/" className="brand">
+          <Icon name="compass" /> AI Travel Planner
+        </Link>
+        <p className="footer-note">Lập lịch trình TP.HCM từ 150 địa điểm đã kiểm chứng.</p>
+      </div>
       <div className="credits">
-        <span>Nguồn dữ liệu và ảnh</span>
-        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+        <span>Nguồn dữ liệu &amp; ảnh:</span>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+          OpenStreetMap
+        </a>
+        <a href="https://commons.wikimedia.org/" target="_blank" rel="noreferrer">
+          Wikimedia
+        </a>
+        <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+          Open-Meteo
+        </a>
         <Link href="/photo-credits">Tác giả ảnh</Link>
-        <a href="https://open-meteo.com/">Open-Meteo</a>
       </div>
     </footer>
   );

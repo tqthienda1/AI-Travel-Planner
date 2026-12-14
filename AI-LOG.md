@@ -249,3 +249,15 @@ Date: 2026-11-25 to 2026-11-26 (GMT+7). Owner: Thịnh Nguyễn Đặng Đức.
 - The owner rejected the original typography and soft photography and supplied a new visual reference. Codex adapted the framed photograph, two-line headline, inset place preview and search bar to the Saigon guide. The category links show counts from the local dataset.
 - Replaced the 1,024 px cover with a photograph by Đan Thy Nguyễn Mai. The 6,019 × 4,013 original supplies two landscape sizes and a separate phone crop. Updated the three venue images from larger source files and bundled the Vietnamese subsets of Fraunces and Manrope locally.
 - Checked the layout in Chrome from 320 to 2,048 CSS pixels wide and exercised search, opening-time filters, place details, return navigation and trip entry on desktop and phone.
+- After reviewing the edge-to-edge cover and an 8 px desktop frame, the owner requested a 12 px desktop preview. Codex set the outer margin to 12 px above 900 px, 8 px on tablets and 4 px on phones.
+- The owner then chose a 32 px desktop frame and a raised, glass-like finish. Codex sized the headline, inset photo and vertical spacing against the available viewport height, and moved the place index beside the headline on short landscape screens. Chrome measurements covered the entire opening section, including the search bar and both outer margins.
+- Codex matched the Home navigation to the translucent search bar. The centered navigation groups the brand, discovery link, trip action and menu. The phone layout keeps discovery in the menu, with the trip action visible.
+- At the owner's request, Codex replaced the sunset cover with Pham Huynh Tuan Vy's night photograph of the Saigon riverfront, prepared landscape and portrait WebP crops, and updated the image description and credit.
+
+- Refined the Home discovery section after visual feedback. Moved the filters above the featured photos, used frosted panels for controls and captions, and made the featured strip swipeable on mobile to keep the results within reach.
+- Reworked the Home discovery section after a visual reference was provided. Added an editorial photo layout with captions below the images and a working search, with filters in the results section.
+- Combined the featured photos and place listings under one Home heading after the second visual review. Replaced the always-visible filter panel with a disclosure and kept place details available from every result.
+- Replaced underlines with a subtle hover tint in place discovery, removed the row arrows, and added a sliding indicator and panel transition to the Home tabs. Both forms retain their input when switching modes. Verified keyboard navigation and reduced motion in the browser.
+- Replaced the site typography with locally hosted Literata and Inter, including Vietnamese subsets, and adjusted display weights across Home and the subpages.
+- Aligned the Home cover and discovery panel with one responsive frame so their edges match at every viewport size.
+- Reduced the width and padding of the Home hero search and planning controls, with a compact layout on phones.

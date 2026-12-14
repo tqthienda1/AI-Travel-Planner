@@ -28,4 +28,22 @@ describe("place discovery", () => {
     expect(isOpenAt(hours, "2026-12-07T01:00")).toBe(true);
     expect(isOpenAt(hours, "2026-12-07T02:00")).toBe(false);
   });
+
+  it("filters by indoor/outdoor and openNow against a reference HCMC timestamp", () => {
+    const indoorMuseums = searchPlaces(readFilters({ category: "museum", indoor: "indoor" }));
+    expect(indoorMuseums.length).toBeGreaterThan(0);
+    expect(indoorMuseums.every((place) => place.indoor_outdoor === "indoor")).toBe(true);
+
+    const openMorning = searchPlaces(
+      readFilters({ category: "museum", openNow: "1" }),
+      "2026-12-07T09:00",
+    );
+    expect(openMorning.some((place) => place.id === "p001")).toBe(true);
+
+    const openLateNight = searchPlaces(
+      readFilters({ category: "museum", openNow: "1" }),
+      "2026-12-07T23:30",
+    );
+    expect(openLateNight.some((place) => place.id === "p001")).toBe(false);
+  });
 });
