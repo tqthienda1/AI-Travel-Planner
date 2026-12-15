@@ -16,12 +16,12 @@ On revision `5be30c4`, registration and password recovery sent two messages to a
 
 ## Public acceptance checks
 
-On 15 December 2026 the team checked the public application using four independent HTTPS sessions. [Detailed account evidence](https://github.com/tqthienda1/AI-Travel-Planner/blob/83d8abc6ca2542001b56bd7d78b4044a83afe892/docs/evidence/KAN-28.md) distinguishes email delivery on Render from the local PostgreSQL reset and session tests.
+On 15 December 2026 the team checked the public application using four independent HTTPS sessions. [Detailed account evidence](docs/evidence/KAN-28.md) distinguishes email delivery on Render from the local PostgreSQL reset and session tests.
 
 - **Search.** [Bến Thành at 09:00](https://ai-travel-planner-pa3-hcmus.onrender.com/?category=market&district=Qu%E1%BA%ADn+1&price=2&at=2026-12-27T09%3A00) matched market, District 1 and price level 2 on 27 December. Changing just one filter to museum, District 3, price level 4 or the 22:00 closing time excluded it.
-- **[Invitations and budgets](https://github.com/tqthienda1/AI-Travel-Planner/blob/2545bd96ee0cd2f48d27fac43e45908cf7431c9f/docs/evidence/KAN-29.md).** The group recovered from an invalid invitation. Caps of VND 550,000, 500,000, 450,000 and 400,000 survived reloading the group. Both cross-member cap changes returned 403 and left the amounts unchanged.
-- **[Privacy and Save](https://github.com/tqthienda1/AI-Travel-Planner/blob/e16788126b3d50fd8778abf11698ffa6933b461f/docs/evidence/KAN-30.md).** The owner obtained 12 live choices with no warning, pinned p003 and excluded p136. Early Save returned 409. A guest could neither confirm nor save the owner's draft. The group saw no new itinerary after selection, edits or review.
-- **[Backend validation](https://github.com/tqthienda1/AI-Travel-Planner/blob/0397cbe83898711cd081efb079fd7d9d1ee94610/docs/evidence/KAN-34.md).** Invalid hours, unknown places, unknown menu items and missing travel time produced matching review errors and 422 responses on direct Save. After correction, the owner saved a six-stop plan for 27 December. The VND 1,360,000 total was within the VND 1,600,000 budget. All four sessions saw exactly one additional schedule after a retry.
+- **[Invitations and budgets](docs/evidence/KAN-29.md).** The group recovered from an invalid invitation. Caps of VND 550,000, 500,000, 450,000 and 400,000 survived reloading the group. Both cross-member cap changes returned 403 and left the amounts unchanged.
+- **[Privacy and Save](docs/evidence/KAN-30.md).** The owner obtained 12 live choices with no warning, pinned p003 and excluded p136. Early Save returned 409. A guest could neither confirm nor save the owner's draft. The group saw no new itinerary after selection, edits or review.
+- **[Backend validation](docs/evidence/KAN-34.md).** Invalid hours, unknown places, unknown menu items and missing travel time produced matching review errors and 422 responses on direct Save. After correction, the owner saved a six-stop plan for 27 December. The VND 1,360,000 total was within the VND 1,600,000 budget. All four sessions saw exactly one additional schedule after a retry.
 
 ## Run the prototype
 

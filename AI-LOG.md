@@ -1,5 +1,9 @@
 # AI assistance log
 
+## KAN-37 · Offline evidence links · 15 December 2026
+
+Codex replaced six GitHub links in the two reports with relative paths to the four evidence files. Each local file matched its original Git blob. The team retains the recording and final score decisions.
+
 ## KAN-36 · Public checks and test history · 15 December 2026
 
 Long coordinated this pass with Codex. Three agents worked in separate worktrees on PostgreSQL accounts, validator cases and the self-assessment. The parent reviewed their changes, added the group and privacy tests, and ran the public requests. The earlier verification below is Thiện's original work.
