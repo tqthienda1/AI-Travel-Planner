@@ -42,6 +42,12 @@ Owner: Trần Quốc Thiện. Scope: Wave-1 local verification of accounts/Postg
 
 **Evidence.** Four new tests failed in `25000d0`. The first reordering implementation still exhausted the tool budget because it fetched a menu and travel time for an impossible order. After the earlier check, all 13 repair tests passed, including three pins in one repair, reduced caps with one or eight unpinned options, and a late confirmation that could not be saved.
 
+## KAN-35 · Reproduce the full-day evaluation · 15 December 2026
+
+- Codex verified the catalog against product-owner release 50d277c, checked the original evaluator and requests, and ran both modes in a separate worktree based on main at ac5b69e. The owner authorized one live batch after the Groq console showed Free as the current plan.
+- Replaced the pre-repair results and updated [PA3.md](PA3.md#kan-35-results-on-15-december-2026). Checked all 12 request IDs, the seven tool names, prompt fields, provider statuses and per-plan limits. Both reports passed with 134 valid tool records, zero violations and zero over-budget plans.
+- Rejected carrying over the old 32-stop count or using CLI responses as proof of a live web request. The refreshed Groq plans have 49 stops. Final submission archive verification remains separate from this revision's checks.
+
 ## KAN-33 · Validator-driven schedule repair · 14 December 2026
 
 **Changed.** GPT-6.3 Astra (max) wrote [nine regression cases](apps/api/tests/repair.test.ts), then connected schedule validation to the same repair, tool and time budgets as ranking. The server handles repairs without sending financial data or validator messages to the model. A cheaper drink reduced a two-pin test plan from 145,000 to 110,000 VND against a 120,000 VND limit.
@@ -57,6 +63,12 @@ Owner: Trần Quốc Thiện. Scope: Wave-1 local verification of accounts/Postg
 **Rejected.** Reusing the original proposal forecast after a failed Save could incorrectly clear a rain warning. Discarding all 24 readings for one missing hour also hid visits with full forecast coverage. Missing data still blocks the affected outdoor visits.
 
 **Evidence.** Six cases failed against `d3ad3a4` with the assertions in `799792b`. All 17 tests in the weather, CLI weather and place discovery suites passed after the changes. The simulated Save sequence returned 422 for rain and then for a forecast outage. Each following review retained the corresponding error and the group had no saved schedule. The offline scorer passed all 12 plans and 134 tool calls. Plans and tool records matched the archived offline run after excluding elapsed seconds.
+
+## KAN-31 · Deployment verification · 15 December 2026
+
+- Codex checked the current Groq Free plan and matched the configured key to the masked project key list. The owner applied the Render environment update. No upgrade or payment method was requested.
+- Ran 32 mock-provider, full-day and repair tests. Rejected using a passing CLI evaluation or a successful HTTP status alone as evidence of live web ranking. [Verification details](PA3.md#web-evidence-kan-31).
+- The owner supplied the public selection screen and two Render ranking events. Codex converted the timestamps to Vietnam time and retained only the ranking fields. Both events recorded Groq, HTTP 200, one ranking attempt, zero repairs and no warning. The screenshot shows Groq AI for four people but does not identify a unique request.
 
 ## KAN-31 · Web ranking evidence and offline limit tests · 14 December 2026
 
@@ -379,3 +391,13 @@ Date: 2026-11-25 to 2026-11-26 (GMT+7). Owner: Thịnh Nguyễn Đặng Đức.
 
 - Codex verified both PA#2 reports against the submission tag, moved the working copies to [docs/PA2/](docs/PA2/), and updated their evidence links.
 - Antigravity removed unused local font families (Be Vietnam Pro, Fraunces, Manrope, Source Serif 4), superseded `saigon-river-*` cover images, and obsolete PA#2 notes/rubric files from `docs/IA2/`, moved an unrelated Seminar handoff archive outside the repository, and verified `pnpm check` (106 Vitest tests, 24 secret-scanner tests, 0 findings).
+
+## KAN-27 · Single-service demo
+
+- Codex added a production launcher, a private four-account provisioning command and [deployment instructions](docs/deployment.md). The environment test failed before the helper existed and passed after the launcher supplied Next.js with an explicit list of settings.
+- Rejected storing demo passwords in the checkout and using Render's expiring free database. The operator keeps a separate private file for each environment. The approved target is Neon Free with Groq disabled.
+- Local evidence included a Next.js production build, four PostgreSQL integration tests, two runs of account provisioning and a passing `pnpm check`. HTTP checks exercised Home search, the Bến Thành detail page, photo, menu, map link, credits, four verified sign-ins, private planning, review and Save. All four accounts could retrieve the saved plan after both processes restarted.
+- On 15 December, Codex deployed `15aeb5b` to [Render Free](https://ai-travel-planner-pa3-hcmus.onrender.com/) and provisioned four synthetic accounts on Neon PostgreSQL 17 in Singapore. Chrome showed the search results and market detail page. Four independent HTTPS sessions checked secure cookies, group access, the private draft and saved schedule. All four retrieved the schedule after a confirmed Render restart. Live Groq and external email delivery were pending at this stage.
+- The owner selected Google Apps Script after Brevo's phone verification SMS did not arrive. Codex added an HMAC-signed account mail transport and a fixed-purpose MailApp script. Tests initially failed because the script and adapter were missing. The local tests use a simulated Google runtime, cover tampering and replay, and preserve token activation only after an explicit delivery acknowledgement. SMTP remains available for local development.
+- After the owner authorized MailApp, Codex configured Script Properties and Render, confirmed revision `5be30c4` was live, and tested registration (HTTP 201) and password recovery (HTTP 202) with a dedicated alias of the approved mailbox. Both messages arrived in the inbox. The public link targets and active database records were checked without consuming either link. The test session was signed out. See [public demo evidence](PA3.md#public-demo-access).
+- After the owner enabled Groq and supplied the matching UI label and Render ranking results, Codex updated the public demo instructions to reflect the live deployment at `39c04b4`. The earlier offline run and mail delivery checks remain historical evidence.

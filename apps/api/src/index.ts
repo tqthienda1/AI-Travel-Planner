@@ -1,7 +1,7 @@
 import { buildApp } from "./app.js";
 import { parseServerConfig } from "./config.js";
 import { databaseUrl } from "./planner/database.js";
-import { smtpMailer } from "./planner/mail.js";
+import { accountMailer } from "./planner/mail.js";
 
 const { port, host } = parseServerConfig(
   process.env.NODE_ENV === "production" ? process.env : { HOST: "127.0.0.1", ...process.env },
@@ -10,7 +10,7 @@ const { port, host } = parseServerConfig(
 const app = buildApp({
   logger: true,
   databaseUrl: databaseUrl(),
-  sendMail: smtpMailer(),
+  sendMail: accountMailer(),
   trustedProxyIp:
     process.env.TRUSTED_PROXY_IP?.trim() ||
     (process.env.NODE_ENV !== "production" && host === "127.0.0.1" ? host : undefined),

@@ -14,8 +14,8 @@
       "total": 134,
       "rate": 1
     },
-    "p90Seconds": 3.947,
-    "slowestSeconds": 4.551,
+    "p90Seconds": 2.072,
+    "slowestSeconds": 2.183,
     "mostToolCalls": 12
   },
   "bar": {
