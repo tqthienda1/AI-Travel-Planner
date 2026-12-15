@@ -44,7 +44,7 @@
 
 - Codex checked the current Groq Free plan and matched the configured key to the masked project key list. The owner applied the Render environment update. No upgrade or payment method was requested.
 - Ran 32 mock-provider, full-day and repair tests. Rejected using a passing CLI evaluation or a successful HTTP status alone as evidence of live web ranking. [Verification details](PA3.md#web-evidence-kan-31).
-- The owner's screenshot showed Groq AI for a four-person group on the public site. The UI label alone does not establish the HTTP status or number of attempts.
+- The owner supplied the public selection screen and two Render ranking events. Codex converted the timestamps to Vietnam time and retained only the ranking fields. Both events recorded Groq, HTTP 200, one ranking attempt, zero repairs and no warning. The screenshot shows Groq AI for four people but does not identify a unique request.
 
 ## KAN-31 · Web ranking evidence and offline limit tests · 14 December 2026
 

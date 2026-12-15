@@ -59,7 +59,16 @@ Day one is the request's `asOf` date or today in Ho Chi Minh City. Through day s
 
 Run `pnpm exec vitest run apps/api/tests/kan31.test.ts apps/api/tests/full-day.test.ts apps/api/tests/repair.test.ts`. All 32 tests passed on ac5b69e, including rejection of a thirteenth tool call, fallback after two failed repairs, and cancellation at the original 90-second deadline. These cases use fake providers.
 
-**Public verification.** On 15 December, the owner updated the Render environment for [39c04b4](https://github.com/tqthienda1/AI-Travel-Planner/commit/39c04b459f2cbf0f869be5dd67f36c560af14cf7) and tested the [public planner](https://ai-travel-planner-pa3-hcmus.onrender.com/trips/new). The selection screen showed **Groq AI** with four ratings per candidate and no fallback warning. The request used origin p014, 26 December 2026, 08:00–18:00 and a group budget of VND 2,000,000. The first suggestion was the Ho Chi Minh City Museum of Fine Arts. The matching server event is pending review.
+**Public verification.** On 15 December, the owner updated the Render environment for [39c04b4](https://github.com/tqthienda1/AI-Travel-Planner/commit/39c04b459f2cbf0f869be5dd67f36c560af14cf7) and tested the [public planner](https://ai-travel-planner-pa3-hcmus.onrender.com/trips/new). The selection screen showed **Groq AI** with four ratings per candidate and no fallback warning. The request used origin p014, 26 December 2026, 08:00–18:00 and a group budget of VND 2,000,000. The first suggestion was the Ho Chi Minh City Museum of Fine Arts.
+
+The owner supplied two Fastify `planner.ranking` events from Render on 15 December 2026. Both show that the server accepted Groq rankings without fallback. The screenshot does not display a request ID, so it cannot distinguish the two events.
+
+| Time in Vietnam (UTC+7) | source | lastHttpStatus | attempts | repairs | warning |
+| --- | --- | ---: | ---: | ---: | --- |
+| 11:38:36.988 | `groq` | 200 | 1 | 0 | `null` |
+| 11:42:56.536 | `groq` | 200 | 1 | 0 | `null` |
+
+The [deployed API](https://github.com/tqthienda1/AI-Travel-Planner/blob/39c04b4/apps/api/src/planner/routes.ts) records `source=groq` only when the provider is enabled, the agent has submitted a prompt, at least eight candidates are available and the run has no warning. The [selection screen](https://github.com/tqthienda1/AI-Travel-Planner/blob/39c04b4/apps/web/app/trips/new/plan-flow.tsx) uses the same live flag for its label.
 
 To reproduce, sign in as the demo group owner, request suggestions and compare the displayed source with the Fastify `planner.ranking` event for that request. In Render, open **Logs** under **Monitor** and search for `planner.ranking` around the time of the request. Record only the timestamp, source, HTTP status, attempt count, repair count and warning. Exclude account details, prompts, credentials and cookies.
 
@@ -114,7 +123,7 @@ node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/trave
 | Criterion | Maximum | Local evidence | Required before submission |
 | --- | ---: | --- | --- |
 | Search and groups | 20 | [Place tests](apps/web/tests/places.test.ts), [group API](apps/api/src/planner/routes.ts) | Verify invitations and search on the public deployment with four accounts |
-| Agent | 25 | [Loop](apps/api/src/planner/agent.ts), [provider](apps/api/src/planner/provider.ts), [holiday and weather tests](apps/api/tests/weather.test.ts), [fake model tests](apps/api/tests/agent.test.ts), [live requests](runs/pa3-groq/audit.jsonl) | Verify Groq and the [repair flow](apps/api/tests/repair.test.ts) on the public UI |
+| Agent | 25 | [Loop](apps/api/src/planner/agent.ts), [provider](apps/api/src/planner/provider.ts), [holiday and weather tests](apps/api/tests/weather.test.ts), [fake model tests](apps/api/tests/agent.test.ts), [live requests](runs/pa3-groq/audit.jsonl) | Record the [repair flow](apps/api/tests/repair.test.ts) on the public UI. See [live ranking results](#web-evidence-kan-31). |
 | Two confirmations | 15 | [Screen](apps/web/app/trips/new/plan-flow.tsx), [two-session tests](apps/api/tests/gates.test.ts) | Record the end-to-end flow on desktop and check mobile layout |
 | Validator | 20 | [Five checks](apps/api/src/planner/catalog.ts), [rule tests](apps/api/tests/planner.test.ts) | Repeat invalid edits and direct Save requests against the deployment |
 | Command and eval | 10 | [CLI](apps/api/src/planner/cli.ts), [live run](runs/pa3-groq/) | Re-score from the final submission archive |
