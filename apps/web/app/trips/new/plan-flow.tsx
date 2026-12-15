@@ -530,6 +530,22 @@ export function PlanFlow({
             </>
           ) : (
             <>
+              {warning && review.stops.length === 0 && (
+                <section>
+                  <h3>Địa điểm bạn đã chọn</h3>
+                  <p>Chưa có lịch trình được kiểm tra. Danh sách này chỉ bạn xem được.</p>
+                  <ul>
+                    {proposal.choices
+                      .filter((choice) => !remove.includes(choice.id))
+                      .map((choice) => (
+                        <li key={choice.id}>
+                          {choice.name}
+                          {pins.includes(choice.id) ? " · Đã ghim" : ""}
+                        </li>
+                      ))}
+                  </ul>
+                </section>
+              )}
               {review.stops.map((s, i) => {
                 const c = proposal.choices.find((p) => p.id === s.id);
                 return (

@@ -218,6 +218,21 @@ export function toWire(date: string, stops: Stop[], members: string[]) {
   }));
 }
 type Draft = { stops: Stop[]; report: ReturnType<typeof validatePlan> };
+// Keep each validator report attached to the exact stops that produced it.
+// An incomplete selection is useful for review, but PIN still blocks confirmation.
+function preferDraft(candidate: Draft, best: Draft, pins: string[]) {
+  if (!candidate.report.errors.length) return true;
+  if (!candidate.stops.length) return false;
+  if (!best.stops.length) return true;
+  if (candidate.report.errors.length !== best.report.errors.length)
+    return candidate.report.errors.length < best.report.errors.length;
+  const pinned = (draft: Draft) => draft.stops.filter((s) => pins.includes(s.id)).length;
+  if (pinned(candidate) !== pinned(best)) return pinned(candidate) > pinned(best);
+  if (candidate.stops.length !== best.stops.length)
+    return candidate.stops.length > best.stops.length;
+  return candidate.report.total < best.report.total;
+}
+
 type Menu = ReturnType<typeof menu>;
 
 function selectItem(entries: Menu, cheaper: boolean) {
@@ -265,7 +280,7 @@ export function buildSchedule(
       if (item && !detailed.includes(visit)) menus.set(visit.id, [item]);
     }
   }
-  let last: Draft | undefined;
+  let best: Draft | undefined;
   let compact = false;
   let cheaper = false;
 
@@ -275,12 +290,13 @@ export function buildSchedule(
     let at = minutes(trip.start);
     let spent = 0;
     let skippedForBudget = false;
+    let pinBlocked = false;
     let earlierPin: string | undefined;
     // validate_plan computes fresh costs itself on retries. The initial pass also
     // calls compute_cost explicitly, as in the original seven-tool flow.
-    const reserve = last ? 1 : 2;
+    const reserve = best ? 1 : 2;
     const order =
-      !last && planned ? planned : last && required.length ? required : [...required, ...optional];
+      !best && planned ? planned : best && required.length ? required : [...required, ...optional];
     for (const visit of order) {
       const { id } = visit;
       if (stops.length >= limit || !run.active()) break;
@@ -312,7 +328,10 @@ export function buildSchedule(
       // before acquiring any new leg/menu, even when an attempt did not fit.
       const needed = reserve + Number(!legs.has(leg)) + Number(!menus.has(id));
       if (run.toolsLeft < needed) {
-        if (pinned || (!stops.length && !skippedForBudget)) run.warning = "TOOLS";
+        // Spend the reserved calls on an existing prefix before reporting a
+        // blocked pin. A warning prevents every subsequent tool call.
+        if (!stops.length && (pinned || !skippedForBudget)) run.warning = "TOOLS";
+        pinBlocked = pinned;
         break;
       }
       if (!legs.has(leg)) {
@@ -342,7 +361,7 @@ export function buildSchedule(
     }
     if (!run.active(reserve)) break;
     const args = { stops: toWire(trip.date, stops, members) };
-    const cost = last
+    const cost = best
       ? undefined
       : run.tool("compute_cost", args, () => computeCost(stops, members.length));
     const report = run.tool("validate_plan", args, () => validatePlan(trip, stops, rain, cost));
@@ -352,7 +371,9 @@ export function buildSchedule(
     }
     const missing = pins.filter((pin) => !stops.some((s) => s.id === pin));
     if (missing.length) report.errors.push("PIN");
-    last = { stops, report };
+    const checked = { stops, report };
+    if (!best || preferDraft(checked, best, pins)) best = checked;
+    if (pinBlocked) run.warning ||= "TOOLS";
     if (!run.active() || !report.errors.length || !run.beginRepair(1)) break;
 
     if (earlierPin)
@@ -370,7 +391,7 @@ export function buildSchedule(
   }
   // Never run unlogged validation after a limit. Only return a checked draft.
   return (
-    last ?? {
+    best ?? {
       stops: [],
       report: { errors: [run.warning || "SCHEMA"], legs: [], costs: [], perPerson: [], total: 0 },
     }
