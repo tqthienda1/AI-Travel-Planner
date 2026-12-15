@@ -9,6 +9,9 @@
     "pnpm": ">=9.0.0"
   },
   "scripts": {
+    "build": "pnpm --filter @ai-travel-planner/web build",
+    "start": "node --import tsx apps/api/src/production.ts",
+    "demo:accounts": "node --import tsx apps/api/src/demo-accounts.ts",
     "agent": "tsx apps/api/src/planner/cli.ts",
     "agent:groq": "node --import ./scripts/groq.mjs --import tsx apps/api/src/planner/cli.ts",
     "dev:api:groq": "node --import ./scripts/groq.mjs --import tsx apps/api/src/index.ts",
