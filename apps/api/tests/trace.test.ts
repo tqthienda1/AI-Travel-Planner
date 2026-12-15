@@ -104,7 +104,7 @@ it("links tools and repairs to a private run and separates invalid review, rejec
     tools.map((_: string, i: number) => i + 1),
   );
   const repair = steps.findIndex((s) => s.round === 1);
-  expect(steps[repair - 1]?.tool).toBe("validate_plan");
+  expect(steps[repair - 1]).toMatchObject({ tool: "validate_plan", errors: ["PIN"] });
   expect(steps.at(-1)?.tool).toBe("validate_plan");
   const serialized = JSON.stringify(events);
   for (const value of [
@@ -155,4 +155,22 @@ it("records ranking repair rounds without logging raw model output", async () =>
     ]),
   });
   expect(JSON.stringify(events)).not.toContain("never-log-me");
+});
+
+it("distinguishes an expired selection from a failed validator", async () => {
+  let now = Date.parse("2026-12-14T01:00:00Z");
+  vi.spyOn(Date, "now").mockImplementation(() => now);
+  const { send, events } = await fixture();
+  const { draft } = (await send("propose", trip)).json();
+  now += 90000;
+  const result = await send("confirm", { draft, pins: [], remove: [] });
+  expect(result.json()).toMatchObject({ confirmed: false, warning: "TIME" });
+  expect(events[1]).toMatchObject({
+    elapsedMs: 90000,
+    durationMs: 0,
+    warning: "TIME",
+    steps: [],
+    outcome: "blocked",
+    validation: null,
+  });
 });

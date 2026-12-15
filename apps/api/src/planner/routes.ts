@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { Run, propose, buildSchedule, type Candidate } from "./agent.js";
+import { propose, buildSchedule, type Candidate } from "./agent.js";
+import { traceStage, WebRun } from "./trace.js";
 import {
   inputs,
   money,
@@ -23,7 +24,7 @@ import { ExpiringMap } from "./limits.js";
 type Draft = {
   key: string;
   trip: Trip;
-  run: Run;
+  run: WebRun;
   choices: Candidate[];
   rain: Forecast;
   confirmed?: { pins: string[]; remove: string[] };
@@ -133,7 +134,11 @@ export async function plannerRoutes(
     return state({ user, group });
   });
   app.post<{ Params: { action: string } }>("/:action", async (req, reply) => {
-    const fail = (status: number, ...errors: string[]) => reply.code(status).send({ errors });
+    let trace: ReturnType<typeof traceStage> | undefined;
+    const fail = (status: number, ...errors: string[]) => {
+      if (trace) trace.errors = errors;
+      return reply.code(status).send({ errors });
+    };
     const token = sessionKey(req);
     const action = req.params.action;
     if (db && action === "home") {
@@ -173,7 +178,8 @@ export async function plannerRoutes(
       if (cap !== undefined) user.cap = cap;
       user.interests = tags.filter((t) => interests.has(t));
       const trip = { ...input, caps: caps(group, input.budget), holiday: webHoliday(input.date) };
-      const run = new Run();
+      const run = new WebRun();
+      trace = traceStage(req, reply, run, action);
       const rain = await liveWeather(trip.date);
       let lastHttpStatus: number | null = null;
       const model = groq?.(({ status }) => {
@@ -189,7 +195,7 @@ export async function plannerRoutes(
       const live = !!model && run.prompts.length > 0 && !run.warning && choices.length >= 8;
       const source =
         choices.length < 8 ? "unavailable" : !model ? "offline" : live ? "groq" : "fallback";
-      req.log.info(
+      req.log.child({ runId: run.runId }).info(
         {
           event: "planner.ranking",
           source,
@@ -226,8 +232,13 @@ export async function plannerRoutes(
     if (!draft || draft.key !== (req.body as { draft?: unknown } | null)?.draft)
       return fail(403, "PRIVATE");
     const { key, trip, run, choices, rain } = draft;
+    if (action !== "confirm" && action !== "review" && action !== "save") return fail(404, "ROUTE");
+    trace = traceStage(req, reply, run, action);
     const saved = group.saved.find((s) => s.draft === key);
-    if (saved && action === "save") return saved;
+    if (saved && action === "save") {
+      trace.replayed = true;
+      return saved;
+    }
     if (group.members.length !== trip.caps.length) return fail(409, "CHANGED");
     trip.caps = caps(group, trip.budget);
     if (action === "confirm") {
@@ -242,6 +253,7 @@ export async function plannerRoutes(
       const eligible = choices.filter((p) => !remove.includes(p.id));
       if (!eligible.length) return fail(422, "EMPTY");
       const { stops, report } = buildSchedule(run, trip, eligible, pins, rain);
+      trace.report = report.errors;
       if (!run.warning && !report.errors.length && stops.length) draft.confirmed = { pins, remove };
       return {
         stops,
@@ -251,7 +263,6 @@ export async function plannerRoutes(
         tools: run.log.map((x) => x.tool),
       };
     }
-    if (action !== "save" && action !== "review") return fail(404, "ROUTE");
     if (!draft.confirmed || run.warning) return fail(409, "CONFIRM");
     const parsed = z.object({ draft: uuid, stops: schedule }).strict().safeParse(req.body);
     if (!parsed.success) return fail(422, "SCHEMA");
@@ -263,7 +274,10 @@ export async function plannerRoutes(
     )
       return fail(409, "CHANGED");
     const existing = group.saved.find((s) => s.draft === key);
-    if (existing) return existing;
+    if (existing) {
+      trace.replayed = true;
+      return existing;
+    }
     // Even a rejected Save establishes the forecast for subsequent edits.
     if (action === "save") draft.rain = forecast;
     const report = validatePlan({ ...trip, caps: caps(group, trip.budget) }, stops, forecast);
@@ -271,6 +285,7 @@ export async function plannerRoutes(
     if (pins.some((k) => !stops.some((s) => s.id === k))) report.errors.push("PIN");
     if (stops.some((s) => remove.includes(s.id) || !choices.some((c) => c.id === s.id)))
       report.errors.push("REMOVED");
+    trace.report = report.errors;
     if (action === "review") return report;
     if (report.errors.length) return reply.code(422).send(report);
     const result = {
@@ -280,7 +295,14 @@ export async function plannerRoutes(
       perPerson: report.perPerson,
       total: report.total,
     };
-    if (db) return (await db.write(token, group, user, result)) || fail(409, "CHANGED");
+    if (db) {
+      const saved = await db.write(token, group, user, result);
+      if (!saved) return fail(409, "CHANGED");
+      // A concurrent save can win after the earlier in-memory checks. In that
+      // case write() returns the stored plan instead of the submitted object.
+      trace.replayed = saved !== result;
+      return saved;
+    }
     group.saved.push(result);
     return result;
   });
