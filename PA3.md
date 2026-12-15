@@ -8,11 +8,20 @@ The [deployed revision](https://github.com/tqthienda1/AI-Travel-Planner/commit/3
 
 1. Obtain the assigned demo credentials privately from the operator. Use separate browser profiles. Account 1 owns the shared group.
 2. Sign in and open [the trip page](https://ai-travel-planner-pa3-hcmus.onrender.com/trips/new). Accounts 2–4 should open the owner's invitation and accept it after each fresh sign-in to return to that group.
-3. Check the saved plan for 26 December 2026. Only the owner can prepare a new proposal. Check its visibility from another profile before and after Save.
+3. Check the saved plans for 26 and 27 December 2026. Only the owner can prepare a new proposal. Check its visibility from another profile before and after Save.
 
 On 15 December, Chrome displayed the Bến Thành search results, [place details](https://ai-travel-planner-pa3-hcmus.onrender.com/places/p079), photograph, menu, map link and source credits. Four independent HTTPS sessions verified sign-in, group membership, draft privacy and access after Save. After a Render service restart, all four signed in again and retrieved the saved plan. See [deployment and account setup](docs/deployment.md).
 
 On revision `5be30c4`, registration and password recovery sent two messages to a separate test address in the sender's Gmail inbox. Both links pointed to the public origin and had active records in PostgreSQL. This check covered delivery to that mailbox. It did not redeem the links or change a password.
+
+## Public acceptance checks
+
+On 15 December 2026 the team checked the public application using four independent HTTPS sessions. [Detailed account evidence](https://github.com/tqthienda1/AI-Travel-Planner/blob/83d8abc6ca2542001b56bd7d78b4044a83afe892/docs/evidence/KAN-28.md) distinguishes email delivery on Render from the local PostgreSQL reset and session tests.
+
+- **Search.** [Bến Thành at 09:00](https://ai-travel-planner-pa3-hcmus.onrender.com/?category=market&district=Qu%E1%BA%ADn+1&price=2&at=2026-12-27T09%3A00) matched market, District 1 and price level 2 on 27 December. Changing just one filter to museum, District 3, price level 4 or the 22:00 closing time excluded it.
+- **[Invitations and budgets](https://github.com/tqthienda1/AI-Travel-Planner/blob/2545bd96ee0cd2f48d27fac43e45908cf7431c9f/docs/evidence/KAN-29.md).** The group recovered from an invalid invitation. Caps of VND 550,000, 500,000, 450,000 and 400,000 survived reloading the group. Both cross-member cap changes returned 403 and left the amounts unchanged.
+- **[Privacy and Save](https://github.com/tqthienda1/AI-Travel-Planner/blob/e16788126b3d50fd8778abf11698ffa6933b461f/docs/evidence/KAN-30.md).** The owner obtained 12 live choices with no warning, pinned p003 and excluded p136. Early Save returned 409. A guest could neither confirm nor save the owner's draft. The group saw no new itinerary after selection, edits or review.
+- **[Backend validation](https://github.com/tqthienda1/AI-Travel-Planner/blob/0397cbe83898711cd081efb079fd7d9d1ee94610/docs/evidence/KAN-34.md).** Invalid hours, unknown places, unknown menu items and missing travel time produced matching review errors and 422 responses on direct Save. After correction, the owner saved a six-stop plan for 27 December. The VND 1,360,000 total was within the VND 1,600,000 budget. All four sessions saw exactly one additional schedule after a retry.
 
 ## Run the prototype
 
@@ -141,16 +150,16 @@ node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/trave
 
 ## Evidence and outstanding work
 
-| Criterion | Maximum | Local evidence | Required before submission |
+| Criterion | Maximum | Evidence | Before submission |
 | --- | ---: | --- | --- |
-| Search and groups | 20 | [Place tests](apps/web/tests/places.test.ts), [group API](apps/api/src/planner/routes.ts) | Verify invitations and search on the public deployment with four accounts |
+| Search and groups | 20 | [Place tests](apps/web/tests/places.test.ts), [group API](apps/api/src/planner/routes.ts) | [Public checks passed](#public-acceptance-checks). Show the filters and group in the recording. |
 | Agent | 25 | [Loop](apps/api/src/planner/agent.ts), [provider](apps/api/src/planner/provider.ts), [holiday and weather tests](apps/api/tests/weather.test.ts), [fake model tests](apps/api/tests/agent.test.ts), [live requests](runs/pa3-groq/audit.jsonl) | Record the [repair flow](apps/api/tests/repair.test.ts) on the public UI. See [live ranking results](#web-evidence-kan-31). |
-| Two confirmations | 15 | [Screen](apps/web/app/trips/new/plan-flow.tsx), [two-session tests](apps/api/tests/gates.test.ts) | Record the end-to-end flow on desktop and check mobile layout |
-| Validator | 20 | [Five checks](apps/api/src/planner/catalog.ts), [rule tests](apps/api/tests/planner.test.ts) | Repeat invalid edits and direct Save requests against the deployment |
+| Two confirmations | 15 | [Screen](apps/web/app/trips/new/plan-flow.tsx), [two-session tests](apps/api/tests/gates.test.ts) | Record both confirmations and the member’s view before and after Save. |
+| Validator | 20 | [Five checks](apps/api/src/planner/catalog.ts), [rule tests](apps/api/tests/planner.test.ts) | [Public edits and Save checks passed](#public-acceptance-checks). Include a correction in the recording. |
 | Command and eval | 10 | [CLI](apps/api/src/planner/cli.ts), [live run](runs/pa3-groq/) | Re-score from the final submission archive |
 | Test history | 5 | Validator tests `877e015`, limit tests `db8632b`, access tests `8faf261` | Keep original commits through review |
 | AI log | 5 | [AI log](AI-LOG.md) | Add any subsequent deployment changes |
 
 The planner uses JSON POST requests under `/planner`. The `cap` action returns 403 for a different member. The `save` action returns 401 without a session, 403 for another user's draft, 409 before confirmation and 422 with rule codes for invalid changes. A retry of a saved draft returns its existing result. PA#2's contract route uses a separate fixture store.
 
-Before hand-in, complete the evidence-based PA#3 self-assessment, record the demo in at most five minutes, then review the PR and checks. Tag the approved submission `pa3`, push the tag and package the repository including `.git`. Use the sorted student IDs and the self-assessed total in the ZIP name. Keep the deployment available until PA#4 marks are released.
+Before hand-in, review the [PA#3 self-assessment](SELF_ASSESSMENT_REPORT.md), record the demo in at most five minutes, then review the PR and checks. Tag the approved submission `pa3`, push the tag and package the repository including `.git`. Use the sorted student IDs and the self-assessed total in the ZIP name. Keep the deployment available until PA#4 marks are released.
