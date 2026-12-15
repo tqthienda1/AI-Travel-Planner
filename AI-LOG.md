@@ -1,5 +1,25 @@
 # AI assistance log
 
+## KAN-36 · Public checks and test history · 15 December 2026
+
+Long coordinated this pass with Codex. Three agents worked in separate worktrees on PostgreSQL accounts, validator cases and the self-assessment. The parent reviewed their changes, added the group and privacy tests, and ran the public requests. The earlier verification below is Thiện's original work.
+
+**Changed.** Added regression tests and redacted evidence without changing product code. The following results cover the public service running `39c04b4` and local worktrees based on `619f3db`. The application files, shared library and agent inputs match between those revisions.
+
+| Work | Evidence and scope |
+| --- | --- |
+| [KAN-28 · Accounts](https://github.com/tqthienda1/AI-Travel-Planner/blob/83d8abc6ca2542001b56bd7d78b4044a83afe892/docs/evidence/KAN-28.md) | Five PostgreSQL tests passed. New coverage forces a link to expire in the disposable database, then exercises a wrong account and a successful switch. The prior public check delivered verification and recovery emails through Apps Script and confirmed restart persistence. Link redemption and password changes were tested locally. |
+| [KAN-29 · Group access](https://github.com/tqthienda1/AI-Travel-Planner/blob/2545bd96ee0cd2f48d27fac43e45908cf7431c9f/docs/evidence/KAN-29.md) | Four verified sessions read back distinct caps and a VND 1,600,000 budget. Both attempts to edit another account's cap returned 403. A bad invitation returned 404. Returning home and rejoining succeeded. The local database test checked persistence after recreating Fastify. |
+| [KAN-30 · Two confirmations](https://github.com/tqthienda1/AI-Travel-Planner/blob/e16788126b3d50fd8778abf11698ffa6933b461f/docs/evidence/KAN-30.md) | A single public Groq proposal supplied 12 choices. The owner pinned p003 and removed p136. The server refused early Save (409) and another member's Save (403). The private draft stayed out of the group through correction and review. Repeating Save produced one additional six-stop plan, VND 1,360,000 total. |
+| [KAN-34 · Validator](https://github.com/tqthienda1/AI-Travel-Planner/blob/0397cbe83898711cd081efb079fd7d9d1ee94610/docs/evidence/KAN-34.md) | Seven paired local review and Save cases covered V1–V5. Two additional tests isolated missing metadata in memory. Four invalid public edits produced identical review and Save errors. Direct Save returned 422 and no invalid itinerary was shared. |
+| KAN-37 · Assessment | Drafted the English evidence table and a timed recording plan. The team still needs to review the proposed score and record the public walkthrough. |
+
+**Rejected.** We kept the published data intact and used a mock catalog to test missing metadata. We did not force adverse weather on the live service or claim live rain coverage. The public run reused one approved Groq request for the group, privacy and validation checks. We also corrected an initial assumption that Bến Thành would be closed at 18:00 after checking its Sunday hours (07:00–22:00). The public filter included it at 18:00 and excluded it at 22:00.
+
+**Test history.** Verified each earlier commit is an ancestor of its implementation and each implementation is an ancestor of `619f3db`. The pairs were `877e015` → `37ff871` for the validator, `db8632b` → `75a8e73` for the agent and `8faf261` → `bbfbec0` for the access gates. The additional tests in this pass exercise existing behavior and do not change those original commits.
+
+**Local vs hosted.** On a detached local copy of `619f3db`, we combined KAN-28, KAN-29, KAN-30, KAN-34 and the KAN-36 history update without merging into main. The two PostgreSQL integration files passed 6/6 with dummy accounts on loopback. `pnpm check` passed lint and format on 84 files, typechecks for all three packages, 121 Vitest tests across 22 files and 24 scanner regressions. The scanner found no configured patterns. [GitHub Actions on main](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/49469889480) separately passed four jobs. PRs [#24](https://github.com/tqthienda1/AI-Travel-Planner/pull/24), [#25](https://github.com/tqthienda1/AI-Travel-Planner/pull/25), [#26](https://github.com/tqthienda1/AI-Travel-Planner/pull/26) and [#27](https://github.com/tqthienda1/AI-Travel-Planner/pull/27) passed their four workflow jobs and GitGuardian. Recheck the final merged submission before tagging.
+
 ## KAN-28 / KAN-29 / KAN-30 / KAN-36 · Local verification wave · 15 December 2026
 
 Owner: Trần Quốc Thiện. Scope: Wave-1 local verification of accounts/PostgreSQL (`KAN-28`), group invitations/caps (`KAN-29`), two-step confirmation/pre-Save privacy (`KAN-30`), and test-history/CI alignment (`KAN-36`) against `main` (`ac5b69e`).
