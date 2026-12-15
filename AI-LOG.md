@@ -80,6 +80,14 @@ Owner: Trần Quốc Thiện. Scope: Wave-1 local verification of accounts/Postg
 - Replaced the pre-repair results and updated [PA3.md](PA3.md#kan-35-results-on-15-december-2026). Checked all 12 request IDs, the seven tool names, prompt fields, provider statuses and per-plan limits. Both reports passed with 134 valid tool records, zero violations and zero over-budget plans.
 - Rejected carrying over the old 32-stop count or using CLI responses as proof of a live web request. The refreshed Groq plans have 49 stops. Final submission archive verification remains separate from this revision's checks.
 
+## KAN-33 · Best checked draft and two-day scheduling · 15 December 2026
+
+**Changed.** The Codex scheduling agent reproduced loss of an earlier checked draft and failure to use the reserved validation calls in `2e17801`. Commit `a277e38` compares checked attempts while retaining their own reports. Warnings still block confirmation and Save. If a deadline arrives before the first check, the private selection remains visible without presenting an unchecked itinerary.
+
+**Rejected.** Simply raising the two-day stop count would exhaust the shared tool budget. Tests `cb7a762` and `4aeb905` cover two visits per day and the one-visit fallback under a tight cap. Commit `2964410` reuses exact first-leg and standard menu data from search. It requests an inter-stop travel time, uses a detailed menu once per pair and reserves cost and validation on both dates.
+
+**Evidence.** A clean offline run on `2964410` passed 12/12 requests with 54 stops and 134/134 valid tool records. Both two-day cases had four distinct stops in 12 calls. The ten single-day itineraries were unchanged. The [recorded live batch](runs/pa3-groq/report.json) predates this change. No new model call was made.
+
 ## KAN-33 · Validator-driven schedule repair · 14 December 2026
 
 **Changed.** GPT-6.3 Astra (max) wrote [nine regression cases](apps/api/tests/repair.test.ts), then connected schedule validation to the same repair, tool and time budgets as ranking. The server handles repairs without sending financial data or validator messages to the model. A cheaper drink reduced a two-pin test plan from 145,000 to 110,000 VND against a 120,000 VND limit.
@@ -95,6 +103,12 @@ Owner: Trần Quốc Thiện. Scope: Wave-1 local verification of accounts/Postg
 **Rejected.** Reusing the original proposal forecast after a failed Save could incorrectly clear a rain warning. Discarding all 24 readings for one missing hour also hid visits with full forecast coverage. Missing data still blocks the affected outdoor visits.
 
 **Evidence.** Six cases failed against `d3ad3a4` with the assertions in `799792b`. All 17 tests in the weather, CLI weather and place discovery suites passed after the changes. The simulated Save sequence returned 422 for rain and then for a forecast outage. Each following review retained the corresponding error and the group had no saved schedule. The offline scorer passed all 12 plans and 134 tool calls. Plans and tool records matched the archived offline run after excluding elapsed seconds.
+
+## KAN-31 · Per-run web traces · 15 December 2026
+
+**Changed.** The Codex tracing agent added the [correlated Fastify events](apps/api/src/planner/trace.ts) after the initial cases in `67719c7` failed. Commit `f9eb467` traces tool order, repair rounds, timing and validation outcomes through proposal, confirmation, review and Save. The Next.js handler forwards the server's opaque run UUID. The focused suites passed 27/27 checks.
+
+**Rejected.** Logging session tokens, private draft keys or the full tool arguments would expose user data. The implementation uses a separate UUID and an allowlist of error codes. In the [local trace example](docs/evidence/KAN-31-traces.md) the first validation reported a missing pin, then a repair succeeded on the tenth tool call. The production ranking samples from the earlier deployment did not exercise this repair.
 
 ## KAN-31 · Deployment verification · 15 December 2026
 
@@ -118,6 +132,12 @@ Owner: Trần Quốc Thiện. Scope: Wave-1 local verification of accounts/Postg
 **Rejected.** Extending visits into longer holiday hours from prose would fail the scorer's weekday check. Closing every paid attraction on holidays would contradict the shared catalog. The [documented policy](PA3.md#holidays-and-rain) preserves weekly periods and applies the explicit first-day-of-Tết closure for Ba Lù.
 
 **Evidence.** Before implementation, the tests in `e1aba40` reproduced a holiday suggestion for a closed café, an absent holiday in the API response and a CLI parse failure on null rain. The [API tests](apps/api/tests/weather.test.ts) and [CLI test](apps/api/tests/weather-cli.test.ts) passed after the change. A simulated increase from 60% to 61% at Save returned 422 and left the shared list empty. TypeScript initially widened the new place field to a string. Typing the prompt explicitly fixed the check. A fresh offline run of the original class scorer passed all 12 requests with zero violations and 134 valid tool records. No live model or weather API was called.
+
+## KAN-14 · Photos and source credits · 15 December 2026
+
+**Changed.** Codex and the web agent added local WebP files and venue credits. The first regression in `836e026` failed before a photo resolver existed. The [coverage tests](apps/web/tests/venue-photos.test.ts) now exercise all 150 records, featured images, credits and explicit illustration labels. Of the 150 places, 92 have a photo associated with the venue or its building and 58 use a labelled category example. The [manifest](apps/web/lib/venue-photo-data.ts) references the original catalog filenames so reordering the source list cannot swap attributions.
+
+**Rejected.** A metadata entry alone was insufficient to establish that a photo was safe to publish or depicted a specific venue. We selected Creative Commons and public-domain sources, excluded unclear or venue-specific grants, and treated the generic dish at p104 as a category illustration. The original catalog and Home images are unchanged.
 
 ## KAN-14 · SMTP and proxy review · 14 December 2026
 

@@ -116,7 +116,9 @@ curl http://localhost:3001/health
 
 ## Attribution
 
-Data attributions required by the project brief: OpenStreetMap, Wikimedia, and Open-Meteo.
+The product credits OpenStreetMap, Wikimedia and Open-Meteo. The [photo credits page](apps/web/app/photo-credits/page.tsx) lists authors, sources and licenses. Place details use local WebP assets. Each of the 58 category illustrations carries an explicit label. The other 92 entries use venue or building photos, including the three existing featured images. Two entries at Vincom share a building photo.
+
+The [photo selection](apps/web/lib/venue-photo-data.ts) identifies the source file for each additional image in [release 50d277c](data/atp-data-export/places.json). The images were resized and converted to WebP. The display frame may crop them. Each image retains its source license, including the same license for CC BY-SA derivatives. No network request is required to display the photos locally.
 
 ## Model, cost and zero-spend policy
 
