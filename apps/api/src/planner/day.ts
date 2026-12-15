@@ -110,6 +110,32 @@ export function dayOptions<T extends Option>(trip: Trip, ranked: T[], pool: Pool
 }
 
 type Visit = { id: string; start: number; end: number; category: string };
+// A two-day CLI request can afford one new directed travel lookup per day.
+// Shortlist a morning/afternoon pair using only results from search_places.
+// The scheduler requests the exact gap and drops stop two if it no longer fits.
+export function dayPair(trip: Trip, choices: Candidate[], rain: Forecast, pool: Pool) {
+  const from = minutes(trip.start);
+  const middle = Math.floor((from + minutes(trip.end)) / 2);
+  const cap = Math.min(...trip.caps, trip.budget / trip.caps.length);
+  const options = choices.flatMap(({ id }) => {
+    const entry = pool.get(id);
+    if (!entry?.standard || entry.standard.price_vnd > cap) return [];
+    const window = slot(trip, id, from + entry.distance, rain);
+    if (!window) return [];
+    return [{ id, category: entry.place.category, price: entry.standard.price_vnd, ...window }];
+  });
+  for (const first of options) {
+    for (const second of options) {
+      if (first.id === second.id || first.price + second.price > cap) continue;
+      const window =
+        slot(trip, second.id, Math.max(middle, first.end), rain) ??
+        slot(trip, second.id, first.end, rain);
+      if (window) return [first, { ...second, ...window }];
+    }
+  }
+  return options.slice(0, 1);
+}
+
 type Route = { visits: Visit[]; spend: number; score: number; pinned: number };
 function mealPeriod(time: number) {
   if (time >= 690 && time < 825) return "lunch";
