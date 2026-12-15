@@ -1,5 +1,11 @@
 # AI assistance log
 
+## KAN-37 · Self-assessment template · 15 December 2026
+
+**Changed.** Codex checked the [PA#3 assessment](SELF_ASSESSMENT_REPORT.md) against the lecturer’s template, matched the three student IDs and names to the team’s PA#1 documents, and restored the four-column table. The reflection covers demo access, the scheduling deadline and commit scope.
+
+**Rejected.** We kept the seven evidence rows and the original 97/100 claim. The formatting changes do not resolve the three documented limitations.
+
 ## KAN-37 · Submission reports after PR #33 · 15 December 2026
 
 **Changed.** Codex pulled main at [fda26c1](https://github.com/tqthienda1/AI-Travel-Planner/commit/fda26c155fb3c31325a3c03800a6e10de3a0e411) into KAN-37 and refreshed the [prototype report](PA3.md) and [seven-criterion assessment](SELF_ASSESSMENT_REPORT.md). The score remains 97/100. Both reports use one [recording section](PA3.md#demo-recording) so the team can add the link later.
