@@ -29,7 +29,7 @@ Accounts, sessions, group preferences and saved schedules survive API restarts i
 
 For a single-day window of at least eight hours, the [scheduler](apps/api/src/planner/day.ts) aims for five to seven distinct stops spread across the requested hours. Period suggestions include travel from the origin. Groq ranks the candidates. The server retains up to 96 partial routes per step for each stop count and compares completed routes across counts. A shorter route can win on evening coverage, meal timing, ranking, variety, travel or idle time. A pin must be included, and removed places never re-enter the route. Opening hours, rain, participant caps, limited choices and travel can shorten a plan.
 
-Place search retains each default item and the travel time from the starting point on the server. Scheduling reuses the first leg, looks up subsequent legs and prioritises detailed menus for meals. It reserves calls for cost calculation and validation. Seven stops can fit in 12 calls. Short windows keep the compact flow. The two-day CLI path retains its separate one-stop-per-day allocation.
+Place search retains each default item and the travel time from the starting point on the server. Scheduling reuses the first leg, looks up subsequent legs and prioritises detailed menus for meals. It reserves calls for cost calculation and validation. Seven stops can fit in 12 calls. Short windows keep the compact flow. The two-day CLI path shares profile and place search across dates. Each day can use one weather lookup, one detailed menu, one directed inter-stop travel lookup, cost calculation and validation. Two dates therefore fit in 2 + 2 × 5 = 12 calls. The first leg and the other default item come from the same search. If the second stop cannot fit the time or spending limit, the scheduler can retain a single checked stop.
 
 Run `pnpm exec vitest run apps/api/tests/full-day.test.ts` for [coverage tests](apps/api/tests/full-day.test.ts), including the Bến Thành regression and the private web draft.
 
@@ -38,6 +38,8 @@ Run `pnpm exec vitest run apps/api/tests/full-day.test.ts` for [coverage tests](
 One request shares **two repair rounds, 12 tool calls and 90 seconds** across ranking and scheduling, including multiple CLI dates. On the web, the run clock starts before the weather request and continues while the owner selects places. A failed ranking consumes a repair before the next model attempt. Only an explicit selection starts scheduling. The server checks the first draft, then uses the errors to shorten visits, try missed pins first or choose a cheaper food or drink of the same kind. It never substitutes a concession ticket. Repairs may omit optional stops but cannot confirm a draft with a missing pin or a removed place.
 
 Each revised draft gets a new `validate_plan` call, which recalculates costs on the server. Identical menu and directed travel lookups can be reused within that build. If the remaining calls cannot cover the required lookups and validation, the agent stops. A warning or unresolved error blocks confirmation and Save. A corrected itinerary is still private until the owner presses Save and the backend checks it again. Manual edits and Save do not trigger automatic rewrites.
+
+When a repair fails, the server keeps the [best checked draft](apps/api/tests/best-draft.test.ts) with its own costs and errors. It prefers a valid plan, then nonempty attempts with fewer errors, more pins, more stops and lower cost in that order. A warning keeps the result private. If no check finished, the owner can still see the selected places and restart.
 
 Step 2 shows the approximate time left for both selection and scheduling. The server enforces the deadline even if the browser timer lags. If it expires, use **Làm lại** to request fresh suggestions. The one-hour draft lifetime does not extend the 90-second limit.
 
@@ -55,14 +57,14 @@ node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/trave
 
 ### KAN-35 results on 15 December 2026
 
-Both runs started from a clean worktree of [main at ac5b69e](https://github.com/tqthienda1/AI-Travel-Planner/commit/ac5b69eee5b118b6e25d16180eb425a8a6c27d59) with Node 22.22.2 and pnpm 9.12.0. We compared the Git blobs for places, menu items and the travel matrix with [release 50d277c](https://github.com/DuyITLOR/ai-travel-planner/tree/50d277c98b1d2ab16016517033f3188ac5a56fa6/data). All three matched. The evaluator and requests were unchanged from the [class input import](https://github.com/tqthienda1/AI-Travel-Planner/commit/67bef1e). The data check found 150 places, 602 menu items, 150 travel nodes, nine days of weather and no warnings.
+The refreshed [offline run](runs/pa3-offline/report.json) used a clean worktree at `2964410`. The recorded Groq run used [main at ac5b69e](https://github.com/tqthienda1/AI-Travel-Planner/commit/ac5b69eee5b118b6e25d16180eb425a8a6c27d59) with Node 22.22.2 and pnpm 9.12.0. We compared the Git blobs for places, menu items and the travel matrix with [release 50d277c](https://github.com/DuyITLOR/ai-travel-planner/tree/50d277c98b1d2ab16016517033f3188ac5a56fa6/data). All three matched. The evaluator and requests were unchanged from the [class input import](https://github.com/tqthienda1/AI-Travel-Planner/commit/67bef1e). The data check found 150 places, 602 menu items, 150 travel nodes, nine days of weather and no warnings.
 
 | Run | Plans | Stops | Valid tool calls | Violations | Over budget | p90 | Slowest | Max calls per plan |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Offline](runs/pa3-offline/report.json) | 12/12 | 50 | 134/134 | 0 | 0 | 0.082 s | 0.112 s | 12 |
+| [Offline](runs/pa3-offline/report.json) | 12/12 | 54 | 134/134 | 0 | 0 | 0.032 s | 0.058 s | 12 |
 | [Groq](runs/pa3-groq/report.json) | 12/12 | 49 | 134/134 | 0 | 0 | 2.072 s | 2.183 s | 12 |
 
-Use a fresh output directory for each run. These results supersede the earlier 32-stop runs. The scorer measures validity and tool structure. It does not assess recommendation quality or the web confirmations. Both two-day cases, d04 and d10, still have one stop per day. Recheck the merged submission and its extracted archive before hand-in.
+Use a fresh output directory for each run. These results supersede the earlier 32-stop runs. The scorer measures validity and tool structure. It does not assess recommendation quality or the web confirmations. The [two-day regression](apps/api/tests/two-day-cli.test.ts) checks that d04 and d10 each have two stops per day offline. The earlier live Groq batch still records one stop per day for those requests. Its scores describe that revision only. Recheck the merged submission and its extracted archive before hand-in.
 
 ### Holidays and rain
 
