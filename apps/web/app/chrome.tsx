@@ -14,8 +14,8 @@ export function SiteHeader() {
             Khám phá
           </Link>
           <AccountButton />
-          <Link href="/trips/new" className="nav-plan">
-            Tạo chuyến đi <Icon name="up-right" />
+          <Link href="/chuyen-di" className="nav-plan">
+            Chuyến đi <Icon name="up-right" />
           </Link>
         </nav>
       </div>
@@ -43,7 +43,7 @@ export function SiteFooter() {
         <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
           Open-Meteo
         </a>
-        <Link href="/photo-credits">Tác giả ảnh</Link>
+        <Link href="/nguon-anh">Tác giả ảnh</Link>
       </div>
     </footer>
   );

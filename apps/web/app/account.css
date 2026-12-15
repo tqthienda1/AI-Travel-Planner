@@ -8,7 +8,15 @@
   background: transparent;
   font-weight: 650;
 }
+.account-button svg {
+  width: 16px;
+  height: 16px;
+}
 .account-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-height: 42px;
   font-size: .86rem;
   white-space: nowrap;
@@ -28,18 +36,18 @@
   padding: 0;
   color: var(--ink);
   background: var(--surface);
-  border: 0;
-  border-radius: 24px;
-  box-shadow: 0 24px 80px rgb(8 31 28 / 25%);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow-pop);
 }
 .account-dialog::backdrop {
-  background: rgb(7 30 29 / 58%);
-  backdrop-filter: blur(5px);
+  background: rgb(14 32 30 / 48%);
+  backdrop-filter: blur(6px);
 }
 .account-dialog form {
   display: grid;
-  gap: 18px;
-  padding: clamp(20px, 5vw, 32px);
+  gap: 16px;
+  padding: clamp(22px, 5vw, 30px);
 }
 .account-top,
 .account-top span,
@@ -58,11 +66,17 @@
   height: 22px;
 }
 .account-top button {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   justify-content: center;
   border-radius: 50%;
+  border: 1px solid var(--line);
+  background: transparent;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.account-top button:hover {
   background: var(--surface-soft);
+  border-color: var(--accent);
 }
 .account-dialog h2 {
   font: 600 1.8rem / 1.28 var(--serif);
@@ -78,7 +92,22 @@
   margin-top: 8px;
 }
 .account-dialog p[role="alert"] {
-  color: #963d25;
+  color: #972c24;
+  background: #fdf2f0;
+  border: 1px solid #ecc9c2;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.86rem;
+  font-weight: 550;
+}
+.account-dialog .secondary {
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+.account-dialog .secondary:hover:not(:disabled) {
+  background: var(--surface-soft);
+  border-color: var(--accent);
 }
 .forgot-link {
   justify-self: end;
@@ -128,7 +157,7 @@
   opacity: 0.65;
   cursor: wait;
 }
-@media (max-width: 660px) {
+@media (max-width: 720px) {
   .header nav .nav-link {
     display: none;
   }
@@ -137,7 +166,18 @@
     font-size: .8rem;
   }
 }
-@media (max-width: 520px) {
+@media (max-width: 540px) {
+  .account-button {
+    width: 40px;
+    padding: 0;
+  }
+  .account-button svg {
+    width: 19px;
+    height: 19px;
+  }
+  .account-label {
+    display: none;
+  }
   .cover-header a.cover-brand,
   .header-inner a.brand {
     font-size: 0;

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { SiteHeader } from "../../chrome";
+import { Icon } from "../../ui-icon";
 import { TripForm, type TripPrefill } from "./trip-form";
 import { searchPlaces, readFilters } from "../../../lib/places";
 import "./planner.css";
 
-export const metadata = { title: "Tạo chuyến đi" };
+export const metadata = { title: "Chuyến đi" };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -37,10 +38,9 @@ export default async function NewTrip({
       <SiteHeader />
       <main id="main" className="shell subpage planner">
         <Link href="/" className="back-link">
-          ← Trang chủ
+          <Icon name="arrow-left" /> Trang chủ
         </Link>
-        <h1>Tạo chuyến đi</h1>
-        <p>Chọn điểm đến, kiểm tra chi phí rồi lưu lịch trình để chia sẻ với nhóm.</p>
+        <h1>Chuyến đi</h1>
         <TripForm
           prefill={prefill}
           places={searchPlaces(readFilters({})).map(({ id, name, district }) => ({

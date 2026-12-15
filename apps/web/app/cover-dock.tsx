@@ -1,6 +1,15 @@
 "use client";
 
-import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import Form from "next/form";
+import { AmountInput } from "./amount-input";
+import { NordicSelect } from "./nordic-select";
 import { Icon } from "./ui-icon";
 
 const timeSlots = [
@@ -39,7 +48,11 @@ export function CoverDock({
   const [hasSwitched, setHasSwitched] = useState(false);
   const aiTab = useRef<HTMLButtonElement>(null);
   const searchTab = useRef<HTMLButtonElement>(null);
+  const [budget, setBudget] = useState("");
   const [slotId, setSlotId] = useState<string>(timeSlots[0].id);
+  const [originDistrict, setOriginDistrict] = useState("");
+  const [category, setCategory] = useState(filters.category);
+  const [district, setDistrict] = useState(filters.district);
   const [extraOpen, setExtraOpen] = useState(false);
   const [price, setPrice] = useState(filters.price);
   const [indoor, setIndoor] = useState(filters.indoor);
@@ -49,11 +62,21 @@ export function CoverDock({
 
   useEffect(() => {
     setMode(defaultMode);
+    setCategory(filters.category);
+    setDistrict(filters.district);
     setPrice(filters.price);
     setIndoor(filters.indoor);
     setOpenNow(filters.openNow);
     setAt(filters.at);
-  }, [defaultMode, filters.price, filters.indoor, filters.openNow, filters.at]);
+  }, [
+    defaultMode,
+    filters.category,
+    filters.district,
+    filters.price,
+    filters.indoor,
+    filters.openNow,
+    filters.at,
+  ]);
 
   useEffect(() => {
     if (!extraOpen) return;
@@ -91,6 +114,52 @@ export function CoverDock({
     selectMode(next);
     (next === "ai" ? aiTab : searchTab).current?.focus();
   }
+
+  const slotOptions = useMemo(
+    () =>
+      timeSlots.map((slot) => ({
+        value: slot.id,
+        label: slot.label,
+        shortLabel: `${slot.start}–${slot.end}`,
+      })),
+    [],
+  );
+  const originOptions = useMemo(
+    () => [
+      { value: "", label: "Chọn khu vực…" },
+      ...districts.map((item) => ({ value: item, label: item })),
+    ],
+    [districts],
+  );
+  const categoryOptions = useMemo(
+    () => [
+      { value: "", label: "Tất cả" },
+      ...categories.map(([id, label]) => ({ value: id, label })),
+    ],
+    [categories],
+  );
+  const districtOptions = useMemo(
+    () => [
+      { value: "", label: "Tất cả" },
+      ...districts.map((item) => ({ value: item, label: item })),
+    ],
+    [districts],
+  );
+  const priceOptions = useMemo(
+    () => [
+      { value: "", label: "Tất cả" },
+      ...priceLabels.map((label, i) => ({ value: String(i + 1), label })),
+    ],
+    [priceLabels],
+  );
+  const indoorOptions = useMemo(
+    () => [
+      { value: "", label: "Tất cả" },
+      { value: "indoor", label: "Trong nhà (tránh mưa)" },
+      { value: "outdoor", label: "Ngoài trời" },
+    ],
+    [],
+  );
 
   const activeSlot = timeSlots.find((item) => item.id === slotId) ?? timeSlots[0];
   const extraCount = [price, indoor, openNow || at ? "time" : ""].filter(Boolean).length;
@@ -133,12 +202,11 @@ export function CoverDock({
         </p>
       </div>
 
-      <form
+      <Form
         id="panel-ai"
         role="tabpanel"
         aria-labelledby="tab-ai"
-        action="/trips/new"
-        method="get"
+        action="/chuyen-di"
         className="cover-bar cover-bar-ai"
         hidden={mode !== "ai"}
       >
@@ -146,47 +214,51 @@ export function CoverDock({
           <span className="bar-label">Ngày đi</span>
           <input type="date" name="date" defaultValue={defaultDate} />
         </label>
-        <label className="bar-cell">
+        <div className="bar-cell">
           <span className="bar-label">Khung giờ</span>
-          <select value={slotId} onChange={(event) => setSlotId(event.target.value)}>
-            {timeSlots.map((slot) => (
-              <option key={slot.id} value={slot.id}>
-                {slot.label}
-              </option>
-            ))}
-          </select>
+          <NordicSelect
+            variant="cover"
+            placement="up"
+            ariaLabel="Khung giờ"
+            value={slotId}
+            options={slotOptions}
+            onChange={setSlotId}
+          />
           <input type="hidden" name="start" value={activeSlot.start} />
           <input type="hidden" name="end" value={activeSlot.end} />
-        </label>
-        <label className="bar-cell">
+        </div>
+        <div className="bar-cell">
           <span className="bar-label">Xuất phát</span>
-          <input
-            type="text"
+          <NordicSelect
+            variant="cover"
+            placement="up"
             name="origin"
-            list="hcmc-origins"
-            maxLength={120}
-            placeholder="Quận 1, Bến Thành…"
+            ariaLabel="Khu vực xuất phát"
+            value={originDistrict}
+            options={originOptions}
+            onChange={setOriginDistrict}
           />
-          <datalist id="hcmc-origins">
-            {districts.map((district) => (
-              <option key={district} value={district} />
-            ))}
-          </datalist>
-        </label>
-        <label className="bar-cell">
+        </div>
+        <label className="bar-cell" htmlFor="cover-budget">
           <span className="bar-label">Ngân sách (đ)</span>
-          <input type="number" name="budget" min={50000} step={50000} placeholder="1.000.000" />
+          <AmountInput
+            id="cover-budget"
+            stepAmount={50_000}
+            name="budget"
+            value={budget}
+            onChange={setBudget}
+            placeholder="1.000.000"
+          />
         </label>
         <button type="submit" className="bar-submit">
           Tạo lịch AI <Icon name="up-right" />
         </button>
-      </form>
-      <form
+      </Form>
+      <Form
         id="panel-search"
         role="tabpanel"
         aria-labelledby="tab-search"
         action="/#kham-pha"
-        method="get"
         className="cover-bar cover-bar-search"
         hidden={mode !== "search"}
       >
@@ -200,28 +272,30 @@ export function CoverDock({
             placeholder="Tên quán, bảo tàng…"
           />
         </label>
-        <label className="bar-cell">
+        <div className="bar-cell">
           <span className="bar-label">Loại địa điểm</span>
-          <select name="category" defaultValue={filters.category}>
-            <option value="">Tất cả</option>
-            {categories.map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="bar-cell">
+          <NordicSelect
+            variant="cover"
+            placement="up"
+            name="category"
+            ariaLabel="Loại địa điểm"
+            value={category}
+            options={categoryOptions}
+            onChange={setCategory}
+          />
+        </div>
+        <div className="bar-cell">
           <span className="bar-label">Khu vực</span>
-          <select name="district" defaultValue={filters.district}>
-            <option value="">Tất cả</option>
-            {districts.map((district) => (
-              <option key={district} value={district}>
-                {district}
-              </option>
-            ))}
-          </select>
-        </label>
+          <NordicSelect
+            variant="cover"
+            placement="up"
+            name="district"
+            ariaLabel="Khu vực"
+            value={district}
+            options={districtOptions}
+            onChange={setDistrict}
+          />
+        </div>
         <div className="bar-cell extra-filters" ref={popoverRef}>
           <button
             type="button"
@@ -235,29 +309,28 @@ export function CoverDock({
             </span>
           </button>
           <div className="filter-panel" hidden={!extraOpen}>
-            <label>
-              Mức giá
-              <select name="price" value={price} onChange={(event) => setPrice(event.target.value)}>
-                <option value="">Tất cả</option>
-                {priceLabels.map((label, i) => (
-                  <option key={label} value={i + 1}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Không gian
-              <select
+            <div className="filter-field">
+              <span className="filter-field-label">Mức giá</span>
+              <NordicSelect
+                variant="compact"
+                name="price"
+                ariaLabel="Mức giá"
+                value={price}
+                options={priceOptions}
+                onChange={setPrice}
+              />
+            </div>
+            <div className="filter-field">
+              <span className="filter-field-label">Không gian</span>
+              <NordicSelect
+                variant="compact"
                 name="indoor"
+                ariaLabel="Không gian"
                 value={indoor}
-                onChange={(event) => setIndoor(event.target.value)}
-              >
-                <option value="">Tất cả</option>
-                <option value="indoor">Trong nhà (tránh mưa)</option>
-                <option value="outdoor">Ngoài trời</option>
-              </select>
-            </label>
+                options={indoorOptions}
+                onChange={setIndoor}
+              />
+            </div>
             <label className="check-row">
               <input
                 type="checkbox"
@@ -288,7 +361,7 @@ export function CoverDock({
         <button type="submit" className="bar-submit">
           <Icon name="search" /> Tìm kiếm
         </button>
-      </form>
+      </Form>
     </div>
   );
 }

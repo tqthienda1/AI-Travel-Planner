@@ -2,7 +2,7 @@ import { z } from "zod";
 import places from "../../../../data/atp-data-export/places.json" with { type: "json" };
 import items from "../../../../data/atp-data-export/menu_items.json" with { type: "json" };
 import matrix from "../../../../data/atp-data-export/travel_time_matrix.json" with { type: "json" };
-import { holidayHours } from "@ai-travel-planner/shared";
+import { holidayHours, type StopCount } from "@ai-travel-planner/shared";
 
 export const id = z.string().regex(/^p\d{3}$/);
 export const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
@@ -10,7 +10,11 @@ export const money = z.number().int().min(1).max(1_000_000_000);
 export const inputs = z
   .object({ date: z.string().date(), start: time, end: time, origin: id, budget: money })
   .strict();
-export type Trip = z.infer<typeof inputs> & { caps: number[]; holiday?: string | null };
+export type Trip = z.infer<typeof inputs> & {
+  caps: number[];
+  holiday?: string | null;
+  stopCount?: StopCount | undefined;
+};
 export const schedule = z
   .array(
     z.object({ id, start: time, end: time, items: z.array(z.string().max(24)).max(12) }).strict(),
