@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { holidayHours } from "@ai-travel-planner/shared";
+import { holidayHours, MAX_STOPS } from "@ai-travel-planner/shared";
 import { dayLength, dayOptions, dayPair, dayRoute, meal, search, slot, type Pool } from "./day.js";
 import {
   catalog,
@@ -146,18 +146,28 @@ export async function propose(
   }));
   if (!weather) return [];
   run.pool ??= run.tool("search_places", {}, () => search(trip.origin)) ?? new Map();
+  const target = typeof trip.stopCount === "number" ? trip.stopCount : undefined;
+  // For dense itineraries, favor visits that leave time and money for the rest
+  // of the day. These are ranking preferences, never substitutes for validation.
+  const dense = target !== undefined && target >= 8;
+  const ceiling = Math.min(...trip.caps, trip.budget / trip.caps.length);
+  // Allow roughly 12 minutes for travel and a break when comparing candidates.
+  const minutesPerVisit = dense ? dayLength(trip) / target - 12 : Number.POSITIVE_INFINITY;
+  const pricePerVisit = dense ? ceiling / target : Number.POSITIVE_INFINITY;
   const ranked = [...run.pool.values()]
     .flatMap(({ place: p, distance, standard }) => {
       const window = slot(trip, p.id, minutes(trip.start) + distance, weather.rain);
       if (!window || p.ticket_price_vnd == null || !standard) return [];
       // Filter unaffordable standard admissions before spending the per-day call budget.
-      if (standard.price_vnd > Math.min(...trip.caps, trip.budget / trip.caps.length)) return [];
+      if (standard.price_vnd > ceiling) return [];
       const ratings = interests.map((row) => (row.some((t) => p.interests.includes(t)) ? 9 : 5));
       const period = window.start < 720 ? "morning" : window.start < 1020 ? "afternoon" : "evening";
       const score =
         ratings.reduce((a, b) => a + b, 0) -
         distance / 10 -
-        (window.start - minutes(trip.start)) / 80;
+        (window.start - minutes(trip.start)) / 80 -
+        Math.max(0, p.typical_duration_min - minutesPerVisit) / 3 -
+        4 * Math.max(0, standard.price_vnd / pricePerVisit - 1);
       return [
         {
           id: p.id,
@@ -173,13 +183,18 @@ export async function propose(
     })
     .sort((a, b) => b.score - a.score);
   const longDay = dayLength(trip) >= 480;
-  const choices = longDay ? dayOptions(trip, ranked, run.pool, weather.rain) : ranked.slice(0, 20);
-  const fallback = choices.slice(0, longDay ? 12 : 10).map(({ id, ratings, reason, period }) => ({
-    id,
-    ratings,
-    reason,
-    period: period as Candidate["period"],
-  }));
+  const fullList = longDay || dense || trip.stopCount === "auto";
+  const choices = longDay
+    ? dayOptions(trip, ranked, run.pool, weather.rain)
+    : ranked.slice(0, fullList ? MAX_STOPS : 20);
+  const fallback = choices
+    .slice(0, fullList ? MAX_STOPS : 10)
+    .map(({ id, ratings, reason, period }) => ({
+      id,
+      ratings,
+      reason,
+      period: period as Candidate["period"],
+    }));
   if (!model || run.warning || choices.length < 8) return fallback;
   const prompt: Prompt = {
     interests,
@@ -197,6 +212,7 @@ export async function propose(
     if (output.success) {
       const rows = output.data.scores;
       if (
+        rows.length >= Math.min(target ?? 8, choices.length) &&
         new Set(rows.map((row) => row.id)).size === rows.length &&
         rows.every(
           (row) => choices.some((p) => p.id === row.id) && row.ratings.length === profiles.length,
@@ -252,7 +268,11 @@ export function buildSchedule(
   pins: string[],
   rain: Forecast,
   members = trip.caps.map((_, i) => String(i)),
-  limit = dayLength(trip) >= 480 ? 7 : 3,
+  limit = typeof trip.stopCount === "number"
+    ? trip.stopCount
+    : trip.stopCount === "auto" || dayLength(trip) >= 480
+      ? MAX_STOPS
+      : 3,
 ): Draft {
   // Restrict all attempts to the caller's selection. Only the server repairs the
   // schedule: it never sends caps, money, member IDs or validator details to Groq.
@@ -262,22 +282,43 @@ export function buildSchedule(
   const legs = new Map<string, number>();
   const ceiling = Math.min(...trip.caps, trip.budget / members.length);
   const pool = run.pool;
-  const pairing = limit === 2 && !pins.length;
+  const pairing = trip.stopCount === undefined && limit === 2 && !pins.length;
+  const searchRoute = trip.stopCount !== undefined || (limit > 3 && choices.length > pins.length);
   const planned =
     pool && pairing && run.active()
       ? dayPair(trip, choices, rain, pool)
-      : pool && limit > 3 && choices.length > pins.length && run.active()
-        ? dayRoute(trip, choices, pins, rain, pool, Math.min(limit, run.toolsLeft - 2))
+      : pool && searchRoute && run.active()
+        ? dayRoute(
+            trip,
+            choices,
+            pins,
+            rain,
+            pool,
+            trip.stopCount === undefined ? Math.min(limit, run.toolsLeft - 2) : limit,
+          )
         : undefined;
   if (planned && pool) {
-    // Reuse only the exact first leg and default items returned by search_places.
-    // Reserve at least one full menu lookup, prioritising lunch and dinner.
+    // Search supplies the first leg and standard items. For web trips the route
+    // search already measured each directed edge. Reuse only those exact pairs
+    // and check the longest inter-stop leg separately with get_travel_time.
     const first = planned[0];
     const initial = first && pool.get(first.id);
     if (first && initial) legs.set(`${trip.origin}:${first.id}`, initial.distance);
-    const menuBudget = pairing ? 1 : run.toolsLeft - (planned.length - 1) - 2;
+    let travelCalls = planned.length - 1;
+    if (trip.stopCount !== undefined && planned.length > 1) {
+      const edges = planned.flatMap((visit, index) => {
+        const previous = planned[index - 1];
+        if (!previous || !("legMinutes" in visit)) return [];
+        return [{ from: previous.id, to: visit.id, minutes: visit.legMinutes }];
+      });
+      edges.sort((a, b) => b.minutes - a.minutes);
+      for (const edge of edges.slice(1)) legs.set(`${edge.from}:${edge.to}`, edge.minutes);
+      travelCalls = 1;
+    }
+    // Leave enough room for the actual travel lookup, cost and final validation.
+    const menuBudget = pairing ? 1 : Math.max(0, run.toolsLeft - travelCalls - 2);
     const food = planned.filter((visit) => meal(visit.category));
-    const detailed = food.length ? food.slice(0, menuBudget) : planned.slice(0, 1);
+    const detailed = (food.length ? food : planned.slice(0, 1)).slice(0, menuBudget);
     for (const visit of planned) {
       const item = pool.get(visit.id)?.standard;
       if (item && !detailed.includes(visit)) menus.set(visit.id, [item]);
@@ -305,7 +346,7 @@ export function buildSchedule(
       if (stops.length >= limit || !run.active()) break;
       const pinned = pins.includes(id);
       const leg = `${prev}:${id}`;
-      if (pairing && !legs.has(leg)) {
+      if ((pairing || (planned && trip.stopCount !== undefined)) && !legs.has(leg)) {
         if (run.toolsLeft < reserve + 1 + Number(!menus.has(id))) break;
         const value = run.tool("get_travel_time", { from: prev, to: id }, () => travel(prev, id));
         if (value === undefined) break;

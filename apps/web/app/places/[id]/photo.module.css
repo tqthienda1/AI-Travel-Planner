@@ -1,7 +1,7 @@
 .figure {
   min-width: 0;
   margin: 0;
-  align-self: center;
+  align-self: start;
 }
 
 .figure .frame {
@@ -15,24 +15,25 @@
   inset: auto auto 12px 12px;
   max-width: calc(100% - 24px);
   padding: 5px 11px;
-  border-radius: 8px;
-  background: rgb(14 35 32 / 90%);
+  border-radius: 6px;
+  background: rgb(14 35 32 / 86%);
+  backdrop-filter: blur(6px);
   color: #fff;
-  font-size: 0.8rem;
-  font-weight: 600;
-  line-height: 1.45;
+  font-size: 0.78rem;
+  font-weight: 550;
+  line-height: 1.4;
 }
 
 .caption {
-  margin-top: 8px;
+  margin-top: 10px;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
 
 .caption a {
-  font-weight: 600;
+  font-weight: 550;
   text-decoration-color: var(--line-strong);
 }
 
@@ -42,6 +43,9 @@
 }
 
 @media (max-width: 760px) {
+  .figure {
+    order: -1;
+  }
   .figure .frame {
     aspect-ratio: 16 / 10;
   }

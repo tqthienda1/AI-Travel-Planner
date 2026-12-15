@@ -1,4 +1,8 @@
+import Form from "next/form";
 import Link from "next/link";
+import { Suspense } from "react";
+import PageLoading from "./page-loading";
+import { PlacePending } from "./place-pending";
 import {
   type Query,
   categories,
@@ -14,6 +18,7 @@ import {
 } from "../lib/places";
 import { CoverDock } from "./cover-dock";
 import { AccountButton } from "./account";
+import { NordicSelect } from "./nordic-select";
 import { Icon } from "./ui-icon";
 import "./home.css";
 
@@ -46,7 +51,15 @@ function interleaveByCategory<T extends { category: string }>(items: T[]): T[] {
   return mixed;
 }
 
-export default async function Home({ searchParams }: { searchParams: Promise<Query> }) {
+export default function Home({ searchParams }: { searchParams: Promise<Query> }) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <Discovery searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function Discovery({ searchParams }: { searchParams: Promise<Query> }) {
   const query = await searchParams;
   const filters = readFilters(query);
   const hcmcNow = nowInHoChiMinh();
@@ -103,9 +116,21 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
 
   const visiblePlaces = gridSource.slice((page - 1) * pageSize, page * pageSize);
   const filterCount = [...baseParams.keys()].filter((key) => key !== "q").length;
+  const activeSummary = [
+    filters.q ? `“${filters.q}”` : "",
+    filters.category ? (categories.find(([id]) => id === filters.category)?.[1] ?? "") : "",
+    filters.district,
+    filters.price ? (priceLabels[Number(filters.price) - 1] ?? "") : "",
+    filters.indoor === "indoor" ? "Trong nhà" : filters.indoor === "outdoor" ? "Ngoài trời" : "",
+    filters.at
+      ? `Mở lúc ${filters.at.slice(8, 10)}/${filters.at.slice(5, 7)} ${filters.at.slice(11, 16)}`
+      : filters.openNow
+        ? "Đang mở cửa"
+        : "",
+  ].filter(Boolean);
   const showEditorial = showFeaturedStrip && page === 1;
   const search = (
-    <form action="/#kham-pha" method="get" className="discovery-search">
+    <Form action="/#kham-pha" className="discovery-search">
       {Array.from(baseParams, ([key, value]) =>
         key === "q" ? null : <input key={key} type="hidden" name={key} value={value} />,
       )}
@@ -121,7 +146,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
       <button type="submit" aria-label="Tìm kiếm địa điểm">
         <Icon name="arrow" />
       </button>
-    </form>
+    </Form>
   );
 
   return (
@@ -146,8 +171,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
               Khám phá
             </a>
             <AccountButton />
-            <Link className="cover-plan" href="/trips/new">
-              Tạo chuyến đi <Icon name="up-right" />
+            <Link className="cover-plan" href="/chuyen-di">
+              Chuyến đi <Icon name="up-right" />
             </Link>
           </nav>
         </header>
@@ -157,10 +182,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
             Một cuối tuần
             <br />ở Sài Gòn.
           </h1>
-          <p>
-            Nhập ngày, khung giờ và ngân sách — AI gợi ý địa điểm thật, kiểm tra giờ mở cửa và thời
-            tiết hộ cả nhóm.
-          </p>
+          <p>AI gợi ý điểm đến theo giờ đi, thời tiết và ngân sách của nhóm.</p>
         </div>
 
         <CoverDock
@@ -184,7 +206,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
             <ul className="featured-strip" aria-label="Địa điểm nổi bật">
               {featuredPlaces.map(({ id, src, alt, place }) => (
                 <li key={id} className="featured-item">
-                  <Link href={`/places/${id}`} className="featured-card">
+                  <Link href={`/dia-diem/${id}`} className="featured-card">
+                    <PlacePending />
                     <div className="featured-photo-frame">
                       <img className="featured-photo" src={src} alt={alt} loading="lazy" />
                     </div>
@@ -201,58 +224,74 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
           )}
 
           <div className="discovery-tools">
-            <p>{results.length} địa điểm</p>
+            <p>
+              <strong>{results.length}</strong> địa điểm
+              {activeSummary.length > 0 && (
+                <span className="filter-summary"> · {activeSummary.join(" · ")}</span>
+              )}
+            </p>
             {active && (
               <Link className="clear-all" href="/#kham-pha">
-                Xóa tìm kiếm và bộ lọc
+                Xóa bộ lọc
               </Link>
             )}
           </div>
           <details className="discovery-filters">
             <summary>
-              Bộ lọc{filterCount > 0 && ` (${filterCount})`} <Icon name="chevron" />
+              <Icon name="sliders" /> Bộ lọc{filterCount > 0 && ` (${filterCount})`}{" "}
+              <Icon name="chevron" />
             </summary>
-            <form action="/#kham-pha" method="get" className="discovery-filter-form">
+            <Form action="/#kham-pha" className="discovery-filter-form">
               {filters.q && <input type="hidden" name="q" value={filters.q} />}
-              <label>
-                Loại địa điểm
-                <select name="category" defaultValue={filters.category}>
-                  <option value="">Tất cả</option>
-                  {categories.map(([id, label]) => (
-                    <option key={id} value={id}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Khu vực
-                <select name="district" defaultValue={filters.district}>
-                  <option value="">Tất cả</option>
-                  {districts.map((district) => (
-                    <option key={district}>{district}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Mức giá
-                <select name="price" defaultValue={filters.price}>
-                  <option value="">Tất cả</option>
-                  {priceLabels.map((label, i) => (
-                    <option value={String(i + 1)} key={label}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Không gian
-                <select name="indoor" defaultValue={filters.indoor}>
-                  <option value="">Tất cả</option>
-                  <option value="indoor">Trong nhà</option>
-                  <option value="outdoor">Ngoài trời</option>
-                </select>
-              </label>
+              <div className="filter-field">
+                <span className="filter-field-label">Loại địa điểm</span>
+                <NordicSelect
+                  name="category"
+                  ariaLabel="Loại địa điểm"
+                  defaultValue={filters.category}
+                  options={[
+                    { value: "", label: "Tất cả" },
+                    ...categories.map(([id, label]) => ({ value: id, label })),
+                  ]}
+                />
+              </div>
+              <div className="filter-field">
+                <span className="filter-field-label">Khu vực</span>
+                <NordicSelect
+                  name="district"
+                  ariaLabel="Khu vực"
+                  defaultValue={filters.district}
+                  options={[
+                    { value: "", label: "Tất cả" },
+                    ...districts.map((district) => ({ value: district, label: district })),
+                  ]}
+                />
+              </div>
+              <div className="filter-field">
+                <span className="filter-field-label">Mức giá</span>
+                <NordicSelect
+                  name="price"
+                  ariaLabel="Mức giá"
+                  defaultValue={filters.price}
+                  options={[
+                    { value: "", label: "Tất cả" },
+                    ...priceLabels.map((label, i) => ({ value: String(i + 1), label })),
+                  ]}
+                />
+              </div>
+              <div className="filter-field">
+                <span className="filter-field-label">Không gian</span>
+                <NordicSelect
+                  name="indoor"
+                  ariaLabel="Không gian"
+                  defaultValue={filters.indoor}
+                  options={[
+                    { value: "", label: "Tất cả" },
+                    { value: "indoor", label: "Trong nhà" },
+                    { value: "outdoor", label: "Ngoài trời" },
+                  ]}
+                />
+              </div>
               <label>
                 Mở lúc (giờ TP.HCM)
                 <input type="datetime-local" name="at" defaultValue={filters.at} />
@@ -262,9 +301,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
                 Đang mở cửa
               </label>
               <button className="button button-dark" type="submit">
-                Áp dụng
+                <Icon name="check" /> Áp dụng
               </button>
-            </form>
+            </Form>
           </details>
 
           {filters.dateInvalid && (
@@ -284,11 +323,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
           ) : (
             <ul className="place-grid">
               {visiblePlaces.map((place) => {
-                const href = `/places/${place.id}${returnQuery ? `?from=${encodeURIComponent(returnQuery)}` : ""}`;
+                const href = `/dia-diem/${place.id}${returnQuery ? `?from=${encodeURIComponent(returnQuery)}` : ""}`;
                 const open = isPlaceOpenAt(place, hcmcNow);
                 return (
                   <li key={place.id}>
                     <Link href={href} className="place-card">
+                      <PlacePending />
                       <div>
                         <h3>{place.name}</h3>
                         <p>
@@ -300,7 +340,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
                           {priceLabels[place.price_level - 1]} ·{" "}
                           {formatDuration(place.typical_duration_min)}
                         </p>
-                        <p>{open ? "Đang mở" : "Đã đóng"}</p>
+                        <p className={open ? "status-open" : "status-closed"}>
+                          {open ? "Đang mở" : "Đã đóng"}
+                        </p>
                       </div>
                     </Link>
                   </li>

@@ -441,3 +441,47 @@ Date: 2026-11-25 to 2026-11-26 (GMT+7). Owner: Thịnh Nguyễn Đặng Đức.
 - The owner selected Google Apps Script after Brevo's phone verification SMS did not arrive. Codex added an HMAC-signed account mail transport and a fixed-purpose MailApp script. Tests initially failed because the script and adapter were missing. The local tests use a simulated Google runtime, cover tampering and replay, and preserve token activation only after an explicit delivery acknowledgement. SMTP remains available for local development.
 - After the owner authorized MailApp, Codex configured Script Properties and Render, confirmed revision `5be30c4` was live, and tested registration (HTTP 201) and password recovery (HTTP 202) with a dedicated alias of the approved mailbox. Both messages arrived in the inbox. The public link targets and active database records were checked without consuming either link. The test session was signed out. See [public demo evidence](PA3.md#public-demo-access).
 - After the owner enabled Groq and supplied the matching UI label and Render ranking results, Codex updated the public demo instructions to reflect the live deployment at `39c04b4`. The earlier offline run and mail delivery checks remain historical evidence.
+
+## KAN-14 · Planner interaction and navigation review
+
+- Codex reproduced stale pins when starting a trip from the calendar, a discarded search query when replacing an origin, an off-screen keyboard selection and low-contrast pinned labels. The fixes reset draft-specific selections on date and group changes, preserve the typed query, expose all 150 options, and keep selected controls legible on hover.
+- Simplified the mobile controls and step indicator, reused the site icon set, and kept the timer and confirmation together. Formatted VND inputs retain raw digits. A Next.js server function provides the budget preview. Saved titles stay in account-specific browser storage because the existing API does not store them.
+- Rejected a global loading boundary after an unknown place returned HTTP 200 with a 404 page. Scoped loading to individual routes and link transitions. Production checks then returned 404 for both an unknown place and an unknown route, 200 for the four main pages and 307 for all three legacy routes.
+- An isolated React DOM harness with simulated planner responses reproduced eight failing checks before the fixes. All 23 checks in the expanded run passed. Added four budget preview tests. Local checks passed with 139 Vitest tests and 24 scanner regressions. No live model, database write or remote publication was involved.
+
+## KAN-14 · Stop count and time allocation
+
+- Codex added an automatic option and a target of one to seven stops to the private trip draft. The API validates the preference and keeps it out of model input. Seven visits leave room for six inter-stop travel calls, one menu, cost and final validation after the three proposal calls.
+- New web plans start from the actual arrival time, allow a short break and can end early. The search considers faster and cheaper routes and can drop optional breaks before reducing the requested count. Requests without the new field retain the previous full-day coverage contract. Saved timelines show travel and free time separately without rewriting existing trips.
+- Rejected stretching visits to fill the day or raising the tool budget. The initial eight regression cases failed, including a 79-minute wait after the first visit. All 14 final cases passed, including all seven targets, group caps, a weather delay and saved-plan replay.
+- In an offline simulation of the six venues shown by the user, the route used p004 as the origin, pinned p034 and assumed no weather restrictions. With a 400,000 VND budget, both automatic and six-stop runs cost 399,000 VND and finished at 17:10 with 41 minutes between visits excluding travel. The screenshot had 267 such minutes. The existing saved plan was untouched.
+- Local evidence included 153 Vitest tests, 24 scanner regressions, 33 simulated UI checks, an isolated React and Fastify flow through Save and the calendar, and a production web build. No live model was used.
+
+## KAN-14 · Twelve-stop web itineraries
+
+- Codex raised the shared preference limit to 12, enabled two-digit input, and adjusted the candidate ranking for longer lists. The server reuses directed leg durations from route search. One independent travel lookup checks the longest inter-stop leg. Cost calculation and final validation retain their own calls.
+- Rejected passing an array to `get_travel_time`. The published evaluator only accepts string arguments `from` and `to`. The tool schemas, scorer, published data and 12-call budget are unchanged.
+- Seven new regression cases initially failed. The API refused counts above seven, scheduling stopped at seven and short-window suggestions stopped at ten. The previous invalid-count boundary moved from 8 to 13 with the requested range. All 23 stop-count tests passed, including a 12-food-stop stress case using exactly 12 calls.
+- A local React and Fastify run selected, confirmed, saved and reopened 12 visits with eight logged calls. The unchanged evaluator separately accepted a synthetic 12-stop plan with eight calls and no violations, plus all 12 published offline requests with 134 valid tool records. The production web build passed. No live model was used.
+
+## KAN-14 · Pin limits
+
+- Codex aligned the pin limit with the requested stop count and the available suggestions. Automatic mode allows all suggested places to be pinned. The API still rejects duplicate, excluded and unknown IDs and prevents saving a route that omits a pin.
+- Five API regressions reproduced the previous three-pin ceiling. A sixth showed that a feasible 12-pin automatic route could fail when optional breaks consumed the remaining time. The scheduler now retries without those breaks only if no automatic route covers all pins. It never silently drops a pin.
+- All 29 stop-count tests passed. An isolated React and Fastify check exercised the six-pin limit, replacing a pin, automatic sizing and all 12 pins through confirmation, Save and calendar display with eight tool calls.
+
+## KAN-14 · Reordering a private itinerary
+
+- Codex added drag handles, drop indicators, edge scrolling, Escape cancellation and keyboard-accessible up and down buttons to the review step. After a move the server recalculates times in the requested order, preserving each visit's duration and menu items. It checks the original set of confirmed stops, directed travel, opening hours, weather and the final validator. The normal Save gate still controls sharing.
+- Rejected reordering only the visible labels and silently shortening visits. An impossible order leaves the previous itinerary intact. Reordering uses manual review without another ranking run or any extra model tools.
+- The first two API regressions failed because review rejected the reorder field. All four reorder tests passed after implementation. An isolated React and Fastify run with simulated pointer input exposed a focus issue after an arrow move. Restoring focus after the DOM update resolved it. All 20 interaction checks passed, including mouse and touch events, cancellation, a rejected move, recovery, Save and calendar order.
+
+## KAN-14 · Compact review times
+
+- Codex moved the two editable time inputs into each stop header. They share a small range control with the site's arrow icon and place-specific accessible names. On narrow screens the range shares a row with the reorder controls. The trip setup form retains its original time inputs.
+- The production web build and 23 simulated interaction checks passed, including editing arrival and departure times, reordering and saving the itinerary.
+
+## KAN-14 · Separating itinerary stops
+
+- Codex replaced the continuous review panel with individual numbered cards. Travel and break times sit between cards. Single-person menus retain their accessible names without repeating a visible participant label.
+- The drop target now accounts for the travel segment above each card. The production web build and 27 simulated checks passed, including dropping into a gap and retaining the order after Save.

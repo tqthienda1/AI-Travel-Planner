@@ -60,7 +60,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Account | null>();
   const [offline, setOffline] = useState(false);
   const [mode, setMode] = useState<Mode>();
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<"submit" | "resend">();
+  const busy = !!pending;
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [switching, setSwitching] = useState(false);
@@ -154,7 +155,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const unverified = mode === "account" && user && !user.verified;
   const descriptions = {
     account: user?.email,
-    login: "Mở nhóm của bạn và xem lại lịch trình đã lưu.",
+    login: "Xem nhóm và lịch đã lưu.",
     register: "Chúng tôi sẽ gửi liên kết xác thực đến email của bạn.",
     forgot: "Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu.",
     reset: "Chọn mật khẩu mới. Bạn sẽ cần đăng nhập lại trên mọi thiết bị.",
@@ -173,7 +174,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       setError("Hai mật khẩu chưa khớp.");
       return;
     }
-    setBusy(true);
+    setPending("submit");
     setError("");
     setNotice("");
     try {
@@ -213,11 +214,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       setError((e instanceof Error && messages[e.message]) || messages.OFFLINE || "Lỗi kết nối.");
     } finally {
-      setBusy(false);
+      setPending(undefined);
     }
   }
   async function resend() {
-    setBusy(true);
+    setPending("resend");
     setError("");
     setNotice("");
     try {
@@ -227,7 +228,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       setError((e instanceof Error && messages[e.message]) || "Chưa gửi được thư. Hãy thử lại.");
     } finally {
-      setBusy(false);
+      setPending(undefined);
     }
   }
   const actions = {
@@ -245,6 +246,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       <dialog
         className="account-dialog"
         ref={dialog}
+        onMouseDown={(e) => {
+          if (e.target === dialog.current && !busy) setMode(undefined);
+        }}
         onClose={() => {
           if (!mode) link.current = "";
         }}
@@ -352,6 +356,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
             )}
             {unverified && (
               <button type="button" className="button button-dark" disabled={busy} onClick={resend}>
+                {pending === "resend" && <span className="spinner" aria-hidden="true" />}
                 Gửi lại email xác thực
               </button>
             )}
@@ -370,7 +375,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
               className={mode === "account" ? "button secondary" : "button button-dark"}
               disabled={busy || (verifying && user === undefined)}
             >
-              {busy ? "Đang xử lý…" : actions[mode]}
+              {pending === "submit" && <span className="spinner" aria-hidden="true" />}
+              {pending === "submit" ? "Đang xử lý…" : actions[mode]}
             </button>
             {(mode === "forgot" || mode === "reset" || (verifying && switching && user)) && (
               <div className="account-switch">
@@ -417,20 +423,35 @@ export function AccountButton() {
     <button
       type="button"
       className="account-button"
+      aria-label={user ? "Tài khoản" : "Đăng nhập"}
+      title={user ? "Tài khoản" : "Đăng nhập"}
       disabled={user === undefined}
       aria-haspopup="dialog"
       onClick={() => open(user ? "account" : "login")}
     >
-      {user ? "Tài khoản" : "Đăng nhập"}
+      {user === undefined ? (
+        <span className="spinner" aria-hidden="true" />
+      ) : (
+        <Icon name={user ? "person" : "enter"} />
+      )}
+      <span className="account-label">{user ? "Tài khoản" : "Đăng nhập"}</span>
     </button>
   );
 }
 export function LoginPrompt() {
   const { open, offline, user } = useAccount();
-  if (user === undefined) return <output>Đang kiểm tra tài khoản…</output>;
+  if (user === undefined)
+    return (
+      <section className="trip-form single-column">
+        <output className="loading-line">
+          <span className="spinner spinner-md" aria-hidden="true" />
+          Đang kiểm tra tài khoản…
+        </output>
+      </section>
+    );
   if (user)
     return (
-      <section className="trip-form">
+      <section className="trip-form single-column">
         <h2>Xác thực email để lên lịch trình</h2>
         <p>
           Mở liên kết trong thư gửi đến {user.email}. Sau khi xác thực, bạn có thể tiếp tục tại đây.
@@ -441,7 +462,7 @@ export function LoginPrompt() {
       </section>
     );
   return (
-    <section className="trip-form">
+    <section className="trip-form single-column">
       <h2>Đăng nhập để lên lịch trình</h2>
       <p>
         {offline

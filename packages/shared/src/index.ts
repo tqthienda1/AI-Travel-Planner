@@ -1,4 +1,5 @@
 export { holidayHours, webHoliday } from "./holidays.js";
+export { MAX_STOPS, type StopCount } from "./stop-count.js";
 export {
   PROBLEM_CONTENT_TYPE,
   ProblemDetailsSchema,
