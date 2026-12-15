@@ -6,7 +6,7 @@
 
 ## Demo recording
 
-**Link pending.** The walkthrough will show one group trip on the public deployment from the initial request through both confirmations and Save, in at most five minutes.
+**[Watch the PA#3 demo walkthrough (Google Drive)](https://drive.google.com/file/d/1O-acgcwfSjTaGXVm68w0P_J3_KtuwhIZ/view?usp=drive_link).** The recording walks through the public deployment from search and group caps through Groq suggestions, both confirmations, backend validator feedback and Save.
 
 ## Public demo access
 
@@ -170,4 +170,4 @@ The [self-assessment](SELF_ASSESSMENT_REPORT.md) maps all seven criteria to evid
 
 - **Submission archive:** packaged from the `pa3`-tagged commit on `main` (including `.git`) as `23127219-23127482-23127484_97.zip`, with `PA3.md`, `AI-LOG.md` and `SELF_ASSESSMENT_REPORT.md` in English at the repository root.
 - **Offline re-scoring:** extract the archive and run the two `eval.mjs` commands under [Reproduction check](#reproduction-check) to verify both committed reports without model credentials.
-- **Pending before tagging `pa3`:** attach the public walkthrough link under [Demo recording](#demo-recording) and include the four synthetic demo sign-ins privately with the Classroom submission.
+- **Before tagging `pa3`:** merge this recording update into `main`, tag `pa3` and include the four synthetic demo sign-ins privately with the Classroom submission.

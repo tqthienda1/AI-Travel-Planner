@@ -10,7 +10,7 @@ Submitted by:
 
 **Total we claim: 97 / 100**
 
-[Classroom assignment](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/a/OTAyMTAyNzQ2NjE4/details) · [Rubric, pp. 2–4](https://drive.google.com/file/d/1QDGe03cs3aPBDdjNpMAVaNsLCUjW4ldn/view) · [Public planner](https://ai-travel-planner-pa3-hcmus.onrender.com/chuyen-di) · [Four-account guide](PA3.md#public-demo-access) · [Recording status](PA3.md#demo-recording)
+[Classroom assignment](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/a/OTAyMTAyNzQ2NjE4/details) · [Rubric, pp. 2–4](https://drive.google.com/file/d/1QDGe03cs3aPBDdjNpMAVaNsLCUjW4ldn/view) · [Public planner](https://ai-travel-planner-pa3-hcmus.onrender.com/chuyen-di) · [Four-account guide](PA3.md#public-demo-access) · [Demo recording](https://drive.google.com/file/d/1O-acgcwfSjTaGXVm68w0P_J3_KtuwhIZ/view?usp=drive_link)
 
 | Criterion | Max | We claim | Evidence |
 | --- | ---: | ---: | --- |
