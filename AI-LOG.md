@@ -1,5 +1,11 @@
 # AI assistance log
 
+## KAN-37 · Submission reports after PR #33 · 15 December 2026
+
+**Changed.** Codex pulled main at [fda26c1](https://github.com/tqthienda1/AI-Travel-Planner/commit/fda26c155fb3c31325a3c03800a6e10de3a0e411) into KAN-37 and refreshed the [prototype report](PA3.md) and [seven-criterion assessment](SELF_ASSESSMENT_REPORT.md). The score remains 97/100. Both reports use one [recording section](PA3.md#demo-recording) so the team can add the link later.
+
+**Rejected.** We kept the signed-in production evidence tied to its original runs. A successful CI run alone cannot establish the live revision or a fresh Groq response. The current public page checks covered the Vietnamese routes, eight filter cases and eleven scripts. Both archived reports reproduced byte for byte, and the offline repeat matched the saved plans apart from timing and matched the tool log exactly.
+
 ## KAN-37 · Deployment follow-up · 15 December 2026
 
 **Changed.** Codex merged [#29](https://github.com/tqthienda1/AI-Travel-Planner/pull/29), [#30](https://github.com/tqthienda1/AI-Travel-Planner/pull/30) and [#31](https://github.com/tqthienda1/AI-Travel-Planner/pull/31) with merge commits, deployed `1d28f80` on Render and checked two public pages, their image responses and the credit groups. The [public trace](docs/evidence/KAN-31-traces.md#public-repair-on-15-december-2026) links the same run across Groq ranking, a server-side repair and two manual reviews.
