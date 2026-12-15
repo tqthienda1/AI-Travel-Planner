@@ -4,7 +4,7 @@
 
 ## Public demo access
 
-The [deployed revision](https://github.com/tqthienda1/AI-Travel-Planner/commit/5be30c4c1dbaa8a390657278f38fbabd65ba8299) runs Next.js and Fastify on Render Free with PostgreSQL 17 on Neon Free in Singapore. Allow about a minute for the first request after inactivity. Ranking is offline. Account email uses [Google Apps Script](docs/deployment.md#google-apps-script). Use the four verified demo accounts for group testing.
+The [deployed revision](https://github.com/tqthienda1/AI-Travel-Planner/commit/39c04b459f2cbf0f869be5dd67f36c560af14cf7) runs Next.js and Fastify on Render Free with PostgreSQL 17 on Neon Free in Singapore. Allow about a minute for the first request after inactivity. The public site uses Groq for ranking. The owner confirmed the **Groq AI** label and two successful ranking events on 15 December. See [KAN-31](https://github.com/tqthienda1/AI-Travel-Planner/pull/23) for the sanitized evidence. Account email uses [Google Apps Script](docs/deployment.md#google-apps-script). Use the four verified demo accounts for group testing.
 
 1. Obtain the assigned demo credentials privately from the operator. Use separate browser profiles. Account 1 owns the shared group.
 2. Sign in and open [the trip page](https://ai-travel-planner-pa3-hcmus.onrender.com/trips/new). Accounts 2–4 should open the owner's invitation and accept it after each fresh sign-in to return to that group.
@@ -131,4 +131,4 @@ node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/trave
 
 The planner uses JSON POST requests under `/planner`. The `cap` action returns 403 for a different member. The `save` action returns 401 without a session, 403 for another user's draft, 409 before confirmation and 422 with rule codes for invalid changes. A retry of a saved draft returns its existing result. PA#2's contract route uses a separate fixture store.
 
-Before hand-in, complete the evidence-based PA#3 self-assessment, verify live ranking, record the demo in at most five minutes, then review the PR and checks. Tag the approved submission `pa3`, push the tag and package the repository including `.git`. Use the sorted student IDs and the self-assessed total in the ZIP name. Keep the deployment available until PA#4 marks are released.
+Before hand-in, complete the evidence-based PA#3 self-assessment, record the demo in at most five minutes, then review the PR and checks. Tag the approved submission `pa3`, push the tag and package the repository including `.git`. Use the sorted student IDs and the self-assessed total in the ZIP name. Keep the deployment available until PA#4 marks are released.
