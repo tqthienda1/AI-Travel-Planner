@@ -176,6 +176,60 @@ test("Postgres accounts, private plans and group permissions survive an API rest
   }
 });
 
+test("verification rejects expiry and preserves a fresh link across an account switch", async () => {
+  process.env.NODE_ENV = "test";
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl || !new URL(databaseUrl).pathname.endsWith("_test"))
+    throw new Error("Use a disposable test database.");
+  const mailbox = new Map<string, string>();
+  const app = buildApp({
+    databaseUrl,
+    sendMail: async ({ email, token }) => {
+      mailbox.set(email, token);
+    },
+  });
+  const sql = postgres(databaseUrl, { max: 1 });
+  const post = (action: string, cookie = "", payload: Record<string, unknown> = {}) =>
+    app.inject({ method: "POST", url: `/planner/${action}`, headers: { cookie }, payload });
+  const cookieOf = (res: { headers: Record<string, unknown> }) =>
+    String(res.headers["set-cookie"]).split(";")[0] ?? "";
+  const recipient = { email: `${randomUUID()}@example.test`, password: randomUUID() };
+  try {
+    const registration = await post("register", "", recipient);
+    assert.equal(registration.statusCode, 201);
+    const session = cookieOf(registration);
+    const expired = mailbox.get(recipient.email);
+    assert.ok(expired);
+    const changed = await sql`update planner_email_tokens set expires_at=clock_timestamp()
+      where account_id=${registration.json().id} and purpose='verify'`;
+    assert.equal(changed.count, 1);
+    assert.equal((await post("verify-email", session, { token: expired })).statusCode, 400);
+    assert.equal((await post("me", session)).json().verified, false);
+
+    assert.equal((await post("resend-verification", session)).statusCode, 200);
+    const token = mailbox.get(recipient.email);
+    assert.ok(token && token !== expired);
+    const other = await post("register", "", {
+      email: `${randomUUID()}@example.test`,
+      password: randomUUID(),
+    });
+    assert.equal(other.statusCode, 201);
+    const wrong = cookieOf(other);
+    assert.equal((await post("verify-email", wrong, { token })).statusCode, 400);
+    assert.equal((await post("me", wrong)).json().verified, false);
+    const switched = await post("login", wrong, recipient);
+    assert.equal(switched.statusCode, 200);
+    assert.equal((await post("me", wrong)).statusCode, 401);
+    const current = cookieOf(switched);
+    assert.equal((await post("verify-email", current, { token })).statusCode, 200);
+    assert.equal((await post("me", current)).json().verified, true);
+    assert.equal((await post("verify-email", session, { token })).statusCode, 400);
+  } finally {
+    await sql.end();
+    await app.close();
+  }
+});
+
 test("four accounts can register and log in concurrently", async () => {
   process.env.NODE_ENV = "test";
   const databaseUrl = process.env.DATABASE_URL;
