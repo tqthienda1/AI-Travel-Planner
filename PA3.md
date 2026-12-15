@@ -102,6 +102,10 @@ To reproduce, sign in as the demo group owner, request suggestions and compare t
 
 `attempts` counts ranking attempts. An HTTP retry within one attempt does not increase that count. `lastHttpStatus` is the latest status recorded by the adapter, or null if none was recorded. A malformed HTTP 200 response retains its status and triggers fallback. The event describes ranking only. Validation and Save are separate steps.
 
+### Correlating web requests
+
+On a build with [per-run tracing](docs/evidence/KAN-31-traces.md), match the owner’s `x-planner-run-id` response header to the `runId` in server-side `planner.ranking` and `planner.trace` events. The local trace example records a failed pin check, repair, successful revalidation, rejected manual edit and idempotent Save. This instrumentation postdates the public ranking examples above.
+
 ### Local demo and recorded CLI run
 
 To run the Groq website alongside the offline demo, open two PowerShell terminals at the repository root. Use the private profile below. Only the API process loads it.
