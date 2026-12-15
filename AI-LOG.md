@@ -107,6 +107,12 @@ Owner: Trần Quốc Thiện. Scope: Wave-1 local verification of accounts/Postg
 
 **Evidence.** Before implementation, the tests in `e1aba40` reproduced a holiday suggestion for a closed café, an absent holiday in the API response and a CLI parse failure on null rain. The [API tests](apps/api/tests/weather.test.ts) and [CLI test](apps/api/tests/weather-cli.test.ts) passed after the change. A simulated increase from 60% to 61% at Save returned 422 and left the shared list empty. TypeScript initially widened the new place field to a string. Typing the prompt explicitly fixed the check. A fresh offline run of the original class scorer passed all 12 requests with zero violations and 134 valid tool records. No live model or weather API was called.
 
+## KAN-14 · Photos and source credits · 15 December 2026
+
+**Changed.** Codex and the web agent added local WebP files and venue credits. The first regression in `836e026` failed before a photo resolver existed. The [coverage tests](apps/web/tests/venue-photos.test.ts) now exercise all 150 records, featured images, credits and explicit illustration labels. Of the 150 places, 92 have a photo associated with the venue or its building and 58 use a labelled category example. The [manifest](apps/web/lib/venue-photo-data.ts) references the original catalog filenames so reordering the source list cannot swap attributions.
+
+**Rejected.** A metadata entry alone was insufficient to establish that a photo was safe to publish or depicted a specific venue. We selected Creative Commons and public-domain sources, excluded unclear or venue-specific grants, and treated the generic dish at p104 as a category illustration. The original catalog and Home images are unchanged.
+
 ## KAN-14 · SMTP and proxy review · 14 December 2026
 
 **Local checks.** The first format check requested another pass on the reset error expression. Codex extracted the predicate and reran formatting. The secret scanner flagged the Vietnamese validation message assigned to the PASSWORD translation key in both the index and the working tree. The UI now shares one length hint between the placeholder and both validation messages. Scanner rules were unchanged.

@@ -1,9 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { currency, featured, getMenu, getPlace, priceLabels } from "../../../lib/places";
+import { currency, getMenu, getPlace, priceLabels } from "../../../lib/places";
+import { venuePhoto } from "../../../lib/venue-photos";
 import { SiteHeader } from "../../chrome";
 import { Icon } from "../../ui-icon";
+import { PhotoCredit } from "../photo-credit";
+import styles from "./photo.module.css";
 
 const days = [
   ["mon", "Thứ hai"],
@@ -35,7 +38,7 @@ export default async function PlaceDetail({
   const query =
     typeof from === "string" && from.length <= 900 ? new URLSearchParams(from).toString() : "";
   const back = `/${query ? `?${query}` : ""}#kham-pha`;
-  const photo = featured.find((p) => p.id === id);
+  const photo = venuePhoto(place);
   const menu = getMenu(id);
   const map = `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=17/${place.lat}/${place.lon}`;
   return (
@@ -56,11 +59,25 @@ export default async function PlaceDetail({
               <Icon name="pin" /> {place.address}
             </a>
           </div>
-          {photo && (
-            <div className="detail-image">
-              <Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 760px) 90vw, 40vw" />
+          <figure className={styles.figure}>
+            <div className={`detail-image ${styles.frame}`}>
+              <Image
+                src={photo.src}
+                alt={photo.alt}
+                fill
+                sizes="(max-width: 760px) calc(100vw - 74px), (max-width: 1404px) 43vw, 584px"
+              />
+              {photo.illustration && (
+                <span className={styles.label} aria-hidden="true">
+                  {photo.alt}
+                </span>
+              )}
             </div>
-          )}
+            <figcaption className={styles.caption}>
+              <PhotoCredit photo={photo} label="Ảnh gốc" />
+              {" · "}Đã chuyển sang WebP
+            </figcaption>
+          </figure>
         </div>
         <div className="detail-columns">
           <section aria-labelledby="menu">

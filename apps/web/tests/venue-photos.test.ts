@@ -61,3 +61,14 @@ it("prefers a venue photo and marks a category illustration without claiming it 
     expect(photo.src).toBe((direct ?? categoryPhotos[place.category])?.src);
   }
 });
+
+it("keeps at least the 92 direct photos of this release and labels a generic dish", () => {
+  const direct = places.filter((place) => !venuePhoto(place).illustration);
+  expect(direct.length).toBeGreaterThanOrEqual(92);
+  const dish = getPlace("p104");
+  if (!dish) throw new Error("Missing street food example");
+  expect(venuePhoto(dish)).toMatchObject({
+    illustration: true,
+    alt: `Ảnh minh họa · ${dish.category_vi}`,
+  });
+});
