@@ -3,6 +3,13 @@ import type { NextConfig } from "next";
 
 const workspace = fileURLToPath(new URL("../..", import.meta.url));
 const config: NextConfig = {
+  async redirects() {
+    return [
+      { source: "/trips/new", destination: "/chuyen-di", permanent: false },
+      { source: "/places/:id", destination: "/dia-diem/:id", permanent: false },
+      { source: "/photo-credits", destination: "/nguon-anh", permanent: false },
+    ];
+  },
   async rewrites() {
     return [
       {

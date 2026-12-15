@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { propose, buildSchedule, type Candidate } from "./agent.js";
+import { retimeStops } from "./day.js";
 import { traceStage, WebRun } from "./trace.js";
 import {
   inputs,
@@ -9,13 +10,14 @@ import {
   catalog,
   id,
   schedule,
+  travel,
   validatePlan,
   menu,
   type Trip,
   type Forecast,
 } from "./catalog.js";
 import { configureGroq, liveWeather } from "./provider.js";
-import { webHoliday } from "@ai-travel-planner/shared";
+import { MAX_STOPS, webHoliday } from "@ai-travel-planner/shared";
 
 import { openDatabase, type Member, type Group } from "./database.js";
 import { sessionKey, authRoutes } from "./auth.js";
@@ -27,15 +29,21 @@ type Draft = {
   run: WebRun;
   choices: Candidate[];
   rain: Forecast;
-  confirmed?: { pins: string[]; remove: string[] };
+  confirmed?: { pins: string[]; remove: string[]; stopIds: string[] };
 };
 type Session = { group: Group; user: Member; draft?: Draft };
 const uuid = z.string().uuid();
+const details = z.object({ draft: uuid, stops: schedule }).strict();
+const reviewDetails = details.extend({ reorder: z.literal(true).optional() });
 const selection = z
-  .object({ draft: uuid, pins: z.array(id).max(3), remove: z.array(id).max(12) })
+  .object({ draft: uuid, pins: z.array(id).max(MAX_STOPS), remove: z.array(id).max(MAX_STOPS) })
   .strict();
 const requestSchema = inputs
-  .extend({ interests: z.array(z.string().max(32)).max(17), cap: money.nullable().optional() })
+  .extend({
+    interests: z.array(z.string().max(32)).max(17),
+    cap: money.nullable().optional(),
+    stopCount: z.union([z.literal("auto"), z.number().int().min(1).max(MAX_STOPS)]).optional(),
+  })
   .strict();
 const interests = new Set([...catalog.values()].flatMap((p) => p.interests));
 const profile = z
@@ -45,13 +53,23 @@ const profile = z
     interests: z.array(z.string()).max(17).optional(),
   })
   .strict();
+// Derive travel times for old and new saves alike. The origin isn't in shared plans.
+function withLegs(plan: Group["saved"][number]) {
+  return {
+    ...plan,
+    legs: plan.stops.map((stop, index) => {
+      const previous = plan.stops[index - 1];
+      return previous ? travel(previous.id, stop.id) : null;
+    }),
+  };
+}
 function state({ group, user }: Session) {
   return {
     member: user.member,
     invite: group.invite,
     budget: group.budget,
     members: group.members,
-    saved: group.saved,
+    saved: group.saved.map(withLegs),
   };
 }
 function caps(group: Group, budget: number) {
@@ -237,7 +255,7 @@ export async function plannerRoutes(
     const saved = group.saved.find((s) => s.draft === key);
     if (saved && action === "save") {
       trace.replayed = true;
-      return saved;
+      return withLegs(saved);
     }
     if (group.members.length !== trip.caps.length) return fail(409, "CHANGED");
     trip.caps = caps(group, trip.budget);
@@ -246,6 +264,8 @@ export async function plannerRoutes(
       if (!parsed.success || draft.confirmed) return fail(409, "SELECTION");
       const { pins, remove } = parsed.data;
       if (
+        (typeof trip.stopCount === "number" && pins.length > trip.stopCount) ||
+        new Set(pins).size !== pins.length ||
         [...pins, ...remove].some((k) => !choices.some((p) => p.id === k)) ||
         pins.some((k) => remove.includes(k))
       )
@@ -254,7 +274,9 @@ export async function plannerRoutes(
       if (!eligible.length) return fail(422, "EMPTY");
       const { stops, report } = buildSchedule(run, trip, eligible, pins, rain);
       trace.report = report.errors;
-      if (!run.warning && !report.errors.length && stops.length) draft.confirmed = { pins, remove };
+      if (!run.warning && !report.errors.length && stops.length) {
+        draft.confirmed = { pins, remove, stopIds: stops.map((stop) => stop.id) };
+      }
       return {
         stops,
         report,
@@ -264,9 +286,23 @@ export async function plannerRoutes(
       };
     }
     if (!draft.confirmed || run.warning) return fail(409, "CONFIRM");
-    const parsed = z.object({ draft: uuid, stops: schedule }).strict().safeParse(req.body);
+    const parsed = (action === "review" ? reviewDetails : details).safeParse(req.body);
     if (!parsed.success) return fail(422, "SCHEMA");
-    const { stops } = parsed.data;
+    let { stops } = parsed.data;
+    const reorder = action === "review" && "reorder" in parsed.data && parsed.data.reorder === true;
+    if (reorder) {
+      const ids = new Set(stops.map((stop) => stop.id));
+      const { stopIds } = draft.confirmed;
+      if (
+        stops.length !== stopIds.length ||
+        ids.size !== stops.length ||
+        stopIds.some((id) => !ids.has(id))
+      )
+        return fail(422, "SELECTION");
+      const ordered = retimeStops(trip, stops, rain);
+      if (!ordered) return fail(422, "ORDER");
+      stops = ordered;
+    }
     const forecast = action === "save" ? await liveWeather(trip.date) : rain;
     if (
       (db ? drafts.get(token)?.draft : session.draft) !== draft ||
@@ -275,8 +311,9 @@ export async function plannerRoutes(
       return fail(409, "CHANGED");
     const existing = group.saved.find((s) => s.draft === key);
     if (existing) {
+      if (reorder) return fail(409, "PRIVATE");
       trace.replayed = true;
-      return existing;
+      return withLegs(existing);
     }
     // Even a rejected Save establishes the forecast for subsequent edits.
     if (action === "save") draft.rain = forecast;
@@ -286,7 +323,7 @@ export async function plannerRoutes(
     if (stops.some((s) => remove.includes(s.id) || !choices.some((c) => c.id === s.id)))
       report.errors.push("REMOVED");
     trace.report = report.errors;
-    if (action === "review") return report;
+    if (action === "review") return reorder ? { stops, report } : report;
     if (report.errors.length) return reply.code(422).send(report);
     const result = {
       draft: key,
@@ -297,13 +334,13 @@ export async function plannerRoutes(
     };
     if (db) {
       const saved = await db.write(token, group, user, result);
-      if (!saved) return fail(409, "CHANGED");
+      if (typeof saved !== "object") return fail(409, "CHANGED");
       // A concurrent save can win after the earlier in-memory checks. In that
       // case write() returns the stored plan instead of the submitted object.
       trace.replayed = saved !== result;
-      return saved;
+      return withLegs(saved);
     }
     group.saved.push(result);
-    return result;
+    return withLegs(result);
   });
 }

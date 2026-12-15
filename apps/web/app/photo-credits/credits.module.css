@@ -2,9 +2,23 @@
   overflow-wrap: anywhere;
 }
 
-.credits h2 {
-  margin-block: 32px 12px;
-  font: 560 1.4rem / 1.25 var(--serif);
+.lead {
+  max-width: 58ch;
+  color: var(--muted);
+}
+
+.card {
+  margin-top: 22px;
+  padding: clamp(20px, 2.8vw, 28px);
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.card h2 {
+  margin-bottom: 10px;
+  font: 550 1.35rem / 1.2 var(--serif);
+  letter-spacing: -0.02em;
 }
 
 .credits p,
@@ -16,29 +30,41 @@
   color: var(--accent);
 }
 
-.credits details {
-  border-bottom: 1px solid var(--line-strong);
+.groups {
+  margin-top: 16px;
 }
 
-.credits details:first-of-type {
-  border-top: 1px solid var(--line-strong);
-  margin-top: 24px;
+.credits details {
+  border-top: 1px solid var(--line);
 }
 
 .credits summary {
-  padding-block: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-block: 14px;
   cursor: pointer;
   font-weight: 600;
+  color: var(--ink);
+  list-style: none;
 }
 
-.credits summary::marker {
+.credits summary::-webkit-details-marker {
+  display: none;
+}
+
+.count {
+  font-size: 0.82rem;
+  font-weight: 500;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .credits ul {
   display: grid;
-  gap: 12px;
+  gap: 10px;
   list-style: none;
-  padding: 0 0 20px 1rem;
-  font-size: 0.92rem;
+  padding: 0 0 18px 0;
+  font-size: 0.9rem;
 }

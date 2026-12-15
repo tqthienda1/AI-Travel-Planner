@@ -19,6 +19,7 @@ const knownCodes = new Set([
   "HOURS",
   "ITEM",
   "MODEL",
+  "ORDER",
   "PIN",
   "PLACE",
   "RAIN",

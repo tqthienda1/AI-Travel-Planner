@@ -29,11 +29,11 @@ export function configureGroq() {
 function groqModel(key: string, model: string, record?: Recorder): Model {
   return async (prompt, signal) => {
     const count = prompt.interests.length;
-    // A balanced shortlist fits the entire 8–12 response. Keep dinner and
-    // evening alternatives available to the owner, even when ranked last.
-    const coverDay =
-      prompt.places.length <= 12 && new Set(prompt.places.map((p) => p.period)).size > 1;
-    const requested = coverDay ? prompt.places.length : 8;
+    // Ask for every supplied place when they fit in a single ranking.
+    const requireAll =
+      prompt.places.length === 12 ||
+      (prompt.places.length < 12 && new Set(prompt.places.map((p) => p.period)).size > 1);
+    const requested = prompt.places.length <= 12 ? prompt.places.length : 8;
     const send = () =>
       fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
@@ -56,8 +56,8 @@ function groqModel(key: string, model: string, record?: Recorder): Model {
                 properties: {
                   scores: {
                     type: "array",
-                    minItems: requested,
-                    maxItems: coverDay ? requested : 12,
+                    minItems: requireAll ? requested : 8,
+                    maxItems: requireAll ? requested : 12,
                     items: {
                       type: "object",
                       additionalProperties: false,
