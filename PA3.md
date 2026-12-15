@@ -10,7 +10,7 @@
 
 ## Public demo access
 
-The team has four verified test accounts with synthetic data. Request the four sign-ins privately from the team. The accounts belong to one group. Each participant needs a separate browser profile so that signing in does not replace another session. Allow about a minute for the first request after Render Free has been idle.
+The team has four verified test accounts with synthetic data. To keep credentials out of the public repository, the four sign-ins are provided privately with the Classroom submission (and available on request from the team). The accounts belong to one group. Each participant needs a separate browser profile so that signing in does not replace another session. Allow about a minute for the first request after Render Free has been idle.
 
 | Account | Role | How to use it | Cap in the recorded group check |
 | --- | --- | --- | ---: |
@@ -33,7 +33,7 @@ After a fresh sign-in, members should open the owner's invitation and choose **T
 
 ### Revision and deployment
 
-[PR #32](https://github.com/tqthienda1/AI-Travel-Planner/pull/32) introduced the current planner. Render marked [`83a81b2`](https://github.com/tqthienda1/AI-Travel-Planner/commit/83a81b217ac41ca4b3cc952722c176febc5e249b) live after a [manual deployment](https://dashboard.render.com/web/srv-dcg36pk9v7es73b1c7l0/deploys/dep-dcgjdlugekts73f70ms0). The service tracks `main` with **After CI Checks Pass** enabled. [PR #33](https://github.com/tqthienda1/AI-Travel-Planner/pull/33) updated only the AI log. All four [CI jobs on `fda26c1`](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/49548391291) passed. Both revisions have the same application code.
+[PR #32](https://github.com/tqthienda1/AI-Travel-Planner/pull/32) introduced the current planner. Render marked [`83a81b2`](https://github.com/tqthienda1/AI-Travel-Planner/commit/83a81b217ac41ca4b3cc952722c176febc5e249b) live after a manual deployment on Render. The service tracks `main` with **After CI Checks Pass** enabled. Subsequent documentation updates through [`b761370`](https://github.com/tqthienda1/AI-Travel-Planner/commit/b761370) keep the same application code; all four [CI jobs on `b761370`](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/49553032668) passed.
 
 Next.js and Fastify run together on Render Free. Neon Free hosts PostgreSQL 17 in Singapore. Google Apps Script handles account mail. The [account evidence](docs/evidence/KAN-28.md) distinguishes public email delivery from local verification and reset tests. See [deployment instructions](docs/deployment.md) for setup.
 
@@ -164,10 +164,10 @@ The [Groq audit](runs/pa3-groq/audit.jsonl) contains 14 successful model respons
 
 For a separately approved live demo, configure the private server profile described in the [README](README.md#local-development). Run `pnpm dev:api:groq` in place of `pnpm dev:api`. For a new live CLI run, use `pnpm agent:groq data/atp-data-export data/travel-eval/dev-set/requests.jsonl runs/groq-repeat` with a fresh output folder. Keep credentials outside the repository and out of the web process. Neither the offline checks nor re-scoring requires a live request.
 
-## Evidence and outstanding work
+## Verification and packaging
 
-The [self-assessment](SELF_ASSESSMENT_REPORT.md) maps all seven criteria to evidence and explains the three deductions. The [AI log](AI-LOG.md) records the implementation and checks. On a clean checkout of the application revision `83a81b2`, `pnpm check` passed lint, formatting, all three package type checks, 172 Vitest tests, 24 scanner regressions and the secret scan.
+The [self-assessment](SELF_ASSESSMENT_REPORT.md) maps all seven criteria to evidence and explains the three deductions. The [AI log](AI-LOG.md) records the implementation, rejected approaches and verification checks. On a clean checkout of application revision `83a81b2`, `pnpm check` passed lint, formatting, all three package type checks, 172 Vitest tests, 24 scanner regressions and the secret scan; [CI on `b761370`](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/49553032668) passed all four required jobs.
 
-- Check that the marker can open the [recording](#demo-recording) and sign in with all four demo accounts.
-- After review and merge, check CI and the public service. Tag the approved submission commit `pa3` and push the tag. Keep the repository public.
-- Package the repository including `.git` in one ZIP. Keep `PA3.md`, `AI-LOG.md` and `SELF_ASSESSMENT_REPORT.md` in English at the repository root. Name it `<StudentID1>-<StudentID2>-<StudentID3>_97.zip` with the IDs in ascending order if the score remains 97. Re-score the extracted copy. One team member submits through [Classroom](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/a/OTAyMTAyNzQ2NjE4/details) using their student account.
+- **Submission archive:** packaged from the `pa3`-tagged commit on `main` (including `.git`) as `23127219-23127482-23127484_97.zip`, with `PA3.md`, `AI-LOG.md` and `SELF_ASSESSMENT_REPORT.md` in English at the repository root.
+- **Offline re-scoring:** extract the archive and run the two `eval.mjs` commands under [Reproduction check](#reproduction-check) to verify both committed reports without model credentials.
+- **Pending before tagging `pa3`:** attach the public walkthrough link under [Demo recording](#demo-recording) and include the four synthetic demo sign-ins privately with the Classroom submission.

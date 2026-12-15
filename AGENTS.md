@@ -2,18 +2,18 @@
 
 ## stack
 
-- Node.js 22+, pnpm 9.12.0, strict TypeScript; Fastify API and shared Zod schemas are implemented. React/Next.js and PostgreSQL are the intended product stack; the frontend/database integration is not implemented yet.
+- Node.js 22+, pnpm 9.12.0, strict TypeScript; Fastify API (`apps/api`), Next.js web app (`apps/web`), PostgreSQL 17 persistence, and shared Zod schemas (`packages/shared`) are implemented.
 - Keep database access, model credentials, money calculations, and validation on the server. Thiện owns the application scaffold and CI.
 
 ## commands
 
 - Install: `pnpm install --frozen-lockfile`. Checks: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`; aggregate: `pnpm check`.
 - `node scripts/scan-secrets.mjs` scans working files, the staged index, and reachable Git history. `node --test tests/security/scan-secrets.test.mjs` runs only scanner regressions without a model or database; `pnpm test` includes them with workspace tests.
-- Keep the exact check commands identical in README, this file, `package.json`, and CI. The test job needs full Git history for the scanner. CI is present; required status checks and branch protection still need separate evidence.
+- Keep the exact check commands identical in README, this file, `package.json`, and CI. The test job needs full Git history for the scanner. Branch protection evidence is archived in `docs/evidence/branch-protection.jpg`.
 
 ## conventions
 
-- Name each branch exactly after its Jira ticket: `KAN-8`, `KAN-9`, or `KAN-10`. Use a PR into `main`; keep commits and red/green evidence intact.
+- Name each branch exactly after its Jira ticket (for example `KAN-37`). Use a PR into `main`; keep commits and red/green evidence intact.
 - Follow [assistant permissions](docs/permissions.md). Existing user authorization takes precedence over routine permission prompts.
 - Keep rules concise and deliverable documentation in English. Record actual AI contributions, changes, rejected suggestions, and evidence in `AI-LOG.md`. Keep supporting documentation in `docs/` and archive completed milestone reports in `docs/PA<N>/` after tagging the submission. Keep internal handoffs and temporary review reports outside Git.
 - Inspect quoted dotenv values with trailing `#` comments when changing the scanner; the original parser missed this syntax. Preserve the regression: [LOG-001](AI-LOG.md#log-001-quoted-env-comments).

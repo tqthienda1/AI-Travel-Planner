@@ -23,4 +23,4 @@ pnpm exec vitest run apps/api/tests/auth.test.ts apps/api/tests/mail.test.ts app
 
 ## Earlier browser and deployment evidence
 
-[The initial local browser check](https://longthinhthien.atlassian.net/browse/KAN-28?focusedCommentId=10038) recorded switching accounts in the verification dialog with Mailpit. The [public demo notes](../../PA3.md#public-demo-access) document delivery of both messages through Apps Script to one test mailbox, and four demo accounts retrieving the same schedule after a Render restart. The public mail check stopped before redeeming either link. The recovery and session-revocation results above were measured locally.
+The [initial local browser check](../../AI-LOG.md) recorded switching accounts in the verification dialog with Mailpit. The [public demo notes](../../PA3.md#public-demo-access) document delivery of both messages through Apps Script to one test mailbox, and four demo accounts retrieving the same schedule after a Render restart. The public mail check stopped before redeeming either link. The recovery and session-revocation results above were measured locally.
