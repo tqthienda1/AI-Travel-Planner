@@ -21,6 +21,8 @@ This cluster listens on loopback port 15432. Standard PostgreSQL installations c
 
 ## Email delivery
 
+For public deployment follow the [Google Apps Script configuration](deployment.md#google-apps-script). Setting either Apps Script variable requires both. Leave both unset to use the SMTP configuration below for development.
+
 For development, run [Mailpit](https://mailpit.axllent.org/docs/install/) on loopback. On the Windows development machine with Mailpit installed under the private profile, run the following in a separate PowerShell terminal after a reboot.
 
 ```powershell
