@@ -40,6 +40,12 @@
 
 **Evidence.** Six cases failed against `d3ad3a4` with the assertions in `799792b`. All 17 tests in the weather, CLI weather and place discovery suites passed after the changes. The simulated Save sequence returned 422 for rain and then for a forecast outage. Each following review retained the corresponding error and the group had no saved schedule. The offline scorer passed all 12 plans and 134 tool calls. Plans and tool records matched the archived offline run after excluding elapsed seconds.
 
+## KAN-31 · Deployment verification · 15 December 2026
+
+- Codex checked the current Groq Free plan and matched the configured key to the masked project key list. The owner applied the Render environment update. No upgrade or payment method was requested.
+- Ran 32 mock-provider, full-day and repair tests. Rejected using a passing CLI evaluation or a successful HTTP status alone as evidence of live web ranking. [Verification details](PA3.md#web-evidence-kan-31).
+- The owner's screenshot showed Groq AI for a four-person group on the public site. The UI label alone does not establish the HTTP status or number of attempts.
+
 ## KAN-31 · Web ranking evidence and offline limit tests · 14 December 2026
 
 **Review follow-up.** Codex reproduced missing status evidence for malformed JSON and an invalid response envelope in `1cd96ef`. Recording the response twice would inflate the CLI call count. The adapter now records one result in a finally block, even when decoding fails. Both simulated HTTP 200 cases produced a local fallback with the status preserved and no raw diagnostic in the response or ranking log. The original handoff commits and author metadata remain intact.

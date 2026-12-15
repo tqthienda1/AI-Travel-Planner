@@ -55,9 +55,13 @@ Day one is the request's `asOf` date or today in Ho Chi Minh City. Through day s
 
 ### Web evidence (KAN-31)
 
-The [route tests](apps/api/tests/kan31.test.ts) replace the HTTP transport before enabling the provider. They cover a rejected model total, server-side menu pricing, filtered interests, the seven tool names, fallback and the 2-repair, 12-call and 90-second limits. Run `pnpm exec vitest run apps/api/tests/kan31.test.ts`. These tests and the recorded CLI run do **not** establish that a public deployment uses Groq.
+**Local verification, 15 December 2026.** The [ranking tests](apps/api/tests/kan31.test.ts) replace the HTTP transport. They check that the model receives only catalog places and allowed interests, that a model-supplied total fails the strict response schema, and that the server recomputes costs from the menu. The [agent](apps/api/src/planner/agent.ts) restricts the run to get_profile, search_places, get_menu, get_travel_time, get_weather, compute_cost and validate_plan.
 
-On an approved deployment, request suggestions in a demo session. Compare the result label with the Fastify `planner.ranking` event for the same proposal request. Record the build revision, time, label and sanitized event, not credentials, cookies, prompts, account details or entire server logs.
+Run `pnpm exec vitest run apps/api/tests/kan31.test.ts apps/api/tests/full-day.test.ts apps/api/tests/repair.test.ts`. All 32 tests passed on ac5b69e, including rejection of a thirteenth tool call, fallback after two failed repairs, and cancellation at the original 90-second deadline. These cases use fake providers.
+
+**Public verification.** On 15 December, the owner updated the Render environment for [39c04b4](https://github.com/tqthienda1/AI-Travel-Planner/commit/39c04b459f2cbf0f869be5dd67f36c560af14cf7) and tested the [public planner](https://ai-travel-planner-pa3-hcmus.onrender.com/trips/new). The selection screen showed **Groq AI** with four ratings per candidate and no fallback warning. The request used origin p014, 26 December 2026, 08:00–18:00 and a group budget of VND 2,000,000. The first suggestion was the Ho Chi Minh City Museum of Fine Arts. The matching server event is pending review.
+
+To reproduce, sign in as the demo group owner, request suggestions and compare the displayed source with the Fastify `planner.ranking` event for that request. In Render, open **Logs** under **Monitor** and search for `planner.ranking` around the time of the request. Record only the timestamp, source, HTTP status, attempt count, repair count and warning. Exclude account details, prompts, credentials and cookies.
 
 | Web result | Event `source` | Interpretation |
 | --- | --- | --- |
