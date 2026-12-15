@@ -92,6 +92,12 @@ Owner: Trần Quốc Thiện. Scope: Wave-1 local verification of accounts/Postg
 
 **Evidence.** Six cases failed against `d3ad3a4` with the assertions in `799792b`. All 17 tests in the weather, CLI weather and place discovery suites passed after the changes. The simulated Save sequence returned 422 for rain and then for a forecast outage. Each following review retained the corresponding error and the group had no saved schedule. The offline scorer passed all 12 plans and 134 tool calls. Plans and tool records matched the archived offline run after excluding elapsed seconds.
 
+## KAN-31 · Per-run web traces · 15 December 2026
+
+**Changed.** The Codex tracing agent added the [correlated Fastify events](apps/api/src/planner/trace.ts) after the initial cases in `67719c7` failed. Commit `f9eb467` traces tool order, repair rounds, timing and validation outcomes through proposal, confirmation, review and Save. The Next.js handler forwards the server's opaque run UUID. The focused suites passed 27/27 checks.
+
+**Rejected.** Logging session tokens, private draft keys or the full tool arguments would expose user data. The implementation uses a separate UUID and an allowlist of error codes. In the [local trace example](docs/evidence/KAN-31-traces.md) the first validation reported a missing pin, then a repair succeeded on the tenth tool call. The production ranking samples from the earlier deployment did not exercise this repair.
+
 ## KAN-31 · Deployment verification · 15 December 2026
 
 - Codex checked the current Groq Free plan and matched the configured key to the masked project key list. The owner applied the Render environment update. No upgrade or payment method was requested.

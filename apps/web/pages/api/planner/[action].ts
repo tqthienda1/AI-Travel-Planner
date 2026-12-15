@@ -43,6 +43,12 @@ export default async function planner(req: NextApiRequest, res: NextApiResponse)
       },
       (response) => {
         res.statusCode = response.statusCode ?? 502;
+        const runId = response.headers["x-planner-run-id"];
+        if (
+          typeof runId === "string" &&
+          /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(runId)
+        )
+          res.setHeader("x-planner-run-id", runId);
         for (const name of ["content-type", "set-cookie", "retry-after"]) {
           const value = response.headers[name];
           if (value !== undefined) res.setHeader(name, value);
