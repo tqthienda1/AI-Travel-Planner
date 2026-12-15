@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-37 · Classroom rubric review · 15 December 2026
+
+**Changed.** Codex read the seven-page [Classroom rubric](https://drive.google.com/file/d/1QDGe03cs3aPBDdjNpMAVaNsLCUjW4ldn/view) and checked the seven score bands against the repository and deployment. The self-assessment now claims 97/100. The public search respected both Sunday periods and Monday closure for p002. The browser asset check is documented in [PA3.md](PA3.md#public-acceptance-checks).
+
+**Rejected.** The prior draft discounted limited photo coverage and the absence of a live rain event. The rubric requires a detail page with a menu and permits controlled weather tests. We retained deductions for the separate demo credential handoff, a limit reached before any checked draft exists and a mixed-scope commit. The team still needs to attach the recording.
+
+**Model cost.** Groq `openai/gpt-oss-20b`. The recorded run used 11,936 input tokens and 5,126 completion tokens. (11,936 + 5,126) ÷ 12 ≈ 1,422 tokens per plan. Within the verified Groq Free allowance, 1,422 × USD 0 per token = USD 0 per plan for model usage. No live model calls were needed for this review.
+
 ## KAN-37 · Offline evidence links · 15 December 2026
 
 Codex replaced six GitHub links in the two reports with relative paths to the four evidence files. Each local file matched its original Git blob. The team retains the recording and final score decisions.

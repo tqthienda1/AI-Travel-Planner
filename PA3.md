@@ -1,6 +1,6 @@
 # PA#3 · AI Travel Planner
 
-**[Public prototype](https://ai-travel-planner-pa3-hcmus.onrender.com/), 15 December 2026.** The revised Classroom deadline is 15 December at 22:00 ICT. The [extension announcement](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/p/OTAyODIxODk0NzUx) supersedes earlier dates. The recording is pending.
+**[Public prototype](https://ai-travel-planner-pa3-hcmus.onrender.com/), 15 December 2026.** The revised Classroom deadline is 15 December at 22:00 ICT. The [extension announcement](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/p/OTAyODIxODk0NzUx) supersedes earlier dates. The recording is pending. The [self-assessment](SELF_ASSESSMENT_REPORT.md) totals **97/100**. Use the suffix `_97.zip` after the three student IDs in ascending order.
 
 ## Public demo access
 
@@ -19,6 +19,8 @@ On revision `5be30c4`, registration and password recovery sent two messages to a
 On 15 December 2026 the team checked the public application using four independent HTTPS sessions. [Detailed account evidence](docs/evidence/KAN-28.md) distinguishes email delivery on Render from the local PostgreSQL reset and session tests.
 
 - **Search.** [Bến Thành at 09:00](https://ai-travel-planner-pa3-hcmus.onrender.com/?category=market&district=Qu%E1%BA%ADn+1&price=2&at=2026-12-27T09%3A00) matched market, District 1 and price level 2 on 27 December. Changing just one filter to museum, District 3, price level 4 or the 22:00 closing time excluded it.
+- **Opening periods.** With the name, district, price and category held constant, the deployed search returned `p002` at 09:00 and 13:00 on Sunday 27 December, excluded it at 11:30 and noon during its break, and excluded it at 09:00 on Monday 28 December when closed.
+- **Browser assets.** A read-only check on 15 December examined the HTML for Home, trip creation and the market detail page and the ten distinct same-origin scripts referenced by those pages. Neither the configured Groq key nor a matching key pattern was found in those responses. This check covers the assets loaded by those pages.
 - **[Invitations and budgets](docs/evidence/KAN-29.md).** The group recovered from an invalid invitation. Caps of VND 550,000, 500,000, 450,000 and 400,000 survived reloading the group. Both cross-member cap changes returned 403 and left the amounts unchanged.
 - **[Privacy and Save](docs/evidence/KAN-30.md).** The owner obtained 12 live choices with no warning, pinned p003 and excluded p136. Early Save returned 409. A guest could neither confirm nor save the owner's draft. The group saw no new itinerary after selection, edits or review.
 - **[Backend validation](docs/evidence/KAN-34.md).** Invalid hours, unknown places, unknown menu items and missing travel time produced matching review errors and 422 responses on direct Save. After correction, the owner saved a six-stop plan for 27 December. The VND 1,360,000 total was within the VND 1,600,000 budget. All four sessions saw exactly one additional schedule after a retry.
