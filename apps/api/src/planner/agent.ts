@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { holidayHours } from "@ai-travel-planner/shared";
-import { dayLength, dayOptions, dayRoute, meal, search, slot, type Pool } from "./day.js";
+import { dayLength, dayOptions, dayPair, dayRoute, meal, search, slot, type Pool } from "./day.js";
 import {
   catalog,
   clock,
@@ -262,17 +262,20 @@ export function buildSchedule(
   const legs = new Map<string, number>();
   const ceiling = Math.min(...trip.caps, trip.budget / members.length);
   const pool = run.pool;
+  const pairing = limit === 2 && !pins.length;
   const planned =
-    pool && limit > 3 && choices.length > pins.length && run.active()
-      ? dayRoute(trip, choices, pins, rain, pool, Math.min(limit, run.toolsLeft - 2))
-      : undefined;
+    pool && pairing && run.active()
+      ? dayPair(trip, choices, rain, pool)
+      : pool && limit > 3 && choices.length > pins.length && run.active()
+        ? dayRoute(trip, choices, pins, rain, pool, Math.min(limit, run.toolsLeft - 2))
+        : undefined;
   if (planned && pool) {
     // Reuse only the exact first leg and default items returned by search_places.
     // Reserve at least one full menu lookup, prioritising lunch and dinner.
     const first = planned[0];
     const initial = first && pool.get(first.id);
     if (first && initial) legs.set(`${trip.origin}:${first.id}`, initial.distance);
-    const menuBudget = run.toolsLeft - (planned.length - 1) - 2;
+    const menuBudget = pairing ? 1 : run.toolsLeft - (planned.length - 1) - 2;
     const food = planned.filter((visit) => meal(visit.category));
     const detailed = food.length ? food.slice(0, menuBudget) : planned.slice(0, 1);
     for (const visit of planned) {
@@ -302,6 +305,12 @@ export function buildSchedule(
       if (stops.length >= limit || !run.active()) break;
       const pinned = pins.includes(id);
       const leg = `${prev}:${id}`;
+      if (pairing && !legs.has(leg)) {
+        if (run.toolsLeft < reserve + 1 + Number(!menus.has(id))) break;
+        const value = run.tool("get_travel_time", { from: prev, to: id }, () => travel(prev, id));
+        if (value === undefined) break;
+        legs.set(leg, value);
+      }
       const gap = legs.get(leg) ?? travel(prev, id);
       const window = slot(
         trip,

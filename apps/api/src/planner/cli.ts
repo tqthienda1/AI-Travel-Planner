@@ -109,7 +109,9 @@ for (const line of readFileSync(file, "utf8")
       [],
       rain,
       members,
-      r.dates.length === 1 ? undefined : 1,
+      // Profile and search are shared. For two days, each day has one
+      // weather, menu, inter-stop leg, cost and validation call.
+      r.dates.length === 1 ? undefined : r.dates.length === 2 ? 2 : 1,
     );
     all.push(...toWire(date, stops, members));
     report.perPerson.forEach((cost, i) => {
