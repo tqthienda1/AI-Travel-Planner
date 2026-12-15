@@ -10,6 +10,24 @@ The [trace recorder](../../apps/api/src/planner/trace.ts) keeps the run ID disti
 
 Validation is `null` when no validation result was obtained. Review and Save apply the backend validator separately from the bounded agent tool calls. Only server-defined codes are logged. Prompts, arguments, model responses, itinerary data, credentials, invitations, member identifiers and group identifiers are excluded. Requests refused before draft ownership is established cannot read or attach to the owner's trace. The [route](../../apps/api/src/planner/routes.ts) does not share logs with group members.
 
+## Public repair on 15 December 2026
+
+The [public planner](https://ai-travel-planner-pa3-hcmus.onrender.com/trips/new) ran [commit 1d28f80](https://github.com/tqthienda1/AI-Travel-Planner/commit/1d28f801fb6eee0f0222775799eac9f8e125e453). At 14:18:55 ICT, one owner requested 08:00–09:30 on 29 December from `p001` with the existing four-person group. The API returned eight suggestions. A local simulation of the proposed choices identified two pins that would need a shorter visit. We then submitted that selection to the public API once. The server handled the repair.
+
+The owner received the same server-generated `x-planner-run-id` on the proposal, confirmation and both reviews. It differed from the supplied test header and the draft key. We matched it to one `planner.ranking` event and four `planner.trace` events in Render. This table omits the identifiers and raw request data.
+
+| Server event | Elapsed since proposal | Observed result |
+| --- | ---: | --- |
+| Ranking | — | Groq HTTP 200, one attempt, zero ranking repairs, no warning. |
+| Proposal | 1,161 ms | Calls 1–3 fetched preferences, weather and places. |
+| Confirmation | 1,465 ms | Pinned `p003` and `p016`, excluded `p121`. Call 7 returned `PIN`. Repair 1 ran and call 10 passed validation. |
+| Review with 01:00 arrival | 1,671 ms | HTTP 200, validation failed with `HOURS` and `TRAVEL`. |
+| Review after restoring times | 1,772 ms | HTTP 200, validation passed with no errors. |
+
+The accepted draft retained `p003` from 08:08 to 08:38 and `p016` from 08:45 to 09:15. It excluded `p121`. The schedule used ten tool calls and one repair, all within the request limits. The two reviews added no agent calls. We left the draft unsaved, checked that the saved-plan count was unchanged and signed out. The [separate four-session check](KAN-30.md) covers Save and duplicate requests.
+
+Ranking and scheduling are different stages. The zero repairs in the ranking event and the one repair in the confirmation trace refer to the same run. The exact shortlist may vary with the model.
+
 ## Local verification on 15 December 2026
 
 ```sh

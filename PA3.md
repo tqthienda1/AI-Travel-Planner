@@ -4,7 +4,7 @@
 
 ## Public demo access
 
-The [deployed revision](https://github.com/tqthienda1/AI-Travel-Planner/commit/39c04b459f2cbf0f869be5dd67f36c560af14cf7) runs Next.js and Fastify on Render Free with PostgreSQL 17 on Neon Free in Singapore. Allow about a minute for the first request after inactivity. The public site uses Groq for ranking. The owner confirmed the **Groq AI** label and two successful ranking events on 15 December. See [KAN-31](https://github.com/tqthienda1/AI-Travel-Planner/pull/23) for the sanitized evidence. Account email uses [Google Apps Script](docs/deployment.md#google-apps-script). Use the four verified demo accounts for group testing.
+The [deployed revision](https://github.com/tqthienda1/AI-Travel-Planner/commit/1d28f801fb6eee0f0222775799eac9f8e125e453) runs Next.js and Fastify on Render Free with PostgreSQL 17 on Neon Free in Singapore. Allow about a minute for the first request after inactivity. The public site uses Groq for ranking. The [latest public trace](docs/evidence/KAN-31-traces.md#public-repair-on-15-december-2026) shows one successful ranking and one schedule repair. Account email uses [Google Apps Script](docs/deployment.md#google-apps-script). Use the four verified demo accounts for group testing.
 
 1. Obtain the assigned demo credentials privately from the operator. Use separate browser profiles. Account 1 owns the shared group.
 2. Sign in and open [the trip page](https://ai-travel-planner-pa3-hcmus.onrender.com/trips/new). Accounts 2–4 should open the owner's invitation and accept it after each fresh sign-in to return to that group.
@@ -18,6 +18,7 @@ On revision `5be30c4`, registration and password recovery sent two messages to a
 
 On 15 December 2026 the team checked the public application using four independent HTTPS sessions. [Detailed account evidence](docs/evidence/KAN-28.md) distinguishes email delivery on Render from the local PostgreSQL reset and session tests.
 
+- **Photo coverage.** The [catalog test](apps/web/tests/venue-photos.test.ts) and local HTTP checks cover all 150 detail pages. Of these, 92 use a venue or building photo and 58 use a labelled illustration. On the deployed site we checked [the city museum](https://ai-travel-planner-pa3-hcmus.onrender.com/places/p004), [the labelled food illustration](https://ai-travel-planner-pa3-hcmus.onrender.com/places/p104) and [all 12 credit groups](https://ai-travel-planner-pa3-hcmus.onrender.com/photo-credits). Both source WebP files matched the repository byte for byte and the optimized image requests returned HTTP 200.
 - **Search.** [Bến Thành at 09:00](https://ai-travel-planner-pa3-hcmus.onrender.com/?category=market&district=Qu%E1%BA%ADn+1&price=2&at=2026-12-27T09%3A00) matched market, District 1 and price level 2 on 27 December. Changing just one filter to museum, District 3, price level 4 or the 22:00 closing time excluded it.
 - **Opening periods.** With the name, district, price and category held constant, the deployed search returned `p002` at 09:00 and 13:00 on Sunday 27 December, excluded it at 11:30 and noon during its break, and excluded it at 09:00 on Monday 28 December when closed.
 - **Browser assets.** A read-only check on 15 December examined the HTML for Home, trip creation and the market detail page and the ten distinct same-origin scripts referenced by those pages. Neither the configured Groq key nor a matching key pattern was found in those responses. This check covers the assets loaded by those pages.
@@ -102,7 +103,7 @@ The owner supplied two Fastify `planner.ranking` events from Render on 15 Decemb
 | 11:38:36.988 | `groq` | 200 | 1 | 0 | `null` |
 | 11:42:56.536 | `groq` | 200 | 1 | 0 | `null` |
 
-The [deployed API](https://github.com/tqthienda1/AI-Travel-Planner/blob/39c04b4/apps/api/src/planner/routes.ts) records `source=groq` only when the provider is enabled, the agent has submitted a prompt, at least eight candidates are available and the run has no warning. The [selection screen](https://github.com/tqthienda1/AI-Travel-Planner/blob/39c04b4/apps/web/app/trips/new/plan-flow.tsx) uses the same live flag for its label.
+The [API for these earlier events](https://github.com/tqthienda1/AI-Travel-Planner/blob/39c04b4/apps/api/src/planner/routes.ts) records `source=groq` only when the provider is enabled, the agent has submitted a prompt, at least eight candidates are available and the run has no warning. The [selection screen](https://github.com/tqthienda1/AI-Travel-Planner/blob/39c04b4/apps/web/app/trips/new/plan-flow.tsx) uses the same live flag for its label.
 
 To reproduce, sign in as the demo group owner, request suggestions and compare the displayed source with the Fastify `planner.ranking` event for that request. In Render, open **Logs** under **Monitor** and search for `planner.ranking` around the time of the request. Record only the timestamp, source, HTTP status, attempt count, repair count and warning. Exclude account details, prompts, credentials and cookies.
 
@@ -117,7 +118,7 @@ To reproduce, sign in as the demo group owner, request suggestions and compare t
 
 ### Correlating web requests
 
-On a build with [per-run tracing](docs/evidence/KAN-31-traces.md), match the owner’s `x-planner-run-id` response header to the `runId` in server-side `planner.ranking` and `planner.trace` events. The local trace example records a failed pin check, repair, successful revalidation, rejected manual edit and idempotent Save. This instrumentation postdates the public ranking examples above.
+On `1d28f80`, the same `x-planner-run-id` header linked the proposal, confirmation and two reviews to the Render `planner.ranking` and `planner.trace` events. The [15 December public run](docs/evidence/KAN-31-traces.md#public-repair-on-15-december-2026) ranked eight choices on the first attempt. A `PIN` error at tool call 7 triggered one scheduling repair. Call 10 passed with both pins retained and the removed place excluded. This run stopped before Save.
 
 ### Local demo and recorded CLI run
 
@@ -161,7 +162,7 @@ node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/trave
 | Criterion | Maximum | Evidence | Before submission |
 | --- | ---: | --- | --- |
 | Search and groups | 20 | [Place tests](apps/web/tests/places.test.ts), [group API](apps/api/src/planner/routes.ts) | [Public checks passed](#public-acceptance-checks). Show the filters and group in the recording. |
-| Agent | 25 | [Loop](apps/api/src/planner/agent.ts), [provider](apps/api/src/planner/provider.ts), [holiday and weather tests](apps/api/tests/weather.test.ts), [fake model tests](apps/api/tests/agent.test.ts), [live requests](runs/pa3-groq/audit.jsonl) | Record the [repair flow](apps/api/tests/repair.test.ts) on the public UI. See [live ranking results](#web-evidence-kan-31). |
+| Agent | 25 | [Loop](apps/api/src/planner/agent.ts), [provider](apps/api/src/planner/provider.ts), [holiday and weather tests](apps/api/tests/weather.test.ts), [fake model tests](apps/api/tests/agent.test.ts), [live requests](runs/pa3-groq/audit.jsonl) | [Live repair verified](docs/evidence/KAN-31-traces.md#public-repair-on-15-december-2026). Include the result in the walkthrough. |
 | Two confirmations | 15 | [Screen](apps/web/app/trips/new/plan-flow.tsx), [two-session tests](apps/api/tests/gates.test.ts) | Record both confirmations and the member’s view before and after Save. |
 | Validator | 20 | [Five checks](apps/api/src/planner/catalog.ts), [rule tests](apps/api/tests/planner.test.ts) | [Public edits and Save checks passed](#public-acceptance-checks). Include a correction in the recording. |
 | Command and eval | 10 | [CLI](apps/api/src/planner/cli.ts), [live run](runs/pa3-groq/) | Re-score from the final submission archive |

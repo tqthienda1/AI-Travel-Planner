@@ -1,5 +1,11 @@
 # AI assistance log
 
+## KAN-37 · Deployment follow-up · 15 December 2026
+
+**Changed.** Codex merged [#29](https://github.com/tqthienda1/AI-Travel-Planner/pull/29), [#30](https://github.com/tqthienda1/AI-Travel-Planner/pull/30) and [#31](https://github.com/tqthienda1/AI-Travel-Planner/pull/31) with merge commits, deployed `1d28f80` on Render and checked two public pages, their image responses and the credit groups. The [public trace](docs/evidence/KAN-31-traces.md#public-repair-on-15-december-2026) links the same run across Groq ranking, a server-side repair and two manual reviews.
+
+**Rejected.** A successful ranking alone would miss a later scheduling repair. We compared the response header with the stage logs and kept the private draft unsaved. We also separated today's offline two-day results from the earlier recorded Groq batch. The score remains 97/100.
+
 ## KAN-37 · Classroom rubric review · 15 December 2026
 
 **Changed.** Codex read the seven-page [Classroom rubric](https://drive.google.com/file/d/1QDGe03cs3aPBDdjNpMAVaNsLCUjW4ldn/view) and checked the seven score bands against the repository and deployment. The self-assessment now claims 97/100. The public search respected both Sunday periods and Monday closure for p002. The browser asset check is documented in [PA3.md](PA3.md#public-acceptance-checks).
