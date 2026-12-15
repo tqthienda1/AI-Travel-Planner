@@ -485,3 +485,9 @@ Date: 2026-11-25 to 2026-11-26 (GMT+7). Owner: Thịnh Nguyễn Đặng Đức.
 
 - Codex replaced the continuous review panel with individual numbered cards. Travel and break times sit between cards. Single-person menus retain their accessible names without repeating a visible participant label.
 - The drop target now accounts for the travel segment above each card. The production web build and 27 simulated checks passed, including dropping into a gap and retaining the order after Save.
+
+## KAN-14 · Render deployment after PR #32 · 15 December 2026
+
+- Codex published [PR #32](https://github.com/tqthienda1/AI-Travel-Planner/pull/32) after local checks passed with 172 Vitest tests and 24 scanner regressions. The owner merged the PR. [CI on main](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/49540311938) passed for merge commit `83a81b2`.
+- Render still followed `KAN-27`, with automatic deployments disabled and `1d28f80` live. At the owner's request, Codex switched the service to `main` and selected **After CI Checks Pass**. Codex used **Deploy latest commit** because selecting a specific commit in the dashboard would disable automatic deployments again.
+- [Render](https://dashboard.render.com/web/srv-dcg36pk9v7es73b1c7l0/deploys/dep-dcgjdlugekts73f70ms0) marked `83a81b2` live after 1 minute 4 seconds. Codex verified the saved branch and trigger after deployment. The four public pages returned 200, the three legacy URLs returned 307, and both an unknown route and a missing place returned 404. This release was triggered manually. A subsequent automatic deployment has yet to be observed.
