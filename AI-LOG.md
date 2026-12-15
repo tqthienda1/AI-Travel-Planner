@@ -1,5 +1,35 @@
 # AI assistance log
 
+## KAN-37 · Self-assessment template · 15 December 2026
+
+**Changed.** Codex checked the [PA#3 assessment](SELF_ASSESSMENT_REPORT.md) against the lecturer’s template, matched the three student IDs and names to the team’s PA#1 documents, and restored the four-column table. The reflection covers demo access, the scheduling deadline and commit scope.
+
+**Rejected.** We kept the seven evidence rows and the original 97/100 claim. The formatting changes do not resolve the three documented limitations.
+
+## KAN-37 · Submission reports after PR #33 · 15 December 2026
+
+**Changed.** Codex pulled main at [fda26c1](https://github.com/tqthienda1/AI-Travel-Planner/commit/fda26c155fb3c31325a3c03800a6e10de3a0e411) into KAN-37 and refreshed the [prototype report](PA3.md) and [seven-criterion assessment](SELF_ASSESSMENT_REPORT.md). The score remains 97/100. Both reports use one [recording section](PA3.md#demo-recording) so the team can add the link later.
+
+**Rejected.** We kept the signed-in production evidence tied to its original runs. A successful CI run alone cannot establish the live revision or a fresh Groq response. The current public page checks covered the Vietnamese routes, eight filter cases and eleven scripts. Both archived reports reproduced byte for byte, and the offline repeat matched the saved plans apart from timing and matched the tool log exactly.
+
+## KAN-37 · Deployment follow-up · 15 December 2026
+
+**Changed.** Codex merged [#29](https://github.com/tqthienda1/AI-Travel-Planner/pull/29), [#30](https://github.com/tqthienda1/AI-Travel-Planner/pull/30) and [#31](https://github.com/tqthienda1/AI-Travel-Planner/pull/31) with merge commits, deployed `1d28f80` on Render and checked two public pages, their image responses and the credit groups. The [public trace](docs/evidence/KAN-31-traces.md#public-repair-on-15-december-2026) links the same run across Groq ranking, a server-side repair and two manual reviews.
+
+**Rejected.** A successful ranking alone would miss a later scheduling repair. We compared the response header with the stage logs and kept the private draft unsaved. We also separated today's offline two-day results from the earlier recorded Groq batch. The score remains 97/100.
+
+## KAN-37 · Classroom rubric review · 15 December 2026
+
+**Changed.** Codex read the seven-page [Classroom rubric](https://drive.google.com/file/d/1QDGe03cs3aPBDdjNpMAVaNsLCUjW4ldn/view) and checked the seven score bands against the repository and deployment. The self-assessment now claims 97/100. The public search respected both Sunday periods and Monday closure for p002. The browser asset check is documented in [PA3.md](PA3.md#public-acceptance-checks).
+
+**Rejected.** The prior draft discounted limited photo coverage and the absence of a live rain event. The rubric requires a detail page with a menu and permits controlled weather tests. We retained deductions for the separate demo credential handoff, a limit reached before any checked draft exists and a mixed-scope commit. The team still needs to attach the recording.
+
+**Model cost.** Groq `openai/gpt-oss-20b`. The recorded run used 11,936 input tokens and 5,126 completion tokens. (11,936 + 5,126) ÷ 12 ≈ 1,422 tokens per plan. Within the verified Groq Free allowance, 1,422 × USD 0 per token = USD 0 per plan for model usage. No live model calls were needed for this review.
+
+## KAN-37 · Offline evidence links · 15 December 2026
+
+Codex replaced six GitHub links in the two reports with relative paths to the four evidence files. Each local file matched its original Git blob. The team retains the recording and final score decisions.
+
 ## KAN-36 · Public checks and test history · 15 December 2026
 
 Long coordinated this pass with Codex. Three agents worked in separate worktrees on PostgreSQL accounts, validator cases and the self-assessment. The parent reviewed their changes, added the group and privacy tests, and ran the public requests. The earlier verification below is Thiện's original work.

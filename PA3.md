@@ -1,55 +1,100 @@
 # PA#3 · AI Travel Planner
 
-**[Public prototype](https://ai-travel-planner-pa3-hcmus.onrender.com/), 15 December 2026.** The revised Classroom deadline is 15 December at 22:00 ICT. The [extension announcement](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/p/OTAyODIxODk0NzUx) supersedes earlier dates. The recording is pending.
+[Public site](https://ai-travel-planner-pa3-hcmus.onrender.com/) · [Trip planner](https://ai-travel-planner-pa3-hcmus.onrender.com/chuyen-di) · [Demo access](#public-demo-access) · [Recording](#demo-recording) · [Run the evaluator](#data-and-reproducibility) · [Self-assessment, 97/100](SELF_ASSESSMENT_REPORT.md)
+
+**CSC13114 · 23KTPM1 · 15 December 2026.** The [Classroom extension](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/p/OTAyODIxODk0NzUx) sets the deadline at 22:00 ICT. The public service must remain available until the PA#4 marks are released.
+
+## Demo recording
+
+**Link pending.** The walkthrough will show one group trip on the public deployment from the initial request through both confirmations and Save, in at most five minutes.
 
 ## Public demo access
 
-The [deployed revision](https://github.com/tqthienda1/AI-Travel-Planner/commit/39c04b459f2cbf0f869be5dd67f36c560af14cf7) runs Next.js and Fastify on Render Free with PostgreSQL 17 on Neon Free in Singapore. Allow about a minute for the first request after inactivity. The public site uses Groq for ranking. The owner confirmed the **Groq AI** label and two successful ranking events on 15 December. See [KAN-31](https://github.com/tqthienda1/AI-Travel-Planner/pull/23) for the sanitized evidence. Account email uses [Google Apps Script](docs/deployment.md#google-apps-script). Use the four verified demo accounts for group testing.
+The team has four verified test accounts with synthetic data. Request the four sign-ins privately from the team. The accounts belong to one group. Each participant needs a separate browser profile so that signing in does not replace another session. Allow about a minute for the first request after Render Free has been idle.
 
-1. Obtain the assigned demo credentials privately from the operator. Use separate browser profiles. Account 1 owns the shared group.
-2. Sign in and open [the trip page](https://ai-travel-planner-pa3-hcmus.onrender.com/trips/new). Accounts 2–4 should open the owner's invitation and accept it after each fresh sign-in to return to that group.
-3. Check the saved plan for 26 December 2026. Only the owner can prepare a new proposal. Check its visibility from another profile before and after Save.
+| Account | Role | How to use it | Cap in the recorded group check |
+| --- | --- | --- | ---: |
+| 1 | Owner | Open **Nhóm của bạn** and copy **Liên kết**. Create and save the plan. | VND 550,000 |
+| 2 | Member | Join the owner's group and compare **Lịch đã lưu** before and after Save. | VND 500,000 |
+| 3 | Member | Join and set a personal cap and interests. | VND 450,000 |
+| 4 | Member | Join and set the lowest cap to test the group limit. | VND 400,000 |
 
-On 15 December, Chrome displayed the Bến Thành search results, [place details](https://ai-travel-planner-pa3-hcmus.onrender.com/places/p079), photograph, menu, map link and source credits. Four independent HTTPS sessions verified sign-in, group membership, draft privacy and access after Save. After a Render service restart, all four signed in again and retrieved the saved plan. See [deployment and account setup](docs/deployment.md).
+After a fresh sign-in, members should open the owner's invitation and choose **Tham gia nhóm**, or paste the link or code into **Vào nhóm**. Each member saves their own settings. The owner refreshes the member list to check the four caps. The amounts above are the values from the [four-session test](docs/evidence/KAN-29.md). The shared account data can change between demonstrations.
 
-On revision `5be30c4`, registration and password recovery sent two messages to a separate test address in the sender's Gmail inbox. Both links pointed to the public origin and had active records in PostgreSQL. This check covered delivery to that mailbox. It did not redeem the links or change a password.
+### Walkthrough
+
+1. Search for [Bến Thành](https://ai-travel-planner-pa3-hcmus.onrender.com/?category=market&district=Qu%E1%BA%ADn+1&price=2&at=2026-12-27T09%3A00#kham-pha), open its [menu and hours](https://ai-travel-planner-pa3-hcmus.onrender.com/dia-diem/p079), then choose **Lập lịch từ điểm này**. The planner prefills the starting point.
+2. In **Thông tin**, set the date, hours and group budget. Choose **Tự động** or a target of 1–12 stops. For a four-person example, enter VND 1,600,000 and use the caps above. The equal share is VND 400,000 per person. Select **Tìm gợi ý**.
+3. In **Chọn điểm**, check the ranking source and the 8–12 suggestions. Pin a place with **Ghim**, exclude another with **Bỏ qua** and press **Xác nhận** before the timer expires. This first confirmation starts scheduling.
+4. In **Xem & lưu**, check the numbered visits, travel and break times, menu items and cost per person. Drag a visit by its handle or use the up and down buttons. An infeasible move leaves the previous order intact. To exercise validation, enter an arrival outside the trip window, press **Kiểm tra lại**, then correct the time and check again.
+5. Refresh the second account's calendar. The new draft must still be private. On the owner account, press **Lưu lịch trình** for the second confirmation. Refresh the member's **Lịch đã lưu** and open the trip date. The saved schedule should appear once.
+
+## Public acceptance checks
+
+### Revision and deployment
+
+[PR #32](https://github.com/tqthienda1/AI-Travel-Planner/pull/32) introduced the current planner. Render marked [`83a81b2`](https://github.com/tqthienda1/AI-Travel-Planner/commit/83a81b217ac41ca4b3cc952722c176febc5e249b) live after a [manual deployment](https://dashboard.render.com/web/srv-dcg36pk9v7es73b1c7l0/deploys/dep-dcgjdlugekts73f70ms0). The service tracks `main` with **After CI Checks Pass** enabled. [PR #33](https://github.com/tqthienda1/AI-Travel-Planner/pull/33) updated only the AI log. All four [CI jobs on `fda26c1`](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/49548391291) passed. Both revisions have the same application code.
+
+Next.js and Fastify run together on Render Free. Neon Free hosts PostgreSQL 17 in Singapore. Google Apps Script handles account mail. The [account evidence](docs/evidence/KAN-28.md) distinguishes public email delivery from local verification and reset tests. See [deployment instructions](docs/deployment.md) for setup.
+
+### Public pages checked on 15 December
+
+| Check | Observed result |
+| --- | --- |
+| Navigation | Home, [trips](https://ai-travel-planner-pa3-hcmus.onrender.com/chuyen-di), [place details](https://ai-travel-planner-pa3-hcmus.onrender.com/dia-diem/p002) and [credits](https://ai-travel-planner-pa3-hcmus.onrender.com/nguon-anh) returned HTTP 200. The three legacy paths returned 307. The trip redirect preserved `origin=p001`. An unknown path and an unknown place returned 404. |
+| Filters | [The history museum at 09:00](https://ai-travel-planner-pa3-hcmus.onrender.com/?q=bao+tang+lich+su&category=museum&district=Qu%E1%BA%ADn+1&price=2&at=2026-12-27T09%3A00#kham-pha) matched museum, District 1 and price level 2. Changing just the category, district or price excluded it. |
+| Opening periods | The same museum appeared at 09:00 and 13:00 on Sunday 27 December. It disappeared at 11:30 and 12:00 during the midday break, and at 09:00 on Monday 28 December when the museum was closed. |
+| Menu and sources | The detail page included the menu, hours and credits for OpenStreetMap, Wikimedia and Open-Meteo. The [catalog tests](apps/web/tests/venue-photos.test.ts) cover 150 places, with 92 venue or building photos and 58 labelled illustrations. Public examples include [p004](https://ai-travel-planner-pa3-hcmus.onrender.com/dia-diem/p004) and [p104](https://ai-travel-planner-pa3-hcmus.onrender.com/dia-diem/p104). |
+| Browser assets | We inspected the 11 distinct same-origin JavaScript files referenced by the four main pages. The scan found no Groq key pattern, server key variable, database connection string or public secret variable in those files. |
+
+### Recorded group and model checks
+
+The following earlier production checks used four independent sessions. The latest public page checks above did not repeat the signed-in writes or call Groq.
+
+- [Invitations and caps](docs/evidence/KAN-29.md). An unknown invitation returned 404. Attempts to edit another person's cap returned 403 `OWN_CAP` in both directions. Reloading the group preserved all four caps.
+- [Two confirmations](docs/evidence/KAN-30.md). The owner received 12 live choices, pinned `p003` and removed `p136`. Early Save returned 409. A guest could neither confirm nor save the private draft. No new schedule appeared for the guest before Save.
+- [Direct Save checks](docs/evidence/KAN-34.md). Invalid hours, unknown places, invented items and insufficient travel time produced matching review errors and HTTP 422 on Save. After correction, the six-stop itinerary cost VND 340,000 each, or VND 1,360,000 against a VND 1,600,000 group budget. Four members saw one additional plan after two identical saves. The cap, group-total and rain failures were exercised in controlled tests.
+- [Public repair trace](docs/evidence/KAN-31-traces.md#public-repair-on-15-december-2026). On `1d28f80`, the same run ID linked Groq ranking, a failed pin check at tool call 7, a successful repair at call 10 and two manual reviews. The team left this draft unsaved.
 
 ## Run the prototype
 
-Use Node 22 and pnpm 9.12.0. Run `pnpm install --frozen-lockfile` and `pnpm check`. Configure [PostgreSQL](docs/accounts.md), then start `pnpm dev:api` and `pnpm dev:web` in two terminals. Open [the planner](http://localhost:3000/trips/new). The website proxies JSON requests to Fastify on port 3001.
+Use Node.js 22 and pnpm 9.12.0. Run `pnpm install --frozen-lockfile` and `pnpm check` from the repository root. Configure [local PostgreSQL and mail](docs/accounts.md), start `pnpm dev:api` and `pnpm dev:web` in separate terminals, then open [the local planner](http://localhost:3000/chuyen-di). Use **Đăng nhập** then **Đăng ký** and verify the address in the [configured inbox](docs/accounts.md#email-delivery). The default local setup ranks places offline.
 
-1. From Home, try searching for Bến Thành. Check the details and menu. Start a trip and select a specific place for the starting point.
-2. Register using **Đăng nhập** and **Đăng ký**. Verify the email using the [configured inbox](docs/accounts.md#email-delivery). Open the group invitation in three separate browser profiles. Sign in with a different verified account in each, accept the invitation and set a cap, then refresh the owner's member list.
-3. Choose a date, hours and total budget. Request suggestions, pin one place, remove another and confirm. Review the generated times, menu choices and cost per person. Change one time, recheck and correct any violation.
-4. Refresh the second browser before and after Save. Only the saved schedule should appear. The browser's local form draft never publishes a schedule.
-
-Accounts, sessions, group preferences and saved schedules survive API restarts in PostgreSQL. Private proposals expire after one hour or an API restart. The current web form covers a single day. The CLI supports the one- and two-day dev requests. The web and CLI use the same [schedule repair loop](apps/api/src/planner/agent.ts).
+PostgreSQL persists accounts, sessions, group preferences and saved schedules. Private proposals expire after one hour or an API restart. The browser stores form fields and trip titles per account on that device. Titles do not appear on another device. Group members see the saved itinerary through the backend.
 
 ### Full-day coverage
 
-The local web planner accepts `stopCount` as `"auto"` or an integer from 1 to 12. For 8–12 requested visits, the shortlist favors shorter, affordable stops. The [scheduler](apps/api/src/planner/day.ts) works forward from arrival times and can finish early. A target is a preference. Pins must be included, and removed places never re-enter the route. Opening hours, rain, participant caps, limited choices and travel can shorten a plan.
+The web form plans one day. `stopCount` is either `"auto"` or an integer from 1 to 12. For 8–12 visits the shortlist favors shorter, affordable options. The owner can pin up to the target or, in automatic mode, every suggested place. The [scheduler](apps/api/src/planner/day.ts) works forward from arrival times, normally allowing 5–9 minutes between travel and the next visit. It can remove optional breaks or finish early. If fewer stops fit, the review shows the shortfall. A missing pin blocks confirmation.
 
-The server reuses exact directed travel times already computed while comparing routes. It checks the longest inter-stop leg with a single `get_travel_time` call using the published `from` and `to` arguments. For a 12-stop route, three proposal calls and this travel lookup leave up to six detailed menu calls and two final calls for cost and validation. The validator independently checks every leg. The [stop-count tests](apps/api/tests/stop-count.test.ts) exercise all twelve targets and the shared call limit.
+The server reuses directed travel times from route search and checks the longest inter-stop leg separately with `get_travel_time`. Three proposal calls, one travel lookup, up to six menu calls, cost calculation and validation fit within 12 calls. In the [stop-count tests](apps/api/tests/stop-count.test.ts), a 12-food-stop case used exactly 12 calls. A separate offline 12-stop example used eight calls. The final validator checks every leg independently.
 
-The CLI and older requests without a stop preference retain the previous scheduling policy. For a single-day window of at least eight hours, it aims for five to seven distinct stops spread across the requested hours. Period suggestions include travel from the origin. Groq ranks the candidates. The server retains up to 96 partial routes per step for each stop count and compares completed routes across counts. A shorter route can win on evening coverage, meal timing, ranking, variety, travel or idle time.
+The [review screen](apps/web/app/trips/new/stop-list.tsx) keeps each stop's menu items and visit length when the owner reorders the trip. The server accepts only a permutation of the confirmed stops, recalculates times and checks the new order. [Reorder tests](apps/api/tests/reorder.test.ts) cover rejected changes, a wait for dry weather, edited items and privacy until Save. Manual review and Save use backend validation outside the agent loop.
 
-Place search retains each default item and the travel time from the starting point on the server. Scheduling reuses the first leg, looks up subsequent legs and prioritises detailed menus for meals. It reserves calls for cost calculation and validation. Seven stops can fit in 12 calls. Short windows keep the compact flow. The two-day CLI path shares profile and place search across dates. Each day can use one weather lookup, one detailed menu, one directed inter-stop travel lookup, cost calculation and validation. Two dates therefore fit in 2 + 2 × 5 = 12 calls. The first leg and the other default item come from the same search. If the second stop cannot fit the time or spending limit, the scheduler can retain a single checked stop.
-
-Run `pnpm exec vitest run apps/api/tests/full-day.test.ts` for [coverage tests](apps/api/tests/full-day.test.ts), including the Bến Thành regression and the private web draft.
+The [CLI](apps/api/src/planner/cli.ts) and older callers that omit the target retain the original scheduling policy. For a single day of at least eight hours, that policy aims for five to seven stops across the requested window. The [two-day CLI](apps/api/tests/two-day-cli.test.ts) shares the profile and search calls. Each day has a weather lookup, a menu lookup, one directed travel lookup, cost and validation, for at most 2 + 2 × 5 = 12 calls. The second stop may drop out if time or spending limits require it.
 
 ### Schedule repair (KAN-33)
 
-One request shares **two repair rounds, 12 tool calls and 90 seconds** across ranking and scheduling, including multiple CLI dates. On the web, the run clock starts before the weather request and continues while the owner selects places. A failed ranking consumes a repair before the next model attempt. Only an explicit selection starts scheduling. The server checks the first draft, then uses the errors to shorten visits, try missed pins first or choose a cheaper food or drink of the same kind. It never substitutes a concession ticket. Repairs may omit optional stops but cannot confirm a draft with a missing pin or a removed place.
+One request shares **two repair rounds, 12 tool calls and 90 seconds** across ranking and scheduling, including both CLI dates. The web timer starts before the weather request and runs during place selection. A failed ranking consumes a repair before another model attempt. A failed schedule check may trigger shorter visits, a different pin order or a cheaper food or drink of the same kind. The code never substitutes a concession ticket.
 
-Each revised draft gets a new `validate_plan` call, which recalculates costs on the server. Identical menu and directed travel lookups can be reused within that build. If the remaining calls cannot cover the required lookups and validation, the agent stops. A warning or unresolved error blocks confirmation and Save. A corrected itinerary is still private until the owner presses Save and the backend checks it again. Manual edits and Save do not trigger automatic rewrites.
+Each schedule repair calls `validate_plan` again and recalculates costs on the server. The [repair loop](apps/api/src/planner/agent.ts) keeps the [best checked draft](apps/api/tests/best-draft.test.ts) with its own errors and costs. If the limit arrives before any schedule has been checked, the owner sees the selection and a red warning. A warning or unresolved validation error blocks Save. The owner can press **Làm lại** to restart. The [repair tests](apps/api/tests/repair.test.ts) cover late selection, changed caps and shared limits.
 
-When a repair fails, the server keeps the [best checked draft](apps/api/tests/best-draft.test.ts) with its own costs and errors. It prefers a valid plan, then nonempty attempts with fewer errors, more pins, more stops and lower cost in that order. A warning keeps the result private. If no check finished, the owner can still see the selected places and restart.
+### Backend validation
 
-Step 2 shows the approximate time left for both selection and scheduling. The server enforces the deadline even if the browser timer lags. If it expires, use **Làm lại** to request fresh suggestions. The one-hour draft lifetime does not extend the 90-second limit.
+The [API](apps/api/src/planner/routes.ts) derives membership from the session. The [validator](apps/api/src/planner/catalog.ts) checks every manual edit submitted for review and checks again on Save. Review can return HTTP 200 with rule errors. Invalid saves return 422. A missing session returns 401, another member's private draft returns 403 and a premature Save returns 409. A repeated accepted Save returns the original plan.
 
-Run `pnpm exec vitest run apps/api/tests/repair.test.ts` for the [fake ranking and Fastify tests](apps/api/tests/repair.test.ts). They cover reordering a morning pin before an afternoon visit, finding a cheaper drink after a cap cut with no pins, shared limits and both confirmation gates.
+| Rule | Backend check | Error codes |
+| --- | --- | --- |
+| V1 | Each place exists and each person selects an item from that place's menu. | `PLACE`, `ITEM` |
+| V2 | Each visit fits one opening period and the trip window. | `HOURS` |
+| V3 | Each gap covers directed motorbike travel, including the trip from the origin. | `TRAVEL` |
+| V4 | Each person's total stays within the lowest applicable cap and all spending fits the group budget. | `CAP`, `TOTAL` |
+| V5 | Each forecast hour of an outdoor visit within seven days has rain probability at most 60%. | `RAIN`, `FORECAST` |
+
+The [direct Save tests](apps/api/tests/validator-save.test.ts) compare review and Save errors and verify that rejected changes remain private. The [eligibility tests](apps/api/tests/candidate-eligibility.test.ts) exclude places missing hours, a ticket price or a menu before ranking.
 
 ## Data and reproducibility
+
+Run the [agent command](README.md#local-development) from the repository root with the frozen dependencies installed. It takes a data directory, a requests file and a fresh output folder. The default run needs no model credentials and writes `plans.jsonl`, `tool-log.jsonl` and `audit.jsonl`.
 
 The checked release is [50d277c](https://github.com/DuyITLOR/ai-travel-planner/tree/50d277c98b1d2ab16016517033f3188ac5a56fa6/data). It contains 150 places, 602 items and 150 directed travel nodes. The frozen weather file is copied from the [class dev set](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/m/OTAyODI5NzAyODA3/details). The CLI verifies the three pinned catalog files and reads weather from the supplied folder. It never fetches a forecast. The web API requests Open-Meteo within the seven-day window and excludes outdoor stops if the forecast cannot be loaded.
 
@@ -68,7 +113,18 @@ The refreshed [offline run](runs/pa3-offline/report.json) used a clean worktree 
 | [Offline](runs/pa3-offline/report.json) | 12/12 | 54 | 134/134 | 0 | 0 | 0.032 s | 0.058 s | 12 |
 | [Groq](runs/pa3-groq/report.json) | 12/12 | 49 | 134/134 | 0 | 0 | 2.072 s | 2.183 s | 12 |
 
-Use a fresh output directory for each run. These results supersede the earlier 32-stop runs. The scorer measures validity and tool structure. It does not assess recommendation quality or the web confirmations. The [two-day regression](apps/api/tests/two-day-cli.test.ts) checks that d04 and d10 each have two stops per day offline. The earlier live Groq batch still records one stop per day for those requests. Its scores describe that revision only. Recheck the merged submission and its extracted archive before hand-in.
+### Reproduction check
+
+On the branch updated from `fda26c1` we re-scored both archived runs using the [published evaluator](data/travel-eval/eval.mjs). Each regenerated JSON report matched its committed report byte for byte. A fresh offline run reproduced all 12 plans after excluding elapsed seconds and matched all 134 tool records. The table above reports the original timings.
+
+The [offline run](runs/pa3-offline/) has two visits per day for `d04` and `d10`. The [recorded Groq run](runs/pa3-groq/) predates the two-day improvement and has one visit per day for those requests. The evaluator checks feasibility and tool structure. The [group tests](apps/api/tests/gates.test.ts) and [privacy tests](apps/api/tests/review-privacy.test.ts) cover the two confirmations separately.
+
+To verify the submitted ZIP, extract it and run the following commands from its root. Compare each new JSON file with `report.json` in the corresponding run folder.
+
+```sh
+node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/travel-eval/dev-set/requests.jsonl --plans runs/pa3-groq/plans.jsonl --tools runs/pa3-groq/tool-log.jsonl --json runs/recheck-groq.json
+node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/travel-eval/dev-set/requests.jsonl --plans runs/pa3-offline/plans.jsonl --tools runs/pa3-offline/tool-log.jsonl --json runs/recheck-offline.json
+```
 
 ### Holidays and rain
 
@@ -82,85 +138,36 @@ Day one is the request's `asOf` date or today in Ho Chi Minh City. Through day s
 
 ### Web evidence (KAN-31)
 
-**Local verification, 15 December 2026.** The [ranking tests](apps/api/tests/kan31.test.ts) replace the HTTP transport. They check that the model receives only catalog places and allowed interests, that a model-supplied total fails the strict response schema, and that the server recomputes costs from the menu. The [agent](apps/api/src/planner/agent.ts) restricts the run to get_profile, search_places, get_menu, get_travel_time, get_weather, compute_cost and validate_plan.
+Groq `openai/gpt-oss-20b` ranks eligible places and proposes periods. The [server](apps/api/src/planner/agent.ts) validates the ranking schema, checks IDs and rating counts, builds the schedule and calculates costs. The model receives only place information and allowed interests. Names, email addresses, account IDs, budgets and credentials stay out of the prompt.
 
-Run `pnpm exec vitest run apps/api/tests/kan31.test.ts apps/api/tests/full-day.test.ts apps/api/tests/repair.test.ts`. All 32 tests passed on ac5b69e, including rejection of a thirteenth tool call, fallback after two failed repairs, and cancellation at the original 90-second deadline. These cases use fake providers.
+The seven tools are `get_profile`, `search_places`, `get_menu`, `get_travel_time`, `get_weather`, `compute_cost` and `validate_plan`. [Fake-provider tests](apps/api/tests/kan31.test.ts) cover invalid output, provider failure and the shared limits. The server validates arguments before dispatch.
 
-**Public verification.** On 15 December, the owner updated the Render environment for [39c04b4](https://github.com/tqthienda1/AI-Travel-Planner/commit/39c04b459f2cbf0f869be5dd67f36c560af14cf7) and tested the [public planner](https://ai-travel-planner-pa3-hcmus.onrender.com/trips/new). The selection screen showed **Groq AI** with four ratings per candidate and no fallback warning. The request used origin p014, 26 December 2026, 08:00–18:00 and a group budget of VND 2,000,000. The first suggestion was the Ho Chi Minh City Museum of Fine Arts.
-
-The owner supplied two Fastify `planner.ranking` events from Render on 15 December 2026. Both show that the server accepted Groq rankings without fallback. The screenshot does not display a request ID, so it cannot distinguish the two events.
-
-| Time in Vietnam (UTC+7) | source | lastHttpStatus | attempts | repairs | warning |
-| --- | --- | ---: | ---: | ---: | --- |
-| 11:38:36.988 | `groq` | 200 | 1 | 0 | `null` |
-| 11:42:56.536 | `groq` | 200 | 1 | 0 | `null` |
-
-The [deployed API](https://github.com/tqthienda1/AI-Travel-Planner/blob/39c04b4/apps/api/src/planner/routes.ts) records `source=groq` only when the provider is enabled, the agent has submitted a prompt, at least eight candidates are available and the run has no warning. The [selection screen](https://github.com/tqthienda1/AI-Travel-Planner/blob/39c04b4/apps/web/app/trips/new/plan-flow.tsx) uses the same live flag for its label.
-
-To reproduce, sign in as the demo group owner, request suggestions and compare the displayed source with the Fastify `planner.ranking` event for that request. In Render, open **Logs** under **Monitor** and search for `planner.ranking` around the time of the request. Record only the timestamp, source, HTTP status, attempt count, repair count and warning. Exclude account details, prompts, credentials and cookies.
-
-| Web result | Event `source` | Interpretation |
-| --- | --- | --- |
-| Groq AI | `groq` | The server accepted a provider ranking. Verify a successful `lastHttpStatus`, at least one attempt and no warning. |
-| Gợi ý cục bộ, with a warning | `fallback` | The local shortlist replaced an unsuccessful provider result. Even HTTP 200 can return an invalid ranking. |
-| Gợi ý cục bộ, no warning | `offline` | Groq was disabled. |
-| Too few choices | `unavailable` | No usable shortlist was returned. |
-
-`attempts` counts ranking attempts. An HTTP retry within one attempt does not increase that count. `lastHttpStatus` is the latest status recorded by the adapter, or null if none was recorded. A malformed HTTP 200 response retains its status and triggers fallback. The event describes ranking only. Validation and Save are separate steps.
+| Production evidence | What it establishes |
+| --- | --- |
+| [Early ranking on `39c04b4`](https://github.com/tqthienda1/AI-Travel-Planner/blob/39c04b4/apps/api/src/planner/routes.ts) | At 11:38:36 and 11:42:56 ICT on 15 December, the owner recorded two `planner.ranking` events with `source=groq`, HTTP 200, one attempt each and no warnings. The screen showed **Groq AI** and four ratings per suggestion. The screenshot alone cannot identify which request it shows. |
+| [Correlated run on `1d28f80`](docs/evidence/KAN-31-traces.md#public-repair-on-15-december-2026) | At 14:18:55 ICT a single run ID connected proposal, confirmation and two reviews. The first provider ranking succeeded. Scheduling required one repair to keep both pins. A manual edit then failed `HOURS` and `TRAVEL`, and correction cleared both errors. |
 
 ### Correlating web requests
 
-On a build with [per-run tracing](docs/evidence/KAN-31-traces.md), match the owner’s `x-planner-run-id` response header to the `runId` in server-side `planner.ranking` and `planner.trace` events. The local trace example records a failed pin check, repair, successful revalidation, rejected manual edit and idempotent Save. This instrumentation postdates the public ranking examples above.
+Match the `x-planner-run-id` response header to `planner.ranking` and `planner.trace` in Render logs. The [trace guide](docs/evidence/KAN-31-traces.md) explains the difference between ranking attempts, repairs and cumulative tool calls. Share only redacted results.
+
+| Current UI | Ranking source | Meaning |
+| --- | --- | --- |
+| **Groq AI** | `groq` | The server accepted the ranking. Check for a successful provider status and no warning. |
+| **Gợi ý có sẵn** with a warning | `fallback` | The server displayed local alternatives after a failed attempt. The draft cannot be saved. |
+| **Gợi ý có sẵn** without a warning | `offline` | Live ranking was disabled. |
+| Too few eligible places | `unavailable` | Fewer than eight candidates were available. |
 
 ### Local demo and recorded CLI run
 
-To run the Groq website alongside the offline demo, open two PowerShell terminals at the repository root. Use the private profile below. Only the API process loads it.
+The [Groq audit](runs/pa3-groq/audit.jsonl) contains 14 successful model responses for 12 requests covering 14 days. The [plans](runs/pa3-groq/plans.jsonl) and [tool log](runs/pa3-groq/tool-log.jsonl) are the inputs to the [committed evaluation](runs/pa3-groq/report.json). The recorded batch used (11,936 input + 5,126 completion tokens) ÷ 12 ≈ 1,422 tokens per plan. Within the verified free allowance, 1,422 × USD 0 per token = **USD 0 per plan** for model usage. This excludes hosting and assumes no paid fallback. See the [cost policy](README.md#model-cost-and-zero-spend-policy).
 
-```powershell
-# Terminal 1
-$env:PORT = "3003"
-pnpm dev:api:groq
-```
-
-```powershell
-# Terminal 2
-$env:PLANNER_API_ORIGIN = "http://127.0.0.1:3003"
-pnpm --filter @ai-travel-planner/web exec next dev --hostname 127.0.0.1 --port 3002
-```
-
-Visit [the local Groq planner](http://localhost:3002/trips/new). Successful live suggestions carry the label **Groq AI**. Use a separate browser profile if you also need a session on the offline demo. Cookies are shared across ports on the same host.
-
-The [published scorer](data/travel-eval/eval.mjs) passed the [live plans](runs/pa3-groq/plans.jsonl) and [tool records](runs/pa3-groq/tool-log.jsonl). The [audit](runs/pa3-groq/audit.jsonl) records 14 HTTP 200 responses for 14 requested days, with no warning or offline substitution. The batch used 11,936 input tokens and 5,126 completion tokens, or 17,062 tokens in total. The mean was about 1,422 tokens per plan. Per-plan times exclude quota waits between independent requests. The CLI and the public website are separate evidence.
-
-Use the server-side model `openai/gpt-oss-20b`. For a local run, store only `GROQ_API_KEY` and `GROQ_MODEL` in `~/.config/ai-travel-planner/groq.env` outside this repository. Keep the credential out of chat, Git and the web environment. Verify the account is free before use. The budget is USD 0. At a verified free rate, up to three ranking attempts for a one-day request cost at most 3 × USD 0. Paid usage is outside scope. No live cost has been measured.
-
-After approval, use `pnpm dev:api:groq` in place of the offline API. For a live dev run use a fresh directory and inspect every warning and prompt before including any output in Git.
-
-```sh
-pnpm agent:groq data/atp-data-export data/travel-eval/dev-set/requests.jsonl runs/groq-repeat
-node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/travel-eval/dev-set/requests.jsonl --plans runs/groq-repeat/plans.jsonl --tools runs/groq-repeat/tool-log.jsonl --json runs/groq-repeat/report.json
-```
-
-Re-score the saved files after extracting the submission. Run these commands at the project root without model credentials. Compare the generated reports with the committed reports in the corresponding run directories. No network request is needed.
-
-```sh
-node data/travel-eval/eval.mjs --data data/atp-data-export --check-data
-node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/travel-eval/dev-set/requests.jsonl --plans runs/pa3-groq/plans.jsonl --tools runs/pa3-groq/tool-log.jsonl --json runs/recheck-groq.json
-node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/travel-eval/dev-set/requests.jsonl --plans runs/pa3-offline/plans.jsonl --tools runs/pa3-offline/tool-log.jsonl --json runs/recheck-offline.json
-```
+For a separately approved live demo, configure the private server profile described in the [README](README.md#local-development). Run `pnpm dev:api:groq` in place of `pnpm dev:api`. For a new live CLI run, use `pnpm agent:groq data/atp-data-export data/travel-eval/dev-set/requests.jsonl runs/groq-repeat` with a fresh output folder. Keep credentials outside the repository and out of the web process. Neither the offline checks nor re-scoring requires a live request.
 
 ## Evidence and outstanding work
 
-| Criterion | Maximum | Local evidence | Required before submission |
-| --- | ---: | --- | --- |
-| Search and groups | 20 | [Place tests](apps/web/tests/places.test.ts), [group API](apps/api/src/planner/routes.ts) | Verify invitations and search on the public deployment with four accounts |
-| Agent | 25 | [Loop](apps/api/src/planner/agent.ts), [provider](apps/api/src/planner/provider.ts), [holiday and weather tests](apps/api/tests/weather.test.ts), [fake model tests](apps/api/tests/agent.test.ts), [live requests](runs/pa3-groq/audit.jsonl) | Record the [repair flow](apps/api/tests/repair.test.ts) on the public UI. See [live ranking results](#web-evidence-kan-31). |
-| Two confirmations | 15 | [Screen](apps/web/app/trips/new/plan-flow.tsx), [two-session tests](apps/api/tests/gates.test.ts) | Record the end-to-end flow on desktop and check mobile layout |
-| Validator | 20 | [Five checks](apps/api/src/planner/catalog.ts), [rule tests](apps/api/tests/planner.test.ts) | Repeat invalid edits and direct Save requests against the deployment |
-| Command and eval | 10 | [CLI](apps/api/src/planner/cli.ts), [live run](runs/pa3-groq/) | Re-score from the final submission archive |
-| Test history | 5 | Validator tests `877e015`, limit tests `db8632b`, access tests `8faf261` | Keep original commits through review |
-| AI log | 5 | [AI log](AI-LOG.md) | Add any subsequent deployment changes |
+The [self-assessment](SELF_ASSESSMENT_REPORT.md) maps all seven criteria to evidence and explains the three deductions. The [AI log](AI-LOG.md) records the implementation and checks. On a clean checkout of the application revision `83a81b2`, `pnpm check` passed lint, formatting, all three package type checks, 172 Vitest tests, 24 scanner regressions and the secret scan.
 
-The planner uses JSON POST requests under `/planner`. The `cap` action returns 403 for a different member. The `save` action returns 401 without a session, 403 for another user's draft, 409 before confirmation and 422 with rule codes for invalid changes. A retry of a saved draft returns its existing result. PA#2's contract route uses a separate fixture store.
-
-Before hand-in, complete the evidence-based PA#3 self-assessment, record the demo in at most five minutes, then review the PR and checks. Tag the approved submission `pa3`, push the tag and package the repository including `.git`. Use the sorted student IDs and the self-assessed total in the ZIP name. Keep the deployment available until PA#4 marks are released.
+- Check that the marker can open the [recording](#demo-recording) and sign in with all four demo accounts.
+- After review and merge, check CI and the public service. Tag the approved submission commit `pa3` and push the tag. Keep the repository public.
+- Package the repository including `.git` in one ZIP. Keep `PA3.md`, `AI-LOG.md` and `SELF_ASSESSMENT_REPORT.md` in English at the repository root. Name it `<StudentID1>-<StudentID2>-<StudentID3>_97.zip` with the IDs in ascending order if the score remains 97. Re-score the extracted copy. One team member submits through [Classroom](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/a/OTAyMTAyNzQ2NjE4/details) using their student account.
