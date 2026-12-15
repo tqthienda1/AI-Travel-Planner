@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
+import { buildSchedule, propose, Run } from "../src/planner/agent.js";
 
 type Wire = { place: string; date: string; items: { item: string }[] };
 type Plan = { requestId: string; stops: Wire[]; toolCalls: number };
@@ -14,6 +15,33 @@ type Call = {
   args: { from?: string; to?: string; place?: string; stops?: Wire[] };
 };
 const root = fileURLToPath(new URL("../../../", import.meta.url));
+
+it("keeps a checked single visit instead of exceeding the day allocation", async () => {
+  const run = new Run();
+  const trip = {
+    date: "2026-12-14",
+    origin: "p014",
+    start: "08:00",
+    end: "17:00",
+    budget: 120000,
+    caps: [90000, 60000],
+  };
+  const choices = await propose(run, trip, [["history"], ["history"]], null);
+  const pair = choices.filter((c) => c.id === "p001" || c.id === "p004");
+  expect(pair).toHaveLength(2);
+  const result = buildSchedule(run, trip, pair, [], null, ["a", "b"], 2);
+  expect(result.stops).toHaveLength(1);
+  expect(result.report).toMatchObject({ errors: [], total: 120000, perPerson: [60000, 60000] });
+  expect(run.log.map((c) => c.tool)).toEqual([
+    "get_profile",
+    "get_weather",
+    "search_places",
+    "get_menu",
+    "compute_cost",
+    "validate_plan",
+  ]);
+  expect(run.warning).toBe("");
+});
 
 it("spreads two-day CLI requests over distinct visits within one logged budget", () => {
   const out = mkdtempSync(join(tmpdir(), "planner-pair-"));
