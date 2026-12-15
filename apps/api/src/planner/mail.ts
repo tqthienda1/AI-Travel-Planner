@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -40,7 +41,7 @@ export function mailFailure(error: unknown) {
   };
 }
 
-export function mailSettings(env: Record<string, string | undefined>) {
+function appOrigin(env: Record<string, string | undefined>) {
   const production = env.NODE_ENV === "production";
   let origin: URL;
   try {
@@ -48,6 +49,25 @@ export function mailSettings(env: Record<string, string | undefined>) {
   } catch {
     throw new Error("Check server mail settings.");
   }
+  if (
+    origin.username ||
+    origin.password ||
+    origin.pathname !== "/" ||
+    origin.search ||
+    origin.hash ||
+    (origin.protocol !== "https:" &&
+      (production ||
+        origin.protocol !== "http:" ||
+        !["127.0.0.1", "localhost"].includes(origin.hostname)))
+  ) {
+    throw new Error("Check server mail settings.");
+  }
+  return origin.origin;
+}
+
+export function mailSettings(env: Record<string, string | undefined>) {
+  const production = env.NODE_ENV === "production";
+  const origin = appOrigin(env);
   const host = env.SMTP_HOST?.trim() || (production ? "" : "127.0.0.1");
   const port = Number(env.SMTP_PORT?.trim() || (production ? 587 : 1025));
   const from = env.SMTP_FROM?.trim() || (production ? "" : "planner@example.test");
@@ -56,34 +76,63 @@ export function mailSettings(env: Record<string, string | undefined>) {
   const loopback = !production && ["127.0.0.1", "localhost"].includes(host);
   if (
     !host ||
-    origin.username ||
-    origin.password ||
-    origin.pathname !== "/" ||
-    origin.search ||
-    origin.hash ||
     !Number.isInteger(port) ||
     port < 1 ||
     port > 65535 ||
     !z.string().email().safeParse(from).success ||
-    Boolean(user) !== Boolean(pass) ||
-    (origin.protocol !== "https:" &&
-      (production ||
-        origin.protocol !== "http:" ||
-        !["127.0.0.1", "localhost"].includes(origin.hostname)))
-  ) {
+    Boolean(user) !== Boolean(pass)
+  )
     throw new Error("Check server mail settings.");
-  }
-  return { origin: origin.origin, host, port, from, user, pass, loopback };
+  return { origin, host, port, from, user, pass, loopback };
 }
 
-export function smtpMailer(): SendMail {
-  const production = process.env.NODE_ENV === "production";
+function appsScriptMailer(url: string, secret: string, origin: string): SendMail {
+  if (
+    !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url) ||
+    secret.length < 32 ||
+    !origin.startsWith("https://")
+  ) {
+    throw new Error("Check Apps Script mail settings.");
+  }
+  return async ({ email, purpose, token }) => {
+    const payload = JSON.stringify({ email, purpose, token, origin, timestamp: Date.now() });
+    const signature = createHmac("sha256", secret).update(payload).digest("base64");
+    const signal = AbortSignal.timeout(20000);
+    try {
+      let response = await fetch(url, {
+        method: "POST",
+        redirect: "manual",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ payload, signature }),
+        signal,
+      });
+      // ContentService redirects to a single-use URL. Never forward the signed POST.
+      if (response.status === 302 || response.status === 303) {
+        const target = new URL(response.headers.get("location") ?? "");
+        if (
+          target.origin !== "https://script.googleusercontent.com" ||
+          target.username ||
+          target.password
+        )
+          throw new Error();
+        response = await fetch(target, { redirect: "error", signal });
+      }
+      if (!response.ok || (await response.text()).trim() !== "sent") throw new Error();
+    } catch {
+      throw new Error("Account email delivery failed.");
+    }
+  };
+}
+
+export function accountMailer(env: NodeJS.ProcessEnv = process.env): SendMail {
+  const production = env.NODE_ENV === "production";
   const file = join(homedir(), ".config", "ai-travel-planner", "mail.env");
   const local = !production && existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {};
-  const { origin, host, port, from, user, pass, loopback } = mailSettings({
-    ...local,
-    ...process.env,
-  });
+  const settings = { ...local, ...env };
+  const url = settings.APPS_SCRIPT_URL?.trim() ?? "";
+  const secret = settings.APPS_SCRIPT_SECRET?.trim() ?? "";
+  if (url || secret) return appsScriptMailer(url, secret, appOrigin(settings));
+  const { origin, host, port, from, user, pass, loopback } = mailSettings(settings);
   const transport = nodemailer.createTransport({
     host,
     port,

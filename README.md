@@ -100,6 +100,8 @@ pnpm agent data/atp-data-export data/travel-eval/dev-set/requests.jsonl runs/loc
 
 For a production build, run `pnpm --filter @ai-travel-planner/web build` and `pnpm --filter @ai-travel-planner/web start`.
 
+For the [single-service PA#3 deployment](docs/deployment.md), run `pnpm build` and `pnpm start` from the repository root. This starts both Next.js and Fastify.
+
 Start the API server in watch mode:
 
 ```bash
@@ -151,6 +153,8 @@ Every value in `.env.example` is deliberately empty. Keep private values outside
 | `PORT` | API listen port; defaults to `3001` when unset |
 | `DATABASE_URL` | Server-only PostgreSQL connection string |
 | `APP_ORIGIN` | Trusted website origin for account links, including the local web port |
+| `APPS_SCRIPT_URL` | Deployed Google Apps Script HTTPS endpoint for account mail, ending in `/exec` |
+| `APPS_SCRIPT_SECRET` | Server-only HMAC key shared with Script Properties. See [mail setup](docs/deployment.md#google-apps-script) |
 | `SMTP_HOST` | Outgoing mail server. Development defaults to local Mailpit |
 | `SMTP_PORT` | SMTP port, 1025 for Mailpit, 465 for implicit TLS or 587 for STARTTLS |
 | `SMTP_FROM` | Sender email address |
