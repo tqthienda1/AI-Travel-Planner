@@ -68,6 +68,14 @@ Owner: Trần Quốc Thiện. Scope: Wave-1 local verification of accounts/Postg
 - Replaced the pre-repair results and updated [PA3.md](PA3.md#kan-35-results-on-15-december-2026). Checked all 12 request IDs, the seven tool names, prompt fields, provider statuses and per-plan limits. Both reports passed with 134 valid tool records, zero violations and zero over-budget plans.
 - Rejected carrying over the old 32-stop count or using CLI responses as proof of a live web request. The refreshed Groq plans have 49 stops. Final submission archive verification remains separate from this revision's checks.
 
+## KAN-33 · Best checked draft and two-day scheduling · 15 December 2026
+
+**Changed.** The Codex scheduling agent reproduced loss of an earlier checked draft and failure to use the reserved validation calls in `2e17801`. Commit `a277e38` compares checked attempts while retaining their own reports. Warnings still block confirmation and Save. If a deadline arrives before the first check, the private selection remains visible without presenting an unchecked itinerary.
+
+**Rejected.** Simply raising the two-day stop count would exhaust the shared tool budget. Tests `cb7a762` and `4aeb905` cover two visits per day and the one-visit fallback under a tight cap. Commit `2964410` reuses exact first-leg and standard menu data from search. It requests an inter-stop travel time, uses a detailed menu once per pair and reserves cost and validation on both dates.
+
+**Evidence.** A clean offline run on `2964410` passed 12/12 requests with 54 stops and 134/134 valid tool records. Both two-day cases had four distinct stops in 12 calls. The ten single-day itineraries were unchanged. The [recorded live batch](runs/pa3-groq/report.json) predates this change. No new model call was made.
+
 ## KAN-33 · Validator-driven schedule repair · 14 December 2026
 
 **Changed.** GPT-6.3 Astra (max) wrote [nine regression cases](apps/api/tests/repair.test.ts), then connected schedule validation to the same repair, tool and time budgets as ranking. The server handles repairs without sending financial data or validator messages to the model. A cheaper drink reduced a two-pin test plan from 145,000 to 110,000 VND against a 120,000 VND limit.
