@@ -24,6 +24,12 @@
 
 **Evidence.** Four new tests failed in `25000d0`. The first reordering implementation still exhausted the tool budget because it fetched a menu and travel time for an impossible order. After the earlier check, all 13 repair tests passed, including three pins in one repair, reduced caps with one or eight unpinned options, and a late confirmation that could not be saved.
 
+## KAN-35 · Reproduce the full-day evaluation · 15 December 2026
+
+- Codex verified the catalog against product-owner release 50d277c, checked the original evaluator and requests, and ran both modes in a separate worktree based on main at ac5b69e. The owner authorized one live batch after the Groq console showed Free as the current plan.
+- Replaced the pre-repair results and updated [PA3.md](PA3.md#kan-35-results-on-15-december-2026). Checked all 12 request IDs, the seven tool names, prompt fields, provider statuses and per-plan limits. Both reports passed with 134 valid tool records, zero violations and zero over-budget plans.
+- Rejected carrying over the old 32-stop count or using CLI responses as proof of a live web request. The refreshed Groq plans have 49 stops. Final submission archive verification remains separate from this revision's checks.
+
 ## KAN-33 · Validator-driven schedule repair · 14 December 2026
 
 **Changed.** GPT-6.3 Astra (max) wrote [nine regression cases](apps/api/tests/repair.test.ts), then connected schedule validation to the same repair, tool and time budgets as ranking. The server handles repairs without sending financial data or validator messages to the model. A cheaper drink reduced a two-pin test plan from 145,000 to 110,000 VND against a 120,000 VND limit.
