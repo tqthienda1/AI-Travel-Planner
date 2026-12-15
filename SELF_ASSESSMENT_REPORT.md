@@ -10,7 +10,7 @@ Submitted by:
 
 **Total we claim: 97 / 100**
 
-[Classroom assignment](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/a/OTAyMTAyNzQ2NjE4/details) · [Rubric, pp. 2–4](https://drive.google.com/file/d/1QDGe03cs3aPBDdjNpMAVaNsLCUjW4ldn/view) · [Public planner](https://ai-travel-planner-pa3-hcmus.onrender.com/chuyen-di) · [Four-account guide](PA3.md#public-demo-access) · [Recording status](PA3.md#demo-recording)
+[Classroom assignment](https://classroom.google.com/c/ODg3NzU2NDgwNjA1/a/OTAyMTAyNzQ2NjE4/details) · [Rubric, pp. 2–4](https://drive.google.com/file/d/1QDGe03cs3aPBDdjNpMAVaNsLCUjW4ldn/view) · [Public planner](https://ai-travel-planner-pa3-hcmus.onrender.com/chuyen-di) · [Four-account guide](PA3.md#public-demo-access) · [Demo recording](https://drive.google.com/file/d/1O-acgcwfSjTaGXVm68w0P_J3_KtuwhIZ/view?usp=drive_link)
 
 | Criterion | Max | We claim | Evidence |
 | --- | ---: | ---: | --- |
@@ -23,7 +23,7 @@ Submitted by:
 | AI assistance log | 5 | 5 | The [AI log](AI-LOG.md) records tools, corrections and rejected approaches. The team rejected pausing the deadline during selection and batching multiple travel legs into a single pair of arguments. [Late-confirmation tests](apps/api/tests/repair.test.ts) and the [published tool contract](data/travel-eval/README.md) explain these decisions. |
 | **Total** | **100** | **97** | 19 + 24 + 15 + 20 + 10 + 4 + 5 = 97. |
 
-[PR #32](https://github.com/tqthienda1/AI-Travel-Planner/pull/32) introduced the current planner. Render reported [`83a81b2`](https://github.com/tqthienda1/AI-Travel-Planner/commit/83a81b217ac41ca4b3cc952722c176febc5e249b) live. The [main revision assessed here, `fda26c1`](https://github.com/tqthienda1/AI-Travel-Planner/commit/fda26c155fb3c31325a3c03800a6e10de3a0e411) adds the deployment log and has the same application code. [All four CI jobs](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/49548391291) passed. The signed-in production checks predate this release. The table links to those checks and the newer local tests separately.
+[PR #32](https://github.com/tqthienda1/AI-Travel-Planner/pull/32) introduced the current planner. Render reported [`83a81b2`](https://github.com/tqthienda1/AI-Travel-Planner/commit/83a81b217ac41ca4b3cc952722c176febc5e249b) live. Subsequent documentation updates through [`b761370`](https://github.com/tqthienda1/AI-Travel-Planner/commit/b761370) keep the same application code. [All four CI jobs on `b761370`](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/49553032668) passed. The signed-in production checks predate this release. The table links to those checks and the newer local tests separately.
 
 ## What we did not manage
 
@@ -41,4 +41,4 @@ We would test what happens when a user spends most of the 90 seconds choosing st
 
 We would split account storage, invitation recovery, scheduling and interface changes into smaller commits. Each commit would include its own tests so reviewers could trace a failure to one change.
 
-See the [submission checklist](PA3.md#evidence-and-outstanding-work) for the recording, the `pa3` tag and final archive checks.
+See the [verification and packaging notes](PA3.md#verification-and-packaging) for the recording, the `pa3` tag and final archive checks.

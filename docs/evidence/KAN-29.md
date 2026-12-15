@@ -12,7 +12,7 @@ Four independent signed-in HTTPS sessions used the [public planner](https://ai-t
 | Guest tried to change the owner's cap and owner tried to change the guest's cap | Both returned 403 `OWN_CAP`. No cap changed. |
 | Owner requested a proposal with a VND 1,600,000 group budget | All four sessions read back the same budget and caps. The saved total was VND 1,360,000 (VND 340,000 each). |
 
-The check used the existing demo group, preserved the earlier schedule and signed out all four test sessions. One Groq proposal covered the group, privacy and validator checks. An [earlier local browser test](https://longthinhthien.atlassian.net/browse/KAN-29?focusedCommentId=10039) also covered a full group. No extra accounts were added to the public group.
+The check used the existing demo group, preserved the earlier schedule and signed out all four test sessions. One Groq proposal covered the group, privacy and validator checks. An [earlier local browser test](../../AI-LOG.md) also covered a full group. No extra accounts were added to the public group.
 
 ## Repeat locally
 

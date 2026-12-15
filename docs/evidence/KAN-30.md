@@ -12,7 +12,7 @@ The check used four independent HTTPS sessions on the [deployed planner](https:/
 | Restored the original times and reviewed again | Review had zero errors. The new plan still did not appear. |
 | Accepted the reviewed itinerary through Save and retried the same Save | Both requests returned 200. All four sessions saw exactly one additional plan and retained the earlier one. |
 
-The accepted itinerary used 11 tool calls for six stops and cost VND 340,000 per person, VND 1,360,000 in total. Test sessions were signed out. The public run checked the API. The [earlier local browser session](https://longthinhthien.atlassian.net/browse/KAN-30?focusedCommentId=10040) covered desktop at 1280×800 and a mobile viewport at 390×844. The public screen recording belongs to KAN-37.
+The accepted itinerary used 11 tool calls for six stops and cost VND 340,000 per person, VND 1,360,000 in total. Test sessions were signed out. The public run checked the API. The [earlier local browser session](../../AI-LOG.md) covered desktop at 1280×800 and a mobile viewport at 390×844. The public screen recording belongs to KAN-37.
 
 ## Local regression
 

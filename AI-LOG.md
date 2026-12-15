@@ -1,5 +1,11 @@
 # AI assistance log
 
+## KAN-37 · Presentation polish · 15 December 2026
+
+**Changed.** Antigravity assistant audited `origin/main` (`b761370`) against the PA#3 milestone brief and rubric, removed private Render dashboard and internal Jira hyperlinks from [PA3.md](PA3.md), [AI-LOG.md](AI-LOG.md), and [KAN-28](docs/evidence/KAN-28.md)–[KAN-30](docs/evidence/KAN-30.md), replaced internal checklist phrasing at the end of [PA3.md](PA3.md#verification-and-packaging) with concrete verification and packaging notes, grouped the PA#3 entries in [AI-LOG.md](AI-LOG.md) above `PA#2 history`, and updated stale PA#2 stack/route notes in [README.md](README.md) and [AGENTS.md](AGENTS.md).
+
+**Rejected.** Kept [Demo recording](PA3.md#demo-recording) marked pending until the walkthrough video is uploaded, kept demo account passwords out of public Git, and left the self-assessed 97/100 score and all tests, data and validator rules untouched.
+
 ## KAN-37 · Self-assessment template · 15 December 2026
 
 **Changed.** Codex checked the [PA#3 assessment](SELF_ASSESSMENT_REPORT.md) against the lecturer’s template, matched the three student IDs and names to the team’s PA#1 documents, and restored the four-column table. The reflection covers demo access, the scheduling deadline and commit scope.
@@ -212,6 +218,96 @@ Owner: Trần Quốc Thiện. Scope: Wave-1 local verification of accounts/Postg
 ### Groq web prototype · 14 December 2026
 
 Codex started a separate loopback Fastify process with the private Groq profile on port 3003 and routed Next.js on port 3002 to it. The offline demo on port 3000 was left running. The screen labels a successful live proposal **Groq AI**. An HTTP check through the web origin returned eight candidates with live ranking enabled and no warning. Confirming one pin and one removal produced a private three-stop schedule. Review passed after 11 calls across the seven tools. The test did not publish the draft.
+
+## KAN-14: Home and place discovery
+
+- Codex used Impeccable and the team's approved wireframe to build the Home page and place details. The visual reference informed the photo-led opening and staggered discovery section. The implementation uses credited Wikimedia Commons photos of Ho Chi Minh City.
+- Rejected a flattened opening-hours window because a venue can close between two periods. The date/time filter checks each published period and considers periods that carry over from the previous weekday.
+- Added tests for unaccented search, menu lookup, split opening hours, and overnight hours. The trip entry stores a browser draft; group persistence and itinerary generation belong to later work.
+- Verified the workspace checks, a production Next.js build, and browser flows at desktop and phone sizes. Browser checks covered combined filters, menu details, return navigation, and saving and reopening a trip draft.
+
+### Home visual revision
+
+- The owner rejected the original typography and soft photography and supplied a new visual reference. Codex adapted the framed photograph, two-line headline, inset place preview and search bar to the Saigon guide. The category links show counts from the local dataset.
+- Replaced the 1,024 px cover with a photograph by Đan Thy Nguyễn Mai. The 6,019 × 4,013 original supplies two landscape sizes and a separate phone crop. Updated the three venue images from larger source files and bundled the Vietnamese subsets of Fraunces and Manrope locally.
+- Checked the layout in Chrome from 320 to 2,048 CSS pixels wide and exercised search, opening-time filters, place details, return navigation and trip entry on desktop and phone.
+- After reviewing the edge-to-edge cover and an 8 px desktop frame, the owner requested a 12 px desktop preview. Codex set the outer margin to 12 px above 900 px, 8 px on tablets and 4 px on phones.
+- The owner then chose a 32 px desktop frame and a raised, glass-like finish. Codex sized the headline, inset photo and vertical spacing against the available viewport height, and moved the place index beside the headline on short landscape screens. Chrome measurements covered the entire opening section, including the search bar and both outer margins.
+- Codex matched the Home navigation to the translucent search bar. The centered navigation groups the brand, discovery link, trip action and menu. The phone layout keeps discovery in the menu, with the trip action visible.
+- At the owner's request, Codex replaced the sunset cover with Pham Huynh Tuan Vy's night photograph of the Saigon riverfront, prepared landscape and portrait WebP crops, and updated the image description and credit.
+
+- Refined the Home discovery section after visual feedback. Moved the filters above the featured photos, used frosted panels for controls and captions, and made the featured strip swipeable on mobile to keep the results within reach.
+- Reworked the Home discovery section after a visual reference was provided. Added an editorial photo layout with captions below the images and a working search, with filters in the results section.
+- Combined the featured photos and place listings under one Home heading after the second visual review. Replaced the always-visible filter panel with a disclosure and kept place details available from every result.
+- Replaced underlines with a subtle hover tint in place discovery, removed the row arrows, and added a sliding indicator and panel transition to the Home tabs. Both forms retain their input when switching modes. Verified keyboard navigation and reduced motion in the browser.
+- Replaced the site typography with locally hosted Literata and Inter, including Vietnamese subsets, and adjusted display weights across Home and the subpages.
+- Aligned the Home cover and discovery panel with one responsive frame so their edges match at every viewport size.
+- Reduced the width and padding of the Home hero search and planning controls, with a compact layout on phones.
+
+## Documentation maintenance after PA#2
+
+- Codex verified both PA#2 reports against the submission tag, moved the working copies to [docs/PA2/](docs/PA2/), and updated their evidence links.
+- Antigravity removed unused local font families (Be Vietnam Pro, Fraunces, Manrope, Source Serif 4), superseded `saigon-river-*` cover images, and obsolete PA#2 notes/rubric files from `docs/IA2/`, moved an unrelated Seminar handoff archive outside the repository, and verified `pnpm check` (106 Vitest tests, 24 secret-scanner tests, 0 findings).
+
+## KAN-27 · Single-service demo
+
+- Codex added a production launcher, a private four-account provisioning command and [deployment instructions](docs/deployment.md). The environment test failed before the helper existed and passed after the launcher supplied Next.js with an explicit list of settings.
+- Rejected storing demo passwords in the checkout and using Render's expiring free database. The operator keeps a separate private file for each environment. The approved target is Neon Free with Groq disabled.
+- Local evidence included a Next.js production build, four PostgreSQL integration tests, two runs of account provisioning and a passing `pnpm check`. HTTP checks exercised Home search, the Bến Thành detail page, photo, menu, map link, credits, four verified sign-ins, private planning, review and Save. All four accounts could retrieve the saved plan after both processes restarted.
+- On 15 December, Codex deployed `15aeb5b` to [Render Free](https://ai-travel-planner-pa3-hcmus.onrender.com/) and provisioned four synthetic accounts on Neon PostgreSQL 17 in Singapore. Chrome showed the search results and market detail page. Four independent HTTPS sessions checked secure cookies, group access, the private draft and saved schedule. All four retrieved the schedule after a confirmed Render restart. Live Groq and external email delivery were pending at this stage.
+- The owner selected Google Apps Script after Brevo's phone verification SMS did not arrive. Codex added an HMAC-signed account mail transport and a fixed-purpose MailApp script. Tests initially failed because the script and adapter were missing. The local tests use a simulated Google runtime, cover tampering and replay, and preserve token activation only after an explicit delivery acknowledgement. SMTP remains available for local development.
+- After the owner authorized MailApp, Codex configured Script Properties and Render, confirmed revision `5be30c4` was live, and tested registration (HTTP 201) and password recovery (HTTP 202) with a dedicated alias of the approved mailbox. Both messages arrived in the inbox. The public link targets and active database records were checked without consuming either link. The test session was signed out. See [public demo evidence](PA3.md#public-demo-access).
+- After the owner enabled Groq and supplied the matching UI label and Render ranking results, Codex updated the public demo instructions to reflect the live deployment at `39c04b4`. The earlier offline run and mail delivery checks remain historical evidence.
+
+## KAN-14 · Planner interaction and navigation review
+
+- Codex reproduced stale pins when starting a trip from the calendar, a discarded search query when replacing an origin, an off-screen keyboard selection and low-contrast pinned labels. The fixes reset draft-specific selections on date and group changes, preserve the typed query, expose all 150 options, and keep selected controls legible on hover.
+- Simplified the mobile controls and step indicator, reused the site icon set, and kept the timer and confirmation together. Formatted VND inputs retain raw digits. A Next.js server function provides the budget preview. Saved titles stay in account-specific browser storage because the existing API does not store them.
+- Rejected a global loading boundary after an unknown place returned HTTP 200 with a 404 page. Scoped loading to individual routes and link transitions. Production checks then returned 404 for both an unknown place and an unknown route, 200 for the four main pages and 307 for all three legacy routes.
+- An isolated React DOM harness with simulated planner responses reproduced eight failing checks before the fixes. All 23 checks in the expanded run passed. Added four budget preview tests. Local checks passed with 139 Vitest tests and 24 scanner regressions. No live model, database write or remote publication was involved.
+
+## KAN-14 · Stop count and time allocation
+
+- Codex added an automatic option and a target of one to seven stops to the private trip draft. The API validates the preference and keeps it out of model input. Seven visits leave room for six inter-stop travel calls, one menu, cost and final validation after the three proposal calls.
+- New web plans start from the actual arrival time, allow a short break and can end early. The search considers faster and cheaper routes and can drop optional breaks before reducing the requested count. Requests without the new field retain the previous full-day coverage contract. Saved timelines show travel and free time separately without rewriting existing trips.
+- Rejected stretching visits to fill the day or raising the tool budget. The initial eight regression cases failed, including a 79-minute wait after the first visit. All 14 final cases passed, including all seven targets, group caps, a weather delay and saved-plan replay.
+- In an offline simulation of the six venues shown by the user, the route used p004 as the origin, pinned p034 and assumed no weather restrictions. With a 400,000 VND budget, both automatic and six-stop runs cost 399,000 VND and finished at 17:10 with 41 minutes between visits excluding travel. The screenshot had 267 such minutes. The existing saved plan was untouched.
+- Local evidence included 153 Vitest tests, 24 scanner regressions, 33 simulated UI checks, an isolated React and Fastify flow through Save and the calendar, and a production web build. No live model was used.
+
+## KAN-14 · Twelve-stop web itineraries
+
+- Codex raised the shared preference limit to 12, enabled two-digit input, and adjusted the candidate ranking for longer lists. The server reuses directed leg durations from route search. One independent travel lookup checks the longest inter-stop leg. Cost calculation and final validation retain their own calls.
+- Rejected passing an array to `get_travel_time`. The published evaluator only accepts string arguments `from` and `to`. The tool schemas, scorer, published data and 12-call budget are unchanged.
+- Seven new regression cases initially failed. The API refused counts above seven, scheduling stopped at seven and short-window suggestions stopped at ten. The previous invalid-count boundary moved from 8 to 13 with the requested range. All 23 stop-count tests passed, including a 12-food-stop stress case using exactly 12 calls.
+- A local React and Fastify run selected, confirmed, saved and reopened 12 visits with eight logged calls. The unchanged evaluator separately accepted a synthetic 12-stop plan with eight calls and no violations, plus all 12 published offline requests with 134 valid tool records. The production web build passed. No live model was used.
+
+## KAN-14 · Pin limits
+
+- Codex aligned the pin limit with the requested stop count and the available suggestions. Automatic mode allows all suggested places to be pinned. The API still rejects duplicate, excluded and unknown IDs and prevents saving a route that omits a pin.
+- Five API regressions reproduced the previous three-pin ceiling. A sixth showed that a feasible 12-pin automatic route could fail when optional breaks consumed the remaining time. The scheduler now retries without those breaks only if no automatic route covers all pins. It never silently drops a pin.
+- All 29 stop-count tests passed. An isolated React and Fastify check exercised the six-pin limit, replacing a pin, automatic sizing and all 12 pins through confirmation, Save and calendar display with eight tool calls.
+
+## KAN-14 · Reordering a private itinerary
+
+- Codex added drag handles, drop indicators, edge scrolling, Escape cancellation and keyboard-accessible up and down buttons to the review step. After a move the server recalculates times in the requested order, preserving each visit's duration and menu items. It checks the original set of confirmed stops, directed travel, opening hours, weather and the final validator. The normal Save gate still controls sharing.
+- Rejected reordering only the visible labels and silently shortening visits. An impossible order leaves the previous itinerary intact. Reordering uses manual review without another ranking run or any extra model tools.
+- The first two API regressions failed because review rejected the reorder field. All four reorder tests passed after implementation. An isolated React and Fastify run with simulated pointer input exposed a focus issue after an arrow move. Restoring focus after the DOM update resolved it. All 20 interaction checks passed, including mouse and touch events, cancellation, a rejected move, recovery, Save and calendar order.
+
+## KAN-14 · Compact review times
+
+- Codex moved the two editable time inputs into each stop header. They share a small range control with the site's arrow icon and place-specific accessible names. On narrow screens the range shares a row with the reorder controls. The trip setup form retains its original time inputs.
+- The production web build and 23 simulated interaction checks passed, including editing arrival and departure times, reordering and saving the itinerary.
+
+## KAN-14 · Separating itinerary stops
+
+- Codex replaced the continuous review panel with individual numbered cards. Travel and break times sit between cards. Single-person menus retain their accessible names without repeating a visible participant label.
+- The drop target now accounts for the travel segment above each card. The production web build and 27 simulated checks passed, including dropping into a gap and retaining the order after Save.
+
+## KAN-14 · Render deployment after PR #32 · 15 December 2026
+
+- Codex published [PR #32](https://github.com/tqthienda1/AI-Travel-Planner/pull/32) after local checks passed with 172 Vitest tests and 24 scanner regressions. The owner merged the PR. [CI on main](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/49540311938) passed for merge commit `83a81b2`.
+- Render still followed `KAN-27`, with automatic deployments disabled and `1d28f80` live. At the owner's request, Codex switched the service to `main` and selected **After CI Checks Pass**. Codex used **Deploy latest commit** because selecting a specific commit in the dashboard would disable automatic deployments again.
+- Render marked `83a81b2` live after 1 minute 4 seconds. Codex verified the saved branch and trigger after deployment. The four public pages returned 200, the three legacy URLs returned 307, and both an unknown route and a missing place returned 404. This release was triggered manually. A subsequent automatic deployment has yet to be observed.
 
 ## PA#2 history
 
@@ -431,93 +527,3 @@ Date: 2026-11-25 to 2026-11-26 (GMT+7). Owner: Thịnh Nguyễn Đặng Đức.
 ## Remaining evidence
 
 - Final team sign-off on `SELF_ASSESSMENT_REPORT.md`, final `pa2` tag on `main` + green tag CI run, and external redacted Groq Free Plan dashboard evidence if available.
-
-## KAN-14: Home and place discovery
-
-- Codex used Impeccable and the team's approved wireframe to build the Home page and place details. The visual reference informed the photo-led opening and staggered discovery section. The implementation uses credited Wikimedia Commons photos of Ho Chi Minh City.
-- Rejected a flattened opening-hours window because a venue can close between two periods. The date/time filter checks each published period and considers periods that carry over from the previous weekday.
-- Added tests for unaccented search, menu lookup, split opening hours, and overnight hours. The trip entry stores a browser draft; group persistence and itinerary generation belong to later work.
-- Verified the workspace checks, a production Next.js build, and browser flows at desktop and phone sizes. Browser checks covered combined filters, menu details, return navigation, and saving and reopening a trip draft.
-
-### Home visual revision
-
-- The owner rejected the original typography and soft photography and supplied a new visual reference. Codex adapted the framed photograph, two-line headline, inset place preview and search bar to the Saigon guide. The category links show counts from the local dataset.
-- Replaced the 1,024 px cover with a photograph by Đan Thy Nguyễn Mai. The 6,019 × 4,013 original supplies two landscape sizes and a separate phone crop. Updated the three venue images from larger source files and bundled the Vietnamese subsets of Fraunces and Manrope locally.
-- Checked the layout in Chrome from 320 to 2,048 CSS pixels wide and exercised search, opening-time filters, place details, return navigation and trip entry on desktop and phone.
-- After reviewing the edge-to-edge cover and an 8 px desktop frame, the owner requested a 12 px desktop preview. Codex set the outer margin to 12 px above 900 px, 8 px on tablets and 4 px on phones.
-- The owner then chose a 32 px desktop frame and a raised, glass-like finish. Codex sized the headline, inset photo and vertical spacing against the available viewport height, and moved the place index beside the headline on short landscape screens. Chrome measurements covered the entire opening section, including the search bar and both outer margins.
-- Codex matched the Home navigation to the translucent search bar. The centered navigation groups the brand, discovery link, trip action and menu. The phone layout keeps discovery in the menu, with the trip action visible.
-- At the owner's request, Codex replaced the sunset cover with Pham Huynh Tuan Vy's night photograph of the Saigon riverfront, prepared landscape and portrait WebP crops, and updated the image description and credit.
-
-- Refined the Home discovery section after visual feedback. Moved the filters above the featured photos, used frosted panels for controls and captions, and made the featured strip swipeable on mobile to keep the results within reach.
-- Reworked the Home discovery section after a visual reference was provided. Added an editorial photo layout with captions below the images and a working search, with filters in the results section.
-- Combined the featured photos and place listings under one Home heading after the second visual review. Replaced the always-visible filter panel with a disclosure and kept place details available from every result.
-- Replaced underlines with a subtle hover tint in place discovery, removed the row arrows, and added a sliding indicator and panel transition to the Home tabs. Both forms retain their input when switching modes. Verified keyboard navigation and reduced motion in the browser.
-- Replaced the site typography with locally hosted Literata and Inter, including Vietnamese subsets, and adjusted display weights across Home and the subpages.
-- Aligned the Home cover and discovery panel with one responsive frame so their edges match at every viewport size.
-- Reduced the width and padding of the Home hero search and planning controls, with a compact layout on phones.
-
-## Documentation maintenance after PA#2
-
-- Codex verified both PA#2 reports against the submission tag, moved the working copies to [docs/PA2/](docs/PA2/), and updated their evidence links.
-- Antigravity removed unused local font families (Be Vietnam Pro, Fraunces, Manrope, Source Serif 4), superseded `saigon-river-*` cover images, and obsolete PA#2 notes/rubric files from `docs/IA2/`, moved an unrelated Seminar handoff archive outside the repository, and verified `pnpm check` (106 Vitest tests, 24 secret-scanner tests, 0 findings).
-
-## KAN-27 · Single-service demo
-
-- Codex added a production launcher, a private four-account provisioning command and [deployment instructions](docs/deployment.md). The environment test failed before the helper existed and passed after the launcher supplied Next.js with an explicit list of settings.
-- Rejected storing demo passwords in the checkout and using Render's expiring free database. The operator keeps a separate private file for each environment. The approved target is Neon Free with Groq disabled.
-- Local evidence included a Next.js production build, four PostgreSQL integration tests, two runs of account provisioning and a passing `pnpm check`. HTTP checks exercised Home search, the Bến Thành detail page, photo, menu, map link, credits, four verified sign-ins, private planning, review and Save. All four accounts could retrieve the saved plan after both processes restarted.
-- On 15 December, Codex deployed `15aeb5b` to [Render Free](https://ai-travel-planner-pa3-hcmus.onrender.com/) and provisioned four synthetic accounts on Neon PostgreSQL 17 in Singapore. Chrome showed the search results and market detail page. Four independent HTTPS sessions checked secure cookies, group access, the private draft and saved schedule. All four retrieved the schedule after a confirmed Render restart. Live Groq and external email delivery were pending at this stage.
-- The owner selected Google Apps Script after Brevo's phone verification SMS did not arrive. Codex added an HMAC-signed account mail transport and a fixed-purpose MailApp script. Tests initially failed because the script and adapter were missing. The local tests use a simulated Google runtime, cover tampering and replay, and preserve token activation only after an explicit delivery acknowledgement. SMTP remains available for local development.
-- After the owner authorized MailApp, Codex configured Script Properties and Render, confirmed revision `5be30c4` was live, and tested registration (HTTP 201) and password recovery (HTTP 202) with a dedicated alias of the approved mailbox. Both messages arrived in the inbox. The public link targets and active database records were checked without consuming either link. The test session was signed out. See [public demo evidence](PA3.md#public-demo-access).
-- After the owner enabled Groq and supplied the matching UI label and Render ranking results, Codex updated the public demo instructions to reflect the live deployment at `39c04b4`. The earlier offline run and mail delivery checks remain historical evidence.
-
-## KAN-14 · Planner interaction and navigation review
-
-- Codex reproduced stale pins when starting a trip from the calendar, a discarded search query when replacing an origin, an off-screen keyboard selection and low-contrast pinned labels. The fixes reset draft-specific selections on date and group changes, preserve the typed query, expose all 150 options, and keep selected controls legible on hover.
-- Simplified the mobile controls and step indicator, reused the site icon set, and kept the timer and confirmation together. Formatted VND inputs retain raw digits. A Next.js server function provides the budget preview. Saved titles stay in account-specific browser storage because the existing API does not store them.
-- Rejected a global loading boundary after an unknown place returned HTTP 200 with a 404 page. Scoped loading to individual routes and link transitions. Production checks then returned 404 for both an unknown place and an unknown route, 200 for the four main pages and 307 for all three legacy routes.
-- An isolated React DOM harness with simulated planner responses reproduced eight failing checks before the fixes. All 23 checks in the expanded run passed. Added four budget preview tests. Local checks passed with 139 Vitest tests and 24 scanner regressions. No live model, database write or remote publication was involved.
-
-## KAN-14 · Stop count and time allocation
-
-- Codex added an automatic option and a target of one to seven stops to the private trip draft. The API validates the preference and keeps it out of model input. Seven visits leave room for six inter-stop travel calls, one menu, cost and final validation after the three proposal calls.
-- New web plans start from the actual arrival time, allow a short break and can end early. The search considers faster and cheaper routes and can drop optional breaks before reducing the requested count. Requests without the new field retain the previous full-day coverage contract. Saved timelines show travel and free time separately without rewriting existing trips.
-- Rejected stretching visits to fill the day or raising the tool budget. The initial eight regression cases failed, including a 79-minute wait after the first visit. All 14 final cases passed, including all seven targets, group caps, a weather delay and saved-plan replay.
-- In an offline simulation of the six venues shown by the user, the route used p004 as the origin, pinned p034 and assumed no weather restrictions. With a 400,000 VND budget, both automatic and six-stop runs cost 399,000 VND and finished at 17:10 with 41 minutes between visits excluding travel. The screenshot had 267 such minutes. The existing saved plan was untouched.
-- Local evidence included 153 Vitest tests, 24 scanner regressions, 33 simulated UI checks, an isolated React and Fastify flow through Save and the calendar, and a production web build. No live model was used.
-
-## KAN-14 · Twelve-stop web itineraries
-
-- Codex raised the shared preference limit to 12, enabled two-digit input, and adjusted the candidate ranking for longer lists. The server reuses directed leg durations from route search. One independent travel lookup checks the longest inter-stop leg. Cost calculation and final validation retain their own calls.
-- Rejected passing an array to `get_travel_time`. The published evaluator only accepts string arguments `from` and `to`. The tool schemas, scorer, published data and 12-call budget are unchanged.
-- Seven new regression cases initially failed. The API refused counts above seven, scheduling stopped at seven and short-window suggestions stopped at ten. The previous invalid-count boundary moved from 8 to 13 with the requested range. All 23 stop-count tests passed, including a 12-food-stop stress case using exactly 12 calls.
-- A local React and Fastify run selected, confirmed, saved and reopened 12 visits with eight logged calls. The unchanged evaluator separately accepted a synthetic 12-stop plan with eight calls and no violations, plus all 12 published offline requests with 134 valid tool records. The production web build passed. No live model was used.
-
-## KAN-14 · Pin limits
-
-- Codex aligned the pin limit with the requested stop count and the available suggestions. Automatic mode allows all suggested places to be pinned. The API still rejects duplicate, excluded and unknown IDs and prevents saving a route that omits a pin.
-- Five API regressions reproduced the previous three-pin ceiling. A sixth showed that a feasible 12-pin automatic route could fail when optional breaks consumed the remaining time. The scheduler now retries without those breaks only if no automatic route covers all pins. It never silently drops a pin.
-- All 29 stop-count tests passed. An isolated React and Fastify check exercised the six-pin limit, replacing a pin, automatic sizing and all 12 pins through confirmation, Save and calendar display with eight tool calls.
-
-## KAN-14 · Reordering a private itinerary
-
-- Codex added drag handles, drop indicators, edge scrolling, Escape cancellation and keyboard-accessible up and down buttons to the review step. After a move the server recalculates times in the requested order, preserving each visit's duration and menu items. It checks the original set of confirmed stops, directed travel, opening hours, weather and the final validator. The normal Save gate still controls sharing.
-- Rejected reordering only the visible labels and silently shortening visits. An impossible order leaves the previous itinerary intact. Reordering uses manual review without another ranking run or any extra model tools.
-- The first two API regressions failed because review rejected the reorder field. All four reorder tests passed after implementation. An isolated React and Fastify run with simulated pointer input exposed a focus issue after an arrow move. Restoring focus after the DOM update resolved it. All 20 interaction checks passed, including mouse and touch events, cancellation, a rejected move, recovery, Save and calendar order.
-
-## KAN-14 · Compact review times
-
-- Codex moved the two editable time inputs into each stop header. They share a small range control with the site's arrow icon and place-specific accessible names. On narrow screens the range shares a row with the reorder controls. The trip setup form retains its original time inputs.
-- The production web build and 23 simulated interaction checks passed, including editing arrival and departure times, reordering and saving the itinerary.
-
-## KAN-14 · Separating itinerary stops
-
-- Codex replaced the continuous review panel with individual numbered cards. Travel and break times sit between cards. Single-person menus retain their accessible names without repeating a visible participant label.
-- The drop target now accounts for the travel segment above each card. The production web build and 27 simulated checks passed, including dropping into a gap and retaining the order after Save.
-
-## KAN-14 · Render deployment after PR #32 · 15 December 2026
-
-- Codex published [PR #32](https://github.com/tqthienda1/AI-Travel-Planner/pull/32) after local checks passed with 172 Vitest tests and 24 scanner regressions. The owner merged the PR. [CI on main](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/49540311938) passed for merge commit `83a81b2`.
-- Render still followed `KAN-27`, with automatic deployments disabled and `1d28f80` live. At the owner's request, Codex switched the service to `main` and selected **After CI Checks Pass**. Codex used **Deploy latest commit** because selecting a specific commit in the dashboard would disable automatic deployments again.
-- [Render](https://dashboard.render.com/web/srv-dcg36pk9v7es73b1c7l0/deploys/dep-dcgjdlugekts73f70ms0) marked `83a81b2` live after 1 minute 4 seconds. Codex verified the saved branch and trigger after deployment. The four public pages returned 200, the three legacy URLs returned 307, and both an unknown route and a missing place returned 404. This release was triggered manually. A subsequent automatic deployment has yet to be observed.
