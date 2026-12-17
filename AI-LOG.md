@@ -1,5 +1,22 @@
 # AI assistance log
 
+## PA#4 · Eval CI, team cases, blocked PR fix & repeatability · 17 December 2026
+
+**Tools & scope.** Trần Quốc Thiện (`KAN-53`, `KAN-54`, `KAN-55`, `KAN-57`) used Antigravity assistant, GitHub CLI (`gh`), and Atlassian MCP for the team request set, live Groq CI gate, blocked-PR agent fix, deployment checks, and 3-run repeatability analysis.
+
+**Changed.**
+- **Team-owned eval set (`KAN-53`, `474af3e`):** Added 12 requests (`o01`–`o12`) in [eval/own-requests.jsonl](eval/own-requests.jsonl) outside `data/travel-eval/` and `data/atp-data-export/`, covering Session 6 Slide 21 prompt injections (`o01`–`o04`), the benign `budget` interest case (`o05`), and boundary cases (`o06`–`o12`), plus [own-requests.test.ts](apps/api/tests/own-requests.test.ts) locking byte-for-byte SHA-256 checksums of `eval.mjs` and the published data.
+- **Required live eval CI (`KAN-54`, `115c6f5` → `fd604eb` → `a6f91ba`):** Added [.github/workflows/eval.yml](.github/workflows/eval.yml), [select-eval-requests.mjs](scripts/select-eval-requests.mjs) (10-request PR subset + 24-request `pa4*` tag/main full suite), and [eval-workflow.test.ts](apps/api/tests/eval-workflow.test.ts), then enabled `eval` as a required status check on `main`.
+- **Blocked PR & agent repair fix (`KAN-57`, `a17b4fa` → `0aaa6fb` → `2428c98` → `e1d2806`):** Reproduced live Groq `REPAIRS` failure (`0aaa6fb`, [run `50085099139`](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50085099139), `d03 REPAIRS 2.099 s 0 stops`, PR #42 `mergeStateStatus: BLOCKED`), fixed [agent.ts](apps/api/src/planner/agent.ts) + [provider.ts](apps/api/src/planner/provider.ts) in `2428c98` to relax `strict` only after HTTP 400 `json_validate_failed` (`Eval` [run `50086182985`](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50086182985) `PASS`), and documented signed-in public deployment checks in [KAN-57.md](docs/evidence/KAN-57.md).
+- **3-run repeatability & comparator (`KAN-55`):** Added [scripts/compare-eval-runs.mjs](scripts/compare-eval-runs.mjs) and [compare-eval-runs.test.ts](apps/api/tests/compare-eval-runs.test.ts), and measured three `mode=full` runs of `285c11e` in [KAN-55.md](docs/evidence/KAN-55.md) (`1` request `d09` flipped between pass and fail, `100.0%`–`100.0%` tool structure, `10.85 s`–`21.046 s` `p90`, `31,932` tokens / `$0.00` per full CI job).
+
+**Rejected.**
+- **SHA-256 typo caught by integrity test (`KAN-53`):** Our initial `own-requests.test.ts` omitted one hex character in `travel_time_matrix.json`'s expected SHA-256 and failed immediately; fixed the constant against the computed digest without touching any published data file.
+- **GitGuardian false positive (`KAN-54`):** Commit `115c6f5` triggered GitGuardian incident `43426110` on `${{ secrets.GROQ_MODEL || 'openai/gpt-oss-20b' }}`. Rejected rewriting PR history; moved the non-secret model name to `vars.GROQ_MODEL` in `fd604eb`.
+- **Duplicate inner retry (`KAN-57`):** An initial inner retry inside `provider.ts` (`5e7a0d0`) doubled mocked `fetch` calls from `3` to `6` against `origin/main`'s `165c313` contract test; reverted cleanly in `3103942` instead of altering the test.
+- **Disabling `strict: true` on all repairs (`KAN-57`):** `kan31.test.ts:131` failed when all repair rounds set `strict: false`, because HTTP 200 Zod repair loops require `strict: true`. Rejected editing `kan31.test.ts`; kept `strict: true` on HTTP 200 repairs and passed `relaxed = true` only when `runModel` returns `undefined` after HTTP 400 `json_validate_failed` (`2428c98`).
+- **Quota & validator boundaries:** Never altered `data/travel-eval/`, `data/atp-data-export/`, `eval.mjs`, or validator rules; when the initial Groq key hit daily `429 remaining 0 of 0`, stopped and rotated to a funded Free Plan key rather than substituting offline results.
+
 ## KAN-58 · Held-out CLI · 17 December 2026
 
 **Evidence.** The [restricted Docker dev run](docs/evidence/KAN-58.md) at `165c313` passed all 12 requests with 134/134 structured calls and 21.094 s p90. The three rejected generations on d04 and d09 recovered within the shared limit. Only the user-approved dev batches used Groq. Both offline sets passed with networking disabled.
