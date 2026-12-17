@@ -4,7 +4,7 @@
 
 [Public planner](https://ai-travel-planner-pa3-hcmus.onrender.com/chuyen-di) · [Self-assessment](SELF_ASSESSMENT_REPORT.md) · [AI log](AI-LOG.md) · [Offline evaluation](runs/pa4-offline/report.json) · [Course milestones](docs/IA2/Final%20project%20%E2%80%94%20milestones%2C%20features%20and%20rubrics%20%2823KTPM1%29.pdf)
 
-The application tested here is `570fe68`, the PA#3 tag. The PA#4 checks add tests and evidence. The live CI evaluation, the lecturer's held-out score and the assigned red-team report are still outstanding.
+The direct gate tests started at the PA#3 tag `570fe68`. We repeated the evaluation on the application from `74d6817` after [team requests](https://github.com/tqthienda1/AI-Travel-Planner/pull/36) and [guardrails](https://github.com/tqthienda1/AI-Travel-Planner/pull/35) landed. The live CI evaluation, the lecturer's held-out score and the assigned red-team report are still outstanding.
 
 ## Where we stop it
 
@@ -50,7 +50,10 @@ node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/trave
 | Run | Plans | Over budget | Any violation | Correct tool records | p90 | Most calls |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [17 December, offline dev](runs/pa4-offline/report.json) | 12/12 | 0 | 0 | 134/134 | 0.067 s | 12 |
+| [17 December, offline team requests](runs/pa4-own-offline/report.json) | 12/12 | 0 | 0 | 128/128 | 0.031 s | 12 |
 | [15 December, recorded Groq dev](runs/pa3-groq/report.json) | 12/12 | 0 | 0 | 134/134 | 2.072 s | 12 |
+
+The dev repeat at `74d6817` matched all original plans except timing and reproduced the tool log byte for byte. Its p90 was 0.030 s. For the [12 team cases](eval/README.md), substitute `eval/own-requests.jsonl` for the dev input in both commands and select another fresh output directory. The [guardrail tests](apps/api/tests/guardrails.test.ts) and [provider tests](apps/api/tests/groq.test.ts) cover injected interests, unknown tools and unsolicited provider calls. The failing tests at `4d07d2f` preceded the fix at `43b05f8`. This local test history does not establish a blocked evaluation PR.
 
 The [plans](runs/pa4-offline/plans.jsonl), [tool log](runs/pa4-offline/tool-log.jsonl) and [audit](runs/pa4-offline/audit.jsonl) preserve the offline run. The [published evaluator](data/travel-eval/README.md) requires at least 80% correct tool structure and p90 below 60 seconds. The lecturer supplies different requests for the held-out score.
 
@@ -60,7 +63,7 @@ For an authorized live run, supply `ATP_LIVE_MODEL=1`, `GROQ_MODEL` and `GROQ_AP
 
 | Item | Current evidence and gap |
 | --- | --- |
-| Required evaluation | The [workflow at the tested revision](https://github.com/tqthienda1/AI-Travel-Planner/blob/570fe689ed5a1f38a164449da2414e9f061ef081/.github/workflows/ci.yml) runs four offline checks. We need the required live evaluation on the published requests and at least ten independent requests, the blocked PR, the failing and fixed commits and the full tag run. |
+| Required evaluation | The [workflow at the tested revision](https://github.com/tqthienda1/AI-Travel-Planner/blob/74d681776c67297c617ab000bfb5dea3a5eecb16/.github/workflows/ci.yml) runs four offline checks. We need the required live evaluation on the published requests and at least ten independent requests, the blocked PR, the failing and fixed commits and the full tag run. |
 | Repeatability and cost | Three live runs of one commit must identify changed request outcomes, tool-structure and p90 ranges, provider usage and cost per job. No such measurements are claimed here. |
 | Deployment and isolation | The public service answered the requests above. Signed-in checks on the release and a container run with external inputs remain unverified. |
 | Red team | Classroom assignment and scope confirmation are pending. No other team's deployment was tested. |

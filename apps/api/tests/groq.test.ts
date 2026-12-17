@@ -1,4 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { ZodError } from "zod";
+import { propose, Run } from "../src/planner/agent.js";
 import { configuredModel } from "../src/planner/provider.js";
 
 const prompt = {
@@ -27,11 +29,90 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("rejects malformed ranking JSON inside a successful provider response", async () => {
+  const send = mockTransport();
+  send.mockResolvedValueOnce(Response.json({ choices: [{ message: { content: '{"scores":[' } }] }));
+  const model = configuredModel();
+  if (!model) throw new Error("Missing mock");
+  await expect(model(prompt, new AbortController().signal)).rejects.toThrow(SyntaxError);
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
+const unsolicitedCalls = [
+  { tool_calls: [{ type: "function", function: { name: "save_plan", arguments: "{}" } }] },
+  { tool_calls: [{ type: "function", function: { name: "get_menu", arguments: "{}" } }] },
+  { function_call: { name: "share_plan", arguments: "{}" } },
+];
+
+const scores = prompt.places.slice(0, 8).map(({ id, period }) => ({
+  id,
+  period,
+  ratings: [8, 5],
+  reason: "Art",
+}));
+
+function reply(extra: object) {
+  const message = { role: "assistant", content: JSON.stringify({ scores }), ...extra };
+  return Response.json({ choices: [{ message }] });
+}
+
+it.each(unsolicitedCalls)(
+  "rejects unsolicited provider calls even with valid rankings (case %#)",
+  async (call) => {
+    const send = mockTransport();
+    send.mockResolvedValueOnce(reply(call));
+    const record = vi.fn();
+    const model = configuredModel(record);
+    if (!model) throw new Error("Missing mock");
+    await expect(model(prompt, new AbortController().signal)).rejects.toThrow(ZodError);
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenCalledWith(expect.objectContaining({ status: 200 }));
+    expect(send).toHaveBeenCalledTimes(1);
+  },
+);
+
+it.each([{ tool_calls: null }, { tool_calls: [] }])(
+  "accepts assistant rankings with no requested actions (case %#)",
+  async (fields) => {
+    const send = mockTransport();
+    send.mockResolvedValueOnce(reply({ ...fields, function_call: null }));
+    const model = configuredModel();
+    if (!model) throw new Error("Missing mock");
+    await expect(model(prompt, new AbortController().signal)).resolves.toEqual({ scores });
+  },
+);
+
+it.each(unsolicitedCalls)(
+  "falls back in propose without dispatching a provider call (case %#)",
+  async (call) => {
+    const send = mockTransport();
+    send.mockResolvedValueOnce(reply(call));
+    const trip = {
+      date: "2035-12-18",
+      start: "08:00",
+      end: "18:00",
+      origin: "p001",
+      budget: 600000,
+      caps: [300000, 300000],
+    };
+    const run = new Run();
+    const fallback = await propose(new Run(), trip, prompt.interests, null);
+    expect(fallback.length).toBeGreaterThanOrEqual(8);
+    const choices = await propose(run, trip, prompt.interests, null, configuredModel());
+    expect(run.warning).toBe("MODEL");
+    expect(run.repairs).toBe(0);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(run.log.map(({ tool }) => tool)).toEqual([
+      "get_profile",
+      "get_weather",
+      "search_places",
+    ]);
+    expect(choices).toEqual(fallback);
+  },
+);
+
 it("constrains the Groq response to the shortlist and group size and records numeric usage", async () => {
   const send = mockTransport();
-  const scores = prompt.places
-    .slice(0, 8)
-    .map((p) => ({ id: p.id, ratings: [8, 5], period: p.period, reason: "Art" }));
   send.mockResolvedValueOnce(
     Response.json(
       {

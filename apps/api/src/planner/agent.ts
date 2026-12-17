@@ -65,6 +65,10 @@ export class Run {
   }
   tool<T>(tool: keyof typeof tools, args: unknown, read: () => T) {
     if (!this.active(1)) return;
+    if (typeof tool !== "string" || !Object.hasOwn(tools, tool)) {
+      this.warning = "SCHEMA";
+      return;
+    }
     this.log.push({ tool, args, seq: this.log.length + 1 });
     if (!tools[tool].safeParse(args).success) return;
     return read();

@@ -13,6 +13,13 @@ export type GroqCall = {
 
 type Recorder = (call: GroqCall) => void;
 
+// Only the server dispatches tools. A ranking cannot also request an action.
+const rankingMessage = z.object({
+  content: z.string(),
+  tool_calls: z.tuple([]).nullish(),
+  function_call: z.null().optional(),
+});
+
 export function configuredModel(record?: Recorder): Model | undefined {
   return configureGroq()?.(record);
 }
@@ -107,7 +114,7 @@ function groqModel(key: string, model: string, record?: Recorder): Model {
       if (!response.ok) throw new Error("Ranking unavailable");
       const body = z
         .object({
-          choices: z.array(z.object({ message: z.object({ content: z.string() }) })),
+          choices: z.array(z.object({ message: rankingMessage })),
           usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }).optional(),
         })
         .parse(await response.json());
