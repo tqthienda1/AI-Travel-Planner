@@ -49,4 +49,4 @@ A separate local Fastify injection run enabled the production logger with fake s
 | Save | 200 | saved | Passed. |
 | Repeat Save | 200 | replayed | Returned the stored plan. |
 
-This local run demonstrates a repair. The earlier [public Groq results](../../PA3.md#web-evidence-kan-31) had zero repairs and predate these trace fields.
+This local run demonstrates a repair. The earlier [public Groq results](../PA3/PA3.md#web-evidence-kan-31) had zero repairs and predate these trace fields.
