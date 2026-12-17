@@ -68,6 +68,9 @@ describe("live eval CI workflow and request selector (KAN-54)", () => {
       'pnpm agent data/atp-data-export "$RUNNER_TEMP/eval-inputs/own-requests.jsonl"',
     );
     expect(workflow).toContain("node data/travel-eval/eval.mjs");
+    const commands = workflow.split("\n").filter((line) => line.includes("run: pnpm agent "));
+    expect(commands).toHaveLength(2);
+    for (const command of commands) expect(command.trim()).toMatch(/ --require-model$/);
     expect(workflow).not.toContain("continue-on-error");
     expect(workflow).not.toContain("|| true");
     expect(workflow).not.toMatch(/gsk_[A-Za-z0-9]{10,}/);
