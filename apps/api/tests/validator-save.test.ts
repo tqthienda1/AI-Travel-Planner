@@ -97,3 +97,84 @@ it.each(cases)(
     }
   },
 );
+
+it("prices the submitted edit again and enforces the current caps even after a valid review", async () => {
+  const app = buildApp();
+  const post = (action: string, cookie = "", payload: object = {}) =>
+    app.inject({ method: "POST", url: `/planner/${action}`, headers: { cookie }, payload });
+  try {
+    const owner = await post("session");
+    const guest = await post("session", "", { invite: owner.json().invite });
+    const ownerCookie = owner.headers["set-cookie"]?.toString().split(";")[0] ?? "";
+    const guestCookie = guest.headers["set-cookie"]?.toString().split(";")[0] ?? "";
+    expect(guest.json().members).toHaveLength(2);
+    const proposal = await post("propose", ownerCookie, {
+      origin: "p014",
+      date: "2035-12-18",
+      start: "08:00",
+      end: "12:00",
+      budget: 239999,
+      interests: ["history"],
+    });
+    expect(proposal.statusCode).toBe(200);
+    const { draft, choices } = proposal.json();
+    expect(choices.map((place: { id: string }) => place.id)).toEqual(
+      expect.arrayContaining(["p001", "p004"]),
+    );
+    const built = await post("confirm", ownerCookie, { draft, pins: [], remove: [] });
+    expect(built.json()).toMatchObject({ confirmed: true, report: { errors: [] } });
+
+    const visit: Stop = { id: "p001", start: "09:00", end: "10:00", items: ["p001-m1", "p001-m2"] };
+    const plan = { draft, stops: [visit] };
+    const review = await post("review", ownerCookie, plan);
+    expect(review.statusCode).toBe(200);
+    expect(review.json()).toMatchObject({ errors: [], perPerson: [60000, 30000], total: 90000 });
+
+    async function reject(body: object, error: string) {
+      const response = await post("save", ownerCookie, body);
+      expect(response.statusCode).toBe(422);
+      expect(response.json().errors).toEqual([error]);
+      for (const cookie of [ownerCookie, guestCookie]) {
+        const state = await post("state", cookie);
+        expect(state.statusCode).toBe(200);
+        expect(state.json().saved).toEqual([]);
+      }
+      return response.json();
+    }
+    // Skip review for every edit below. A previous valid review cannot authorize it.
+    await reject({ ...plan, total: 0, perPerson: [0, 0] }, "SCHEMA");
+    await reject({ draft, stops: [{ ...visit, items: ["invented", "p001-m2"] }] }, "ITEM");
+    const bothFull = {
+      draft,
+      stops: [
+        { ...visit, items: ["p001-m1", "p001-m1"] },
+        { id: "p004", start: "10:30", end: "11:30", items: ["p004-m1", "p004-m1"] },
+      ],
+    };
+    expect(await reject(bothFull, "TOTAL")).toMatchObject({
+      total: 240000,
+      perPerson: [120000, 120000],
+    });
+
+    async function setGuestCap(cap: number) {
+      const response = await post("cap", guestCookie, { member: guest.json().member, cap });
+      expect(response.statusCode).toBe(200);
+    }
+    // Only the owner exceeds the guest's cap. Each person's own limit still holds.
+    await setGuestCap(59999);
+    expect(await reject(plan, "CAP")).toMatchObject({ total: 90000, perPerson: [60000, 30000] });
+    // Now only the guest exceeds the limit, by one dong.
+    const guestFull = { draft, stops: [{ ...visit, items: ["p001-m2", "p001-m1"] }] };
+    expect(await reject(guestFull, "CAP")).toMatchObject({
+      total: 90000,
+      perPerson: [30000, 60000],
+    });
+    await setGuestCap(60000);
+    const saved = await post("save", ownerCookie, guestFull);
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json()).toMatchObject({ ...guestFull, perPerson: [30000, 60000], total: 90000 });
+    expect((await post("state", guestCookie)).json().saved).toEqual([saved.json()]);
+  } finally {
+    await app.close();
+  }
+});
