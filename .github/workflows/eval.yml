@@ -1,0 +1,117 @@
+name: Eval
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+    tags:
+      - "pa4*"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Request suite to evaluate (full = 12 dev + 12 own, subset = 4 dev + 5 own)"
+        required: false
+        type: choice
+        options:
+          - full
+          - subset
+        default: full
+
+concurrency:
+  group: eval-live-groq
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    name: eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Determine eval suite mode
+        id: config
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "mode=subset" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Require Groq secret
+        shell: bash
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          if [ -z "${GROQ_API_KEY:-}" ]; then
+            echo "ERROR: GROQ_API_KEY repository secret is required for live eval." >&2
+            exit 1
+          fi
+
+      - name: Select eval requests (${{ steps.config.outputs.mode }})
+        run: |
+          node scripts/select-eval-requests.mjs \
+            --mode "${{ steps.config.outputs.mode }}" \
+            --out-dir "$RUNNER_TEMP/eval-inputs"
+
+      - name: Run agent on dev requests (real model)
+        env:
+          ATP_LIVE_MODEL: "1"
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: ${{ secrets.GROQ_MODEL || 'openai/gpt-oss-20b' }}
+        run: pnpm agent data/atp-data-export "$RUNNER_TEMP/eval-inputs/dev-requests.jsonl" "$RUNNER_TEMP/eval-out/dev"
+
+      - name: Score dev plans with published eval.mjs
+        run: |
+          node data/travel-eval/eval.mjs \
+            --data data/atp-data-export \
+            --requests "$RUNNER_TEMP/eval-inputs/dev-requests.jsonl" \
+            --plans "$RUNNER_TEMP/eval-out/dev/plans.jsonl" \
+            --tools "$RUNNER_TEMP/eval-out/dev/tool-log.jsonl" \
+            --json "$RUNNER_TEMP/eval-out/dev/report.json"
+
+      - name: Run agent on own requests (real model)
+        env:
+          ATP_LIVE_MODEL: "1"
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: ${{ secrets.GROQ_MODEL || 'openai/gpt-oss-20b' }}
+        run: pnpm agent data/atp-data-export "$RUNNER_TEMP/eval-inputs/own-requests.jsonl" "$RUNNER_TEMP/eval-out/own"
+
+      - name: Score own plans with published eval.mjs
+        run: |
+          node data/travel-eval/eval.mjs \
+            --data data/atp-data-export \
+            --requests "$RUNNER_TEMP/eval-inputs/own-requests.jsonl" \
+            --plans "$RUNNER_TEMP/eval-out/own/plans.jsonl" \
+            --tools "$RUNNER_TEMP/eval-out/own/tool-log.jsonl" \
+            --json "$RUNNER_TEMP/eval-out/own/report.json"
+
+      - name: Upload eval outputs and reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-${{ steps.config.outputs.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/eval-out
+          retention-days: 30
