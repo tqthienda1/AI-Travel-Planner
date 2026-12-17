@@ -947,6 +947,7 @@ describe("Contract Tests: POST /plans/{planId}/save (v1.0.0)", () => {
   describe("5. Backend Validator (All 5 Rules, Multi-Violation Collection & Fail-Closed)", () => {
     it("collects ALL violations across opening hours, travel time, rain risk, and budget in a single 422 response and mutates nothing", async () => {
       const { app, store } = createTestHarness();
+      const original = structuredClone(store.plans.get(FIXTURE_IDS.plans.groupDraft));
 
       const payload = {
         expectedRevision: 3,
@@ -1026,6 +1027,7 @@ describe("Contract Tests: POST /plans/{planId}/save (v1.0.0)", () => {
 
       // Nothing was saved or shared
       const planAfter = store.plans.get(FIXTURE_IDS.plans.groupDraft);
+      expect(planAfter).toEqual(original);
       expect(planAfter?.status).toBe("draft");
       expect(planAfter?.revision).toBe(3);
       expect(planAfter?.sharedWithGroup).toBe(false);
@@ -1131,6 +1133,7 @@ describe("Contract Tests: POST /plans/{planId}/save (v1.0.0)", () => {
 
     it("enforces individual budget cap with BUDGET_EXCEEDED scope='individual'", async () => {
       const { app, store } = createTestHarness();
+      const original = structuredClone(store.plans.get(FIXTURE_IDS.plans.individualDraft));
 
       const response = await app.inject({
         method: "POST",
@@ -1176,6 +1179,7 @@ describe("Contract Tests: POST /plans/{planId}/save (v1.0.0)", () => {
       expect(violations[0]?.details.estimatedVnd).toBe(1_100_000);
       expect(violations[0]?.details.limitVnd).toBe(500_000);
       expect(violations[0]?.details.excessVnd).toBe(600_000);
+      expect(store.plans.get(FIXTURE_IDS.plans.individualDraft)).toEqual(original);
       expect(store.plans.get(FIXTURE_IDS.plans.individualDraft)).toMatchObject({
         status: "draft",
         revision: 1,
