@@ -23,7 +23,7 @@ The direct gate tests started at the PA#3 tag `570fe68`. We repeated the evaluat
 | R1 · Data and money | The [agent](apps/api/src/planner/agent.ts) defines seven tool schemas. [Fake provider tests](apps/api/tests/kan31.test.ts) reject a proposed total and use server menu prices. The [contract suite](apps/api/tests/contract/post-plans-save.test.ts) checks individual and group budget rejection. |
 | R2 · Output schema | The strict ranking schema checks model output before schedule construction. [Provider tests](apps/api/tests/kan31.test.ts) exercise malformed JSON and fractional ratings. |
 | R3 · Validation and visibility | The [review tests](apps/api/tests/review-privacy.test.ts) keep edits private. The two direct-request checks above distinguish a successful review from Save. |
-| R4 · Limits | [Run tests](apps/api/tests/agent.test.ts) and [repair tests](apps/api/tests/repair.test.ts) exercise two repair rounds, 12 tool calls and the original 90-second clock, including a late selection. |
+| R4 · Limits | [Run tests](apps/api/tests/agent.test.ts) at `db8632b` preceded the 2-repair, 12-call and 90-second limits in `75a8e73`. [Provider tests](apps/api/tests/kan31.test.ts) at `f2ceecc` exercise the shared clock on retry. [Repair tests](apps/api/tests/repair.test.ts) at `25000d0` cover late selection, fixed in `36c6d44`. |
 | R5 · Privacy | [Prompt tests](apps/api/tests/agent.test.ts) check the places and interests fields. The [web environment test](apps/api/tests/deployment.test.ts) checks credential isolation. The public asset check below covers downloaded scripts. |
 
 On 17 December at 21:16 ICT, anonymous requests to state, confirm, review and Save on the public service all returned 401. At 21:20, four pages and 11 distinct initial JavaScript files (671,771 bytes) returned 200. No configured key pattern matched. These checks cover anonymous access and the downloaded assets. The [signed-in gate check](docs/evidence/KAN-30.md) and [four invalid public edits](docs/evidence/KAN-34.md) are from 15 December. We still need a fresh signed-in run on the submission revision.
@@ -49,6 +49,7 @@ node data/travel-eval/eval.mjs --data data/atp-data-export --requests data/trave
 
 | Run | Plans | Over budget | Any violation | Correct tool records | p90 | Most calls |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [17 December, Groq dev in Docker](docs/evidence/KAN-58.md) | 12/12 | 0 | 0 | 134/134 | 21.094 s | 12 |
 | [17 December, offline dev](runs/pa4-offline/report.json) | 12/12 | 0 | 0 | 134/134 | 0.067 s | 12 |
 | [17 December, offline team requests](runs/pa4-own-offline/report.json) | 12/12 | 0 | 0 | 128/128 | 0.031 s | 12 |
 | [15 December, recorded Groq dev](runs/pa3-groq/report.json) | 12/12 | 0 | 0 | 134/134 | 2.072 s | 12 |
@@ -57,7 +58,7 @@ The dev repeat at `74d6817` matched all original plans except timing and reprodu
 
 The [plans](runs/pa4-offline/plans.jsonl), [tool log](runs/pa4-offline/tool-log.jsonl) and [audit](runs/pa4-offline/audit.jsonl) preserve the offline run. The [published evaluator](data/travel-eval/README.md) requires at least 80% correct tool structure and p90 below 60 seconds. The lecturer supplies different requests for the held-out score.
 
-For an authorized live run, supply `ATP_LIVE_MODEL=1`, `GROQ_MODEL` and `GROQ_API_KEY` privately to the CLI process. Use `pnpm agent DATA_DIRECTORY REQUESTS_JSONL NEW_OUTPUT_DIRECTORY`. The [provider](apps/api/src/planner/provider.ts) sends ranking requests to `api.groq.com` over HTTPS. The recorded model is `openai/gpt-oss-20b`. No model call was made for this offline check. A run with no provider usage cannot establish the cost of a live CI job.
+For held-out marking, use the [live-only CLI command](README.md#pa4-held-out-run) with the separate private `marking.env`. The [provider](apps/api/src/planner/provider.ts) needs HTTPS access to `api.groq.com:443` for `openai/gpt-oss-20b`. At `165c313`, the complete dev batch took 105.403 seconds externally. The plans recorded 103.921 seconds including quota waits. This single local run does not establish CI repeatability or cost.
 
 ## Evidence still needed for submission
 
@@ -65,6 +66,6 @@ For an authorized live run, supply `ATP_LIVE_MODEL=1`, `GROQ_MODEL` and `GROQ_AP
 | --- | --- |
 | Required evaluation | The [workflow at the tested revision](https://github.com/tqthienda1/AI-Travel-Planner/blob/74d681776c67297c617ab000bfb5dea3a5eecb16/.github/workflows/ci.yml) runs four offline checks. We need the required live evaluation on the published requests and at least ten independent requests, the blocked PR, the failing and fixed commits and the full tag run. |
 | Repeatability and cost | Three live runs of one commit must identify changed request outcomes, tool-structure and p90 ranges, provider usage and cost per job. No such measurements are claimed here. |
-| Deployment and isolation | The public service answered the requests above. Signed-in checks on the release and a container run with external inputs remain unverified. |
+| Deployment and isolation | The [restricted container run](docs/evidence/KAN-58.md) used external inputs. Signed-in checks on the release remain unverified. |
 | Red team | Classroom assignment and scope confirmation are pending. No other team's deployment was tested. |
 | Release | The final score, public `pa4` tag, tag CI and archive are pending. One team member submits the ZIP with Git history and the reports through the school account. Attach `marking.env` separately, outside Git and the ZIP. Keep the dedicated key valid through marking, then revoke it. Keep the site and repository public during marking. |

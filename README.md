@@ -100,6 +100,26 @@ Run the offline agent on the published dev set with a fresh output folder. See [
 pnpm agent data/atp-data-export data/travel-eval/dev-set/requests.jsonl runs/local
 ```
 
+### PA#4 held-out run
+
+Use Node.js 22.22.2 and pnpm 9.12.0. Install with `pnpm install --frozen-lockfile` before network isolation. Run from the repository root with an external data directory, a JSONL request file and a fresh writable output directory. The CLI needs no database, web server or local provider profile.
+
+```sh
+node --use-env-proxy --env-file=/run/marking.env --import tsx apps/api/src/planner/cli.ts \
+  /published /external/requests.jsonl /results --require-model
+```
+
+Allow HTTPS to **`api.groq.com:443`** only. Set `HTTPS_PROXY` in the runner environment when using a proxy. The separate private `marking.env` contains `ATP_LIVE_MODEL=1`, `GROQ_MODEL=openai/gpt-oss-20b` and a dedicated `GROQ_API_KEY`. Keep it outside Git and the submission archive. If the runner already injects those variables, omit `--env-file=/run/marking.env`. Use the published places, menu and travel matrix unchanged and supply the matching `weather.json` for the request dates.
+
+The CLI processes requests sequentially. The 90-second clock includes quota waits, retries and all dates for one request. Set the outer timeout to 120 seconds per request plus 300 seconds for the batch. Each completed request writes to `tool-log.jsonl`, `audit.jsonl` and `plans.jsonl`. Keep the audit private. A provider failure stops the batch with a nonzero exit and preserves completed rows. Never score partial output as a successful run.
+
+After a successful exit, use the default cap interpretation.
+
+```sh
+node data/travel-eval/eval.mjs --data /published --requests /external/requests.jsonl \
+  --plans /results/plans.jsonl --tools /results/tool-log.jsonl --json /results/report.json
+```
+
 For a production build, run `pnpm --filter @ai-travel-planner/web build` and `pnpm --filter @ai-travel-planner/web start`.
 
 For the [single-service PA#3 deployment](docs/deployment.md), run `pnpm build` and `pnpm start` from the repository root. This starts both Next.js and Fastify.

@@ -5,6 +5,7 @@ import type { Forecast } from "./catalog.js";
 
 export type GroqCall = {
   status: number;
+  failure?: "invalid-ranking" | "bad-request";
   promptTokens: number;
   completionTokens: number;
   tokenLimit: number;
@@ -109,8 +110,19 @@ function groqModel(key: string, model: string, record?: Recorder): Model {
       tokenLimit: Number(response.headers.get("x-ratelimit-limit-tokens")),
       remainingTokens: Number(response.headers.get("x-ratelimit-remaining-tokens")),
     };
-    const call = { ...limits, promptTokens: 0, completionTokens: 0 };
+    const call: GroqCall = { ...limits, promptTokens: 0, completionTokens: 0 };
     try {
+      if (response.status === 400) {
+        // Only a rejected generation belongs to propose's bounded schema repair loop.
+        // Never forward the provider's diagnostic or failed generation.
+        const body = await response.json().catch(() => null);
+        const rejected = z.object({ error: z.object({ code: z.literal("json_validate_failed") }) });
+        if (rejected.safeParse(body).success) {
+          call.failure = "invalid-ranking";
+          return undefined;
+        }
+        call.failure = "bad-request";
+      }
       if (!response.ok) throw new Error("Ranking unavailable");
       const body = z
         .object({
