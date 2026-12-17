@@ -13,6 +13,7 @@ coverage/
 # Environment & secrets
 .env
 .env.*
+marking.env
 !.env.example
 *.pem
 *.key
