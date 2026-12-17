@@ -54,6 +54,7 @@ const rank = configuredModel((call) => {
   console.log(
     "Groq HTTP",
     call.status,
+    ...(call.failure ? [call.failure] : []),
     "tokens",
     call.promptTokens + call.completionTokens,
     "remaining",
