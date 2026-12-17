@@ -41,7 +41,7 @@ function groqModel(key: string, model: string, record?: Recorder): Model {
       prompt.places.length === 12 ||
       (prompt.places.length < 12 && new Set(prompt.places.map((p) => p.period)).size > 1);
     const requested = prompt.places.length <= 12 ? prompt.places.length : 8;
-    const send = () =>
+    const send = (strict = true) =>
       fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         signal,
@@ -50,12 +50,12 @@ function groqModel(key: string, model: string, record?: Recorder): Model {
           model,
           temperature: 0,
           reasoning_effort: "low",
-          max_completion_tokens: 1800,
+          max_completion_tokens: strict ? 1800 : 2400,
           response_format: {
             type: "json_schema",
             json_schema: {
               name: "place_rankings",
-              strict: true,
+              strict,
               schema: {
                 type: "object",
                 additionalProperties: false,
@@ -63,8 +63,8 @@ function groqModel(key: string, model: string, record?: Recorder): Model {
                 properties: {
                   scores: {
                     type: "array",
-                    minItems: requireAll ? requested : 8,
-                    maxItems: requireAll ? requested : 12,
+                    minItems: strict && requireAll ? requested : 8,
+                    maxItems: strict && requireAll ? requested : 12,
                     items: {
                       type: "object",
                       additionalProperties: false,
@@ -95,13 +95,29 @@ function groqModel(key: string, model: string, record?: Recorder): Model {
           ],
         }),
       });
-    let response = await send();
-    if (response.status === 429) {
-      const delay = Number(response.headers.get("retry-after"));
-      if (delay > 0 && delay <= 45) {
-        await response.body?.cancel();
-        await sleep((delay + 1) * 1000, undefined, { signal });
-        response = await send();
+    const sendWithRateLimit = async (strict: boolean) => {
+      let res = await send(strict);
+      if (res.status === 429) {
+        const delay = Number(res.headers.get("retry-after"));
+        if (delay > 0 && delay <= 45) {
+          await res.body?.cancel();
+          await sleep((delay + 1) * 1000, undefined, { signal });
+          res = await send(strict);
+        }
+      }
+      return res;
+    };
+    let response = await sendWithRateLimit(true);
+    if (response.status === 400) {
+      let code: unknown;
+      try {
+        const errBody = (await response.json()) as { error?: { code?: unknown } };
+        code = errBody?.error?.code;
+      } catch {
+        code = undefined;
+      }
+      if (code === "json_validate_failed") {
+        response = await sendWithRateLimit(false);
       }
     }
     const limits = {
