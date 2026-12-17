@@ -2,6 +2,10 @@
 
 ## KAN-56 · Planner guardrails · 17 December 2026
 
+**Review follow-up.** Codex replaced a generic rejection assertion in [groq.test.ts](apps/api/tests/groq.test.ts) because an unrelated exception could satisfy it. All three unsolicited calls now require a Zod error and a single HTTP 200 record. Separate cases verify null and empty call fields and verify that `propose` returns the offline selection with a MODEL warning and no extra dispatch. After merging KAN-53 into this branch, 54 targeted tests passed. Offline scoring found zero violations on 12 team requests (128/128 structured calls) and 12 dev requests (134/134).
+
+**Evidence scope.** The 12-call, two-repair and 90-second tests originated in [agent.test.ts](apps/api/tests/agent.test.ts) at `db8632b`, with the bounded planner in `75a8e73`. [kan31.test.ts](apps/api/tests/kan31.test.ts) added shared-budget checks at `f2ceecc`. [repair.test.ts](apps/api/tests/repair.test.ts) extended deadline coverage at `25000d0` with the fix in `36c6d44`. KAN-56 reran those tests. The team request set (`474af3e`) arrived after the KAN-56 fix (`43b05f8`), so the test-first evidence for that fix comes from `4d07d2f`.
+
 **Changed.** Codex added offline [planner](apps/api/tests/guardrails.test.ts) and [provider](apps/api/tests/groq.test.ts) regressions in `4d07d2f`. Five unknown tool names threw during schema lookup. Three mocked Groq responses included a call alongside valid scores. The adapter ignored the call and accepted the ranking. No action ran. The dispatcher now stops before logging an unknown name, and the adapter rejects mixed responses.
 
 **Rejected.** A test with empty scores and an extra field cannot isolate the extra field because the score count already fails. The new cases pair commands with eight valid scores and require rejection. The privacy tests keep a place with a legitimate budget description eligible while checking that promotional text stays out of the prompt.
