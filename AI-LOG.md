@@ -1,5 +1,13 @@
 # AI assistance log
 
+## PA#4 · CLI repair and submission review · 17 December 2026
+
+**Tool and scope.** OpenAI Codex compared the six rubric criteria with the merged evidence at `5e03cba`, traced the live CLI, ran offline evaluations and revised PA4.md, README and the self-assessment.
+
+**Changed.** The quota wrapper accepted only two arguments. The [CLI regression](apps/api/tests/held-out-cli.test.ts) at `bb7e617` observed HTTP statuses [400, 400, 400] from a mock rejecting strict generation. Forwarding the existing repair flag in `145d25f` produced [400, 200] and a validated schedule. All 28 CLI, Groq and ranking tests passed. A second regression failed when the workflow omitted `--require-model`. Both workflow tests passed after `f31ce1b` required it on dev and own runs.
+
+**Rejected.** We rejected the inference that PR #42's green result proved the provider repair worked end to end. A provider test bypassed CLI pacing. We also rejected reporting three successful jobs from the dev summary. Run 3 needed local scoring and both other runs had own-batch failures. We retained the original runs, limits, validator and published inputs. No live call was made for this review.
+
 ## PA#4 · Eval CI, team cases, blocked PR fix & repeatability · 17 December 2026
 
 **Tools & scope.** Trần Quốc Thiện (`KAN-53`, `KAN-54`, `KAN-55`, `KAN-57`) used Antigravity assistant, GitHub CLI (`gh`), and Atlassian MCP for the team request set, live Groq CI gate, blocked-PR agent fix, deployment checks, and 3-run repeatability analysis.

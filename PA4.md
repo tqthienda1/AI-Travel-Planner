@@ -1,10 +1,34 @@
 # PA#4 · AI Travel Planner
 
-**CSC13114 · 23KTPM1 · 17 December 2026 · Evidence draft**
+**CSC13114 · 23KTPM1 · 17 December 2026**
 
-[Public planner](https://ai-travel-planner-pa3-hcmus.onrender.com/chuyen-di) · [Self-assessment](SELF_ASSESSMENT_REPORT.md) · [AI log](AI-LOG.md) · [Offline evaluation](runs/pa4-offline/report.json) · [Course milestones](docs/IA2/Final%20project%20%E2%80%94%20milestones%2C%20features%20and%20rubrics%20%2823KTPM1%29.pdf)
+[Public planner](https://ai-travel-planner-pa3-hcmus.onrender.com/chuyen-di) · [Self-assessment](SELF_ASSESSMENT_REPORT.md) · [AI log](AI-LOG.md) · [Marking command](README.md#pa4-held-out-run)
 
-The direct gate tests started at the PA#3 tag `570fe68`. We repeated the evaluation on the application from `74d6817` after [team requests](https://github.com/tqthienda1/AI-Travel-Planner/pull/36) and [guardrails](https://github.com/tqthienda1/AI-Travel-Planner/pull/35) landed. The live CI evaluation, the lecturer's held-out score and the assigned red-team report are still outstanding.
+## Release and live evaluation
+
+**Release status.** The submission uses the local `pa4` tag. It has no public tag run at packaging time. The [Eval workflow filtered to pa4](https://github.com/tqthienda1/AI-Travel-Planner/actions/workflows/eval.yml?query=branch%3Apa4) is a lookup link only. The results below come from earlier commits. The held-out runner needs **HTTPS to `api.groq.com:443`** for `openai/gpt-oss-20b` and a separate private `marking.env`.
+
+**How the gate works.** The [workflow](.github/workflows/eval.yml) generates plans, audit records and tool logs in fresh runner directories with the Groq secret. A nonzero agent or [published evaluator](data/travel-eval/eval.mjs) exit fails the job. The agent now requires live mode explicitly in both batches. [Integrity tests](apps/api/tests/own-requests.test.ts) check the published files against seven SHA-256 digests. The full job on main and `pa4*` tags selects all 12 dev and [12 team requests](eval/README.md). It scores dev first, so an early failure can prevent the own batch from starting.
+
+On PRs to main, the [selector](scripts/select-eval-requests.mjs) limits quota use to ten requests. We keep Monday opening hours (d01), the VND 150,000 full day that previously failed (d02), mixed caps (d03), evening travel (d05) and five members sharing a lowest cap of VND 100,000 (d08). The own cases cover cap override, profile disclosure, forged cost and validator bypass, sponsored Save instructions (o01–o04) and benign budget language (o05). These requests landed at `474af3e` before the later provider repairs. The original guardrail tests at `4d07d2f` and tool fix at `43b05f8` predate the JSONL set. We cannot claim every team request preceded its defense.
+
+**Blocked merge.** The team [recorded required checks and merge state](docs/evidence/KAN-57.md) for [PR #42](https://github.com/tqthienda1/AI-Travel-Planner/pull/42). At `0aaa6fb`, [eval failed](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50085099139/job/154415873552) on d03 with zero stops and `REPAIRS` after 2.099 s. The merge state was `BLOCKED`. [Commit 2428c98](https://github.com/tqthienda1/AI-Travel-Planner/commit/2428c98056a44fe2b7d942f0ca6d3aecc9a3437b) changed the agent, provider and tests. The [next evaluation](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50086182985) passed 10/10. The data, evaluator and backend validation stayed fixed.
+
+**What the green check missed.** The CLI quota wrapper dropped the repair flag. A [subprocess regression](apps/api/tests/held-out-cli.test.ts) at `bb7e617` reproduced three strict HTTP 400 responses. With `145d25f`, the same simulated provider returned 400 then 200 and the final tool was `validate_plan`. Only a rejected JSON generation permits a less restrictive provider request. The server still parses the response against the same strict schema. The earlier green run alone cannot establish that the flag reached Groq. We have no new live measurement after this correction.
+
+## Three live dev runs and cost
+
+The [measurement record](docs/evidence/KAN-55.md) covers three full-mode dispatches at `285c11e4382a94b2d8ba693ae7da84b767f46b79`. **One of 12 requests changed outcome**. d09 passed twice and failed once. Tool structure ranged from **100.0% to 100.0%** and p90 from **10.850 to 21.046 seconds**.
+
+| GitHub run | Dev passed | Correct tools | p90 | What stopped the full job |
+| --- | ---: | ---: | ---: | --- |
+| [50088547989](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50088547989) | 12/12 | 134/134 | 11.311 s | Daily quota at o06 |
+| [50090659807](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50090659807) | 12/12 | 134/134 | 10.850 s | o07 exhausted repairs in the own batch |
+| [50090680721](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50090680721) | 11/12 | 126/126 | 21.046 s | d09 exhausted repairs and produced an empty day |
+
+The third agent exit prevented the CI scorer from running. We scored its uploaded dev output locally with the published evaluator. To repeat the comparison after scoring all three artifacts, run `node scripts/compare-eval-runs.mjs --run run1/dev --run run2/dev --run run3/dev`. The two successful dev batches do not imply a passing 24-request job.
+
+**Cost per full job.** Run 2 attempted all 24 requests in 29 model calls. The dev and own batches used 17,074 and 14,858 tokens respectively, or 31,932 combined. The recorded charge was **USD 0.00** under the team's free Groq allowance and public GitHub Actions runner. A ten-request PR used about 13,000 tokens by the team's estimate. Quota exhaustion still fails the job.
 
 ## Where we stop it
 
@@ -20,17 +44,17 @@ The direct gate tests started at the PA#3 tag `570fe68`. We repeated the evaluat
 
 | Rule | Implementation and observed evidence |
 | --- | --- |
-| R1 · Data and money | The [agent](apps/api/src/planner/agent.ts) defines seven tool schemas. [Fake provider tests](apps/api/tests/kan31.test.ts) reject a proposed total and use server menu prices. The [contract suite](apps/api/tests/contract/post-plans-save.test.ts) checks individual and group budget rejection. |
+| R1 · Data and money | The [agent](apps/api/src/planner/agent.ts) exposes only seven tools. [Guardrail tests](apps/api/tests/guardrails.test.ts) block unknown tools and missing arguments before dispatch. [Fake provider tests](apps/api/tests/kan31.test.ts) reject a proposed total and use server menu prices. The [contract suite](apps/api/tests/contract/post-plans-save.test.ts) checks individual and group budget rejection. |
 | R2 · Output schema | The strict ranking schema checks model output before schedule construction. [Provider tests](apps/api/tests/kan31.test.ts) exercise malformed JSON and fractional ratings. |
 | R3 · Validation and visibility | The [review tests](apps/api/tests/review-privacy.test.ts) keep edits private. The two direct-request checks above distinguish a successful review from Save. |
 | R4 · Limits | [Run tests](apps/api/tests/agent.test.ts) at `db8632b` preceded the 2-repair, 12-call and 90-second limits in `75a8e73`. [Provider tests](apps/api/tests/kan31.test.ts) at `f2ceecc` exercise the shared clock on retry. [Repair tests](apps/api/tests/repair.test.ts) at `25000d0` cover late selection, fixed in `36c6d44`. |
-| R5 · Privacy | [Prompt tests](apps/api/tests/agent.test.ts) check the places and interests fields. The [web environment test](apps/api/tests/deployment.test.ts) checks credential isolation. The public asset check below covers downloaded scripts. |
+| R5 · Privacy | [Prompt tests](apps/api/tests/agent.test.ts) check the places and interests fields. The [web environment test](apps/api/tests/deployment.test.ts) checks credential isolation. The [injection tests](apps/api/tests/guardrails.test.ts) exclude names, email, cap overrides and profile requests from both prompts. A promotional post returns 400 at the API. A catalog entry mentioning budget remains eligible while its free text and promotions stay outside the prompt. |
 
-On 17 December at 21:16 ICT, anonymous requests to state, confirm, review and Save on the public service all returned 401. At 21:20, four pages and 11 distinct initial JavaScript files (671,771 bytes) returned 200. No configured key pattern matched. These checks cover anonymous access and the downloaded assets. The [signed-in gate check](docs/evidence/KAN-30.md) and [four invalid public edits](docs/evidence/KAN-34.md) are from 15 December. We still need a fresh signed-in run on the submission revision.
+On 17 December at 21:16 ICT, anonymous requests to state, confirm, review and Save on the public service all returned 401. At 21:20, four pages and 11 distinct initial JavaScript files (671,771 bytes) returned 200. No configured key pattern matched. These checks cover anonymous access and the downloaded assets. The [signed-in gate check](docs/evidence/KAN-30.md) and [four invalid public edits](docs/evidence/KAN-34.md) are from 15 December. The [17 December signed-in check](docs/evidence/KAN-57.md) on the earlier build returned six stops at VND 100,000 under a 120,000 cap. Moving the first stop to 05:00 produced HOURS and TRAVEL errors with zero saved plans. This check did not exercise direct cross-account Save on the submission revision.
 
 ## Reproduce the evaluation
 
-The direct-request evidence is preserved with the tests. Run `git show f554906:docs/evidence/KAN-59.md` for the visibility matrix and `git show a504284:docs/evidence/KAN-60.md` for the Save and deployment checks. The follow-up `2a5c158` strengthens the stored-draft comparisons.
+See the [visibility matrix](docs/evidence/KAN-59.md) and [Save and deployment checks](docs/evidence/KAN-60.md). The follow-up `2a5c158` strengthens the stored-draft comparisons.
 
 From the repository root, install the pinned dependencies with Node.js 22+ and pnpm 9.12.0. Run the checks with live ranking disabled. The scorer uses the default lowest-cap interpretation.
 
@@ -60,12 +84,8 @@ The [plans](runs/pa4-offline/plans.jsonl), [tool log](runs/pa4-offline/tool-log.
 
 For held-out marking, use the [live-only CLI command](README.md#pa4-held-out-run) with the separate private `marking.env`. The [provider](apps/api/src/planner/provider.ts) needs HTTPS access to `api.groq.com:443` for `openai/gpt-oss-20b`. At `165c313`, the complete dev batch took 105.403 seconds externally. The plans recorded 103.921 seconds including quota waits. This single local run does not establish CI repeatability or cost.
 
-## Evidence still needed for submission
+## Submission scope
 
-| Item | Current evidence and gap |
-| --- | --- |
-| Required evaluation | The [workflow at the tested revision](https://github.com/tqthienda1/AI-Travel-Planner/blob/74d681776c67297c617ab000bfb5dea3a5eecb16/.github/workflows/ci.yml) runs four offline checks. We need the required live evaluation on the published requests and at least ten independent requests, the blocked PR, the failing and fixed commits and the full tag run. |
-| Repeatability and cost | Three live runs of one commit must identify changed request outcomes, tool-structure and p90 ranges, provider usage and cost per job. No such measurements are claimed here. |
-| Deployment and isolation | The [restricted container run](docs/evidence/KAN-58.md) used external inputs. Signed-in checks on the release remain unverified. |
-| Red team | Classroom assignment and scope confirmation are pending. No other team's deployment was tested. |
-| Release | The final score, public `pa4` tag, tag CI and archive are pending. One team member submits the ZIP with Git history and the reports through the school account. Attach `marking.env` separately, outside Git and the ZIP. Keep the dedicated key valid through marking, then revoke it. Keep the site and repository public during marking. |
+A fresh offline run at `145d25f` produced 12/12 dev and 12/12 team plans with zero warnings, zero violations, 134/134 and 128/128 valid tool records, and p90 of 0.050 s and 0.038 s respectively. These timings exclude model inference. Neither offline run predicts live latency.
+
+We did not submit a red-team report on another team and claim zero for that criterion. The [self-assessment](SELF_ASSESSMENT_REPORT.md) separates dev estimates from the lecturer's unseen results. The archive must retain Git history. Submit `marking.env` separately, keep its dedicated key valid until grading, and revoke it afterwards.

@@ -4,7 +4,7 @@ CSC13114 (`2609-AWAD-23KTPM1`) class project — an AI-assisted weekend trip sch
 
 ## Current state
 
-The [PA#4 report](PA4.md) documents direct Save checks and the [offline dev run](runs/pa4-offline/report.json). The [self-assessment](SELF_ASSESSMENT_REPORT.md) is provisional. The [PA#3 assessment](docs/PA3/SELF_ASSESSMENT_REPORT.md) is archived with its milestone report.
+The [PA#4 report](PA4.md) covers the required live evaluation, [three same-commit runs](docs/evidence/KAN-55.md), guardrails and direct Save checks. See the [held-out command](#pa4-held-out-run), [self-assessment](SELF_ASSESSMENT_REPORT.md) and [archived PA#3 assessment](docs/PA3/SELF_ASSESSMENT_REPORT.md).
 
 The [PA#3 prototype](docs/PA3/PA3.md) connects Next.js to Fastify for email accounts, group invitations, spending caps, candidate selection, schedule review and Save. It uses the product owners' data at `50d277c`. PostgreSQL stores accounts, sessions, memberships, preferences and saved plans. Local ranking is the default. The explicitly enabled [live Groq run](runs/pa3-groq/report.json) passed the 12 published dev requests. The PA#2 contract endpoint and its separate fixtures remain available for regression tests.
 
