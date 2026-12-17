@@ -1,6 +1,6 @@
 # PA#4 dev run in a restricted container
 
-On 17 December 2026, commit `165c313` produced all 12 plans on the published dev requests with **zero violations**, **134/134** structurally valid tool calls and **21.094 s p90**. This is one local dev measurement. The lecturer controls the held-out inputs and timing.
+On 17 December 2026, the [evaluator report](KAN-58.json) for commit `165c313` recorded all 12 plans on the published dev requests with **zero violations**, **134/134** structurally valid tool calls and **21.094 s p90**. This is one local dev measurement. The lecturer controls the held-out inputs and timing.
 
 ## Environment and procedure
 
