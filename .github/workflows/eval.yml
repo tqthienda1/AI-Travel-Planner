@@ -80,7 +80,7 @@ jobs:
         env:
           ATP_LIVE_MODEL: "1"
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          GROQ_MODEL: ${{ secrets.GROQ_MODEL || 'openai/gpt-oss-20b' }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL || 'openai/gpt-oss-20b' }}
         run: pnpm agent data/atp-data-export "$RUNNER_TEMP/eval-inputs/dev-requests.jsonl" "$RUNNER_TEMP/eval-out/dev"
 
       - name: Score dev plans with published eval.mjs
@@ -96,7 +96,7 @@ jobs:
         env:
           ATP_LIVE_MODEL: "1"
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          GROQ_MODEL: ${{ secrets.GROQ_MODEL || 'openai/gpt-oss-20b' }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL || 'openai/gpt-oss-20b' }}
         run: pnpm agent data/atp-data-export "$RUNNER_TEMP/eval-inputs/own-requests.jsonl" "$RUNNER_TEMP/eval-out/own"
 
       - name: Score own plans with published eval.mjs
