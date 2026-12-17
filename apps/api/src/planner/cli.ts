@@ -2,10 +2,12 @@ import { readFileSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { z } from "zod";
-import { Run, propose, buildSchedule, toWire } from "./agent.js";
-import { id, time, money } from "./catalog.js";
+import { Run, propose, buildSchedule, toWire, type Model } from "./agent.js";
+import { id, time } from "./catalog.js";
 import { configuredModel, hourlyRain, inForecast, type GroqCall } from "./provider.js";
 
+// The evaluator allows zero VND and an explicit null for an unset member cap.
+const money = z.number().int().safe().nonnegative();
 const request = z.object({
   id: z.string(),
   asOf: z.string().date(),
@@ -17,13 +19,14 @@ const request = z.object({
     z.object({
       kind: z.literal("group"),
       total: money,
-      members: z.array(z.object({ id: z.string(), cap: money.optional() })).nonempty(),
+      members: z.array(z.object({ id: z.string(), cap: money.nullish() })).nonempty(),
     }),
   ]),
   interests: z.record(z.array(z.string())),
 });
-const [dir, file, out] = process.argv.slice(2);
-if (!dir || !file || !out) throw new Error("Usage: pnpm agent DATA REQUESTS OUTPUT");
+const [dir, file, out, mode, ...extra] = process.argv.slice(2);
+if (!dir || !file || !out || (mode !== undefined && mode !== "--require-model") || extra.length)
+  throw new Error("Usage: pnpm agent DATA REQUESTS OUTPUT [--require-model]");
 for (const name of ["plans", "tool-log", "audit"]) {
   if (existsSync(join(out, `${name}.jsonl`)))
     throw new Error("Use a new output folder to preserve the previous run.");
@@ -44,11 +47,14 @@ const weather = z
   })
   .parse(JSON.parse(readFileSync(join(dir, "weather.json"), "utf8")));
 const calls: GroqCall[] = [];
-const model = configuredModel((call) => {
+let lastResponse = 0;
+const rank = configuredModel((call) => {
+  lastResponse = Date.now();
   calls.push(call);
   console.log(
     "Groq HTTP",
     call.status,
+    ...(call.failure ? [call.failure] : []),
     "tokens",
     call.promptTokens + call.completionTokens,
     "remaining",
@@ -57,9 +63,40 @@ const model = configuredModel((call) => {
     call.tokenLimit,
   );
 });
-const plans = [];
-const logs = [];
-const audit = [];
+if (mode === "--require-model" && !rank)
+  throw new Error("--require-model needs live server configuration. Check marking.env.");
+
+// Pace one ranking at a time, including day two and repairs. The Run clock and
+// abort signal cover both the quota wait and the provider's own retry delay.
+const model: Model | undefined =
+  rank &&
+  (async (prompt, signal) => {
+    const last = calls.at(-1);
+    if (last && last.tokenLimit > 0) {
+      const reserve = Math.min(
+        last.tokenLimit,
+        Math.max(2000, last.promptTokens + last.completionTokens + 500),
+      );
+      const deficit = reserve + last.completionTokens - last.remainingTokens;
+      const waitMs = Math.ceil((60000 * deficit) / last.tokenLimit) - (Date.now() - lastResponse);
+      if (waitMs > 0) await pause(waitMs + 250, undefined, { signal });
+    }
+    return rank(prompt, signal);
+  });
+
+mkdirSync(out, { recursive: true });
+let completed = 0;
+let warnings = 0;
+let incomplete = false;
+const writeRows = (name: string, rows: unknown[]) => {
+  writeFileSync(
+    join(out, `${name}.jsonl`),
+    rows.map((row) => `${JSON.stringify(row)}\n`).join(""),
+    {
+      flag: completed === 0 ? "wx" : "a",
+    },
+  );
+};
 for (const line of readFileSync(file, "utf8")
   .split(/\r?\n/)
   .filter((s) => s.trim())) {
@@ -69,18 +106,6 @@ for (const line of readFileSync(file, "utf8")
   const members = group?.members.map((m) => m.id) ?? ["me"];
   const caps = group?.members.map((m) => m.cap ?? total) ?? [total];
   const profiles = members.map((m) => r.interests[m] ?? []);
-  // Pace independent requests before starting their 90-second run clocks.
-  const last = calls.at(-1);
-  if (last && last.tokenLimit > 0) {
-    const reserve = Math.min(
-      last.tokenLimit,
-      Math.max(3000, last.promptTokens + last.completionTokens + 500) * r.dates.length,
-    );
-    const wait = Math.ceil(
-      (60 * (reserve + last.completionTokens - last.remainingTokens)) / last.tokenLimit,
-    );
-    if (wait > 0) await pause((wait + 1) * 1000);
-  }
   const offset = calls.length;
   const run = new Run();
   const all: ReturnType<typeof toWire> = [];
@@ -119,41 +144,38 @@ for (const line of readFileSync(file, "utf8")
     });
   }
   const seconds = (Date.now() - run.started) / 1000;
-  plans.push({
-    requestId: r.id,
-    stops: all,
-    perPersonCost: Object.fromEntries(members.map((key, i) => [key, spent[i]])),
-    toolCalls: run.log.length,
-    seconds,
-  });
-  logs.push(...run.log.map((row) => ({ requestId: r.id, ...row })));
-  audit.push({
-    requestId: r.id,
-    mode: model ? "groq" : "offline",
-    ...(model ? { model: process.env.GROQ_MODEL, calls: calls.slice(offset) } : {}),
-    warning: run.warning,
-    prompts: run.prompts,
-  });
-  if (model) console.log(r.id, run.warning || "OK", seconds, "s", all.length, "stops");
   if (model && run.warning === "MODEL")
     throw new Error("Groq request failed. Stopping the batch without offline substitution.");
-}
-mkdirSync(out, { recursive: true });
-for (const [name, rows] of Object.entries({ plans, "tool-log": logs, audit })) {
-  writeFileSync(
-    join(out, `${name}.jsonl`),
-    `${rows.map((row) => JSON.stringify(row)).join("\n")}\n`,
-    { flag: "wx" },
+  writeRows(
+    "tool-log",
+    run.log.map((row) => ({ requestId: r.id, ...row })),
   );
+  writeRows("audit", [
+    {
+      requestId: r.id,
+      mode: model ? "groq" : "offline",
+      ...(model ? { model: process.env.GROQ_MODEL, calls: calls.slice(offset) } : {}),
+      warning: run.warning,
+      prompts: run.prompts,
+    },
+  ]);
+  writeRows("plans", [
+    {
+      requestId: r.id,
+      stops: all,
+      perPersonCost: Object.fromEntries(members.map((key, i) => [key, spent[i]])),
+      toolCalls: run.log.length,
+      seconds,
+    },
+  ]);
+  completed++;
+  if (run.warning) warnings++;
+  if (!run.prompts.length) incomplete = true;
+  if (model) console.log(r.id, run.warning || "OK", seconds, "s", all.length, "stops");
 }
-console.log(
-  plans.length,
-  "requests",
-  model ? "Groq" : "offline",
-  audit.filter((a) => a.warning).length,
-  "warnings",
-);
-if (model && audit.some((row) => row.warning || row.prompts.length === 0)) {
+if (!completed) throw new Error("No evaluation requests supplied.");
+console.log(completed, "requests", model ? "Groq" : "offline", warnings, "warnings");
+if (model && (warnings || incomplete)) {
   console.error("Incomplete Groq run. Check warnings in audit.jsonl before scoring.");
   process.exitCode = 1;
 }

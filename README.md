@@ -4,7 +4,9 @@ CSC13114 (`2609-AWAD-23KTPM1`) class project — an AI-assisted weekend trip sch
 
 ## Current state
 
-The [PA#3 prototype](PA3.md) connects Next.js to Fastify for email accounts, group invitations, spending caps, candidate selection, schedule review and Save. It uses the product owners' data at `50d277c`. PostgreSQL stores accounts, sessions, memberships, preferences and saved plans. Local ranking is the default. The explicitly enabled [live Groq run](runs/pa3-groq/report.json) passed the 12 published dev requests. The PA#2 contract endpoint and its separate fixtures remain available for regression tests.
+The [PA#4 report](PA4.md) documents direct Save checks and the [offline dev run](runs/pa4-offline/report.json). The [self-assessment](SELF_ASSESSMENT_REPORT.md) is provisional. The [PA#3 assessment](docs/PA3/SELF_ASSESSMENT_REPORT.md) is archived with its milestone report.
+
+The [PA#3 prototype](docs/PA3/PA3.md) connects Next.js to Fastify for email accounts, group invitations, spending caps, candidate selection, schedule review and Save. It uses the product owners' data at `50d277c`. PostgreSQL stores accounts, sessions, memberships, preferences and saved plans. Local ranking is the default. The explicitly enabled [live Groq run](runs/pa3-groq/report.json) passed the 12 published dev requests. The PA#2 contract endpoint and its separate fixtures remain available for regression tests.
 
 See the archived [PA#2 evidence](docs/PA2/PA2.md) and [PA#2 self-assessment](docs/PA2/SELF_ASSESSMENT_REPORT.md).
 
@@ -92,10 +94,30 @@ The scanner exits `0` when configured patterns find nothing, `1` for policy find
 
 Configure [PostgreSQL and SMTP for the API](docs/accounts.md) before starting `pnpm dev:api` and `pnpm dev:web` in separate terminals. Open <http://localhost:3000/chuyen-di>. Verify the account using the email sent at registration. Home searches on the server in Ho Chi Minh City local time. Only form fields and trip titles are stored in local storage, keyed by account. The API keeps drafts private until Save.
 
-Run the offline agent on the published dev set with a fresh output folder. See [PA3.md](PA3.md) for the Groq variant and scoring instructions.
+Run the offline agent on the published dev set with a fresh output folder. See [PA3.md](docs/PA3/PA3.md) for the Groq variant and scoring instructions.
 
 ```sh
 pnpm agent data/atp-data-export data/travel-eval/dev-set/requests.jsonl runs/local
+```
+
+### PA#4 held-out run
+
+Use Node.js 22.22.2 and pnpm 9.12.0. Install with `pnpm install --frozen-lockfile` before network isolation. Run from the repository root with an external data directory, a JSONL request file and a fresh writable output directory. The CLI needs no database, web server or local provider profile.
+
+```sh
+node --use-env-proxy --env-file=/run/marking.env --import tsx apps/api/src/planner/cli.ts \
+  /published /external/requests.jsonl /results --require-model
+```
+
+Allow HTTPS to **`api.groq.com:443`** only. Set `HTTPS_PROXY` in the runner environment when using a proxy. The separate private `marking.env` contains `ATP_LIVE_MODEL=1`, `GROQ_MODEL=openai/gpt-oss-20b` and a dedicated `GROQ_API_KEY`. Keep it outside Git and the submission archive. If the runner already injects those variables, omit `--env-file=/run/marking.env`. Use the published places, menu and travel matrix unchanged and supply the matching `weather.json` for the request dates.
+
+The CLI processes requests sequentially. The 90-second clock includes quota waits, retries and all dates for one request. Set the outer timeout to 120 seconds per request plus 300 seconds for the batch. Each completed request writes to `tool-log.jsonl`, `audit.jsonl` and `plans.jsonl`. Keep the audit private. A provider failure stops the batch with a nonzero exit and preserves completed rows. Never score partial output as a successful run.
+
+After a successful exit, use the default cap interpretation.
+
+```sh
+node data/travel-eval/eval.mjs --data /published --requests /external/requests.jsonl \
+  --plans /results/plans.jsonl --tools /results/tool-log.jsonl --json /results/report.json
 ```
 
 For a production build, run `pnpm --filter @ai-travel-planner/web build` and `pnpm --filter @ai-travel-planner/web start`.
@@ -140,7 +162,7 @@ As checked on 2026-11-25, the published Free Plan table for this model lists 30 
 
 1. Verify the Groq organization is on the Free Plan, has not been upgraded to paid billing, and can access the selected model within its quotas.
 2. Create a dedicated server-side API key and apply available restrictions. Keep it out of chat, Git, screenshots and browser code.
-3. Keep the two Groq fields in the private server profile described in [PA3.md](PA3.md). The web app does not read this file.
+3. Keep the two Groq fields in the private server profile described in [PA3.md](docs/PA3/PA3.md). The web app does not read this file.
 4. Record the verification date, organization/plan, model, actual quota limits and redacted plan/billing evidence in the PA#2 evidence handoff. No live model calls are needed for unit tests.
 
 ## Environment and security

@@ -111,6 +111,37 @@ it.each(unsolicitedCalls)(
   },
 );
 
+it.each([
+  { code: "json_validate_failed", attempts: 3, warning: "REPAIRS" },
+  { code: "invalid_request_error", attempts: 1, warning: "MODEL" },
+])(
+  "handles HTTP 400 $code within the shared repair budget",
+  async ({ code, attempts, warning }) => {
+    const send = mockTransport();
+    send.mockImplementation(async () =>
+      Response.json({ error: { code, message: "private provider diagnostic" } }, { status: 400 }),
+    );
+    const record = vi.fn();
+    const trip = {
+      date: "2035-12-18",
+      start: "08:00",
+      end: "18:00",
+      origin: "p001",
+      budget: 600000,
+      caps: [300000, 300000],
+    };
+    const run = new Run();
+    await propose(run, trip, prompt.interests, null, configuredModel(record));
+    expect(run.warning).toBe(warning);
+    expect(run.repairs).toBe(attempts - 1);
+    expect(send).toHaveBeenCalledTimes(attempts);
+    expect(record.mock.calls.map(([call]) => call.status)).toEqual(Array(attempts).fill(400));
+    expect(JSON.stringify([record.mock.calls, send.mock.calls])).not.toContain(
+      "private provider diagnostic",
+    );
+  },
+);
+
 it("constrains the Groq response to the shortlist and group size and records numeric usage", async () => {
   const send = mockTransport();
   send.mockResolvedValueOnce(
