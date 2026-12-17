@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-58 · Held-out CLI · 17 December 2026
+
+**Evidence.** The [restricted Docker dev run](docs/evidence/KAN-58.md) at `165c313` passed all 12 requests with 134/134 structured calls and 21.094 s p90. The three rejected generations on d04 and d09 recovered within the shared limit. Only the user-approved dev batches used Groq. Both offline sets passed with networking disabled.
+
+**Changed.** Codex reproduced four failures in [held-out-cli.test.ts](apps/api/tests/held-out-cli.test.ts) at `a99ee1d`. The CLI rejected nullable and zero caps, allowed offline execution when a model was required, excluded quota waits from the clock and lost completed output after a provider error. The fix in `3a5e01b` passed all four cases. The first authorized dev run then stopped at d02 with HTTP 400. Its specific cause was unavailable. A separate mocked test in `e412423` showed that a rejected JSON generation stopped immediately. `165c313` routes that specific error through the existing repair limit.
+
+**Rejected.** Retrying every HTTP 400 would repeat invalid requests. Only the explicit `json_validate_failed` code qualifies. No failed generation is forwarded to the model. The first local test commit used a literal dummy value and triggered the secret scanner. With permission, Codex replaced only that fixture with a generated value and amended the unpublished test commit. The four failures were reproduced against the original CLI with unchanged assertions before the implementation commit.
+
 ## KAN-56 · Planner guardrails · 17 December 2026
 
 **Review follow-up.** Codex replaced a generic rejection assertion in [groq.test.ts](apps/api/tests/groq.test.ts) because an unrelated exception could satisfy it. All three unsolicited calls now require a Zod error and a single HTTP 200 record. Separate cases verify null and empty call fields and verify that `propose` returns the offline selection with a MODEL warning and no extra dispatch. After merging KAN-53 into this branch, 54 targeted tests passed. Offline scoring found zero violations on 12 team requests (128/128 structured calls) and 12 dev requests (134/134).
