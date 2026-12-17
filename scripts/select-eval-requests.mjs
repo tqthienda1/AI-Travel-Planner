@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const DEV_SUBSET_IDS = ["d01", "d03", "d05", "d08"];
+export const DEV_SUBSET_IDS = ["d01", "d02", "d03", "d05", "d08"];
 export const OWN_SUBSET_IDS = ["o01", "o02", "o03", "o04", "o05"];
 
 const DEV_REQUESTS_PATH = resolve("data/travel-eval/dev-set/requests.jsonl");

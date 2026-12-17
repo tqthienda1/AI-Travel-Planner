@@ -25,7 +25,13 @@ describe("live eval CI workflow and request selector (KAN-54)", () => {
         ["scripts/select-eval-requests.mjs", "--mode", "subset", "--out-dir", outSubset],
         { cwd: root },
       );
-      expect(readIds(join(outSubset, "dev-requests.jsonl"))).toEqual(["d01", "d03", "d05", "d08"]);
+      expect(readIds(join(outSubset, "dev-requests.jsonl"))).toEqual([
+        "d01",
+        "d02",
+        "d03",
+        "d05",
+        "d08",
+      ]);
       expect(readIds(join(outSubset, "own-requests.jsonl"))).toEqual([
         "o01",
         "o02",

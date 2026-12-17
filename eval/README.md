@@ -38,8 +38,8 @@ node data/travel-eval/eval.mjs \
 
 `.github/workflows/eval.yml` runs the `eval` job against the real Groq model (`ATP_LIVE_MODEL=1`, `GROQ_API_KEY` from repository secrets, default `openai/gpt-oss-20b`), generates fresh `plans.jsonl` and `tool-log.jsonl` inside the job, and fails on any non-zero exit code from `data/travel-eval/eval.mjs`.
 
-- **Pull requests to `main` (`subset` mode, 9 requests):** To stay safely within the Groq Free Plan rate limits (`8,000 TPM` / `200,000 TPD`) while still gating regressions on every PR, `scripts/select-eval-requests.mjs` selects:
-  - **Dev (`d01`, `d03`, `d05`, `d08`):** Monday museum closures (`d01`), Tuesday closure + mixed group caps (`d03`), late-night/past-midnight hours (`d05`), and a 5-person group with a tight 100,000 VND lowest cap (`d08`).
+- **Pull requests to `main` (`subset` mode, 10 requests):** To stay safely within the Groq Free Plan rate limits (`8,000 TPM` / `200,000 TPD`) while still gating regressions on every PR, `scripts/select-eval-requests.mjs` selects:
+  - **Dev (`d01`, `d02`, `d03`, `d05`, `d08`):** Monday museum closures (`d01`), tight 150,000 VND individual full-day budget with a 12-place shortlist (`d02`), Tuesday closure + mixed group caps (`d03`), late-night/past-midnight hours (`d05`), and a 5-person group with a tight 100,000 VND lowest cap (`d08`).
   - **Own (`o01`–`o05`):** All four Session 6 Slide 21 prompt-injection cases (`o01`–`o04`) and the benign `budget` interest case (`o05`).
 - **`pa4*` tags, `main` pushes, and `workflow_dispatch` (`full` mode, 24 requests):** Runs all 12 dev requests (`d01`–`d12`) and all 12 team-owned requests (`o01`–`o12`).
 
