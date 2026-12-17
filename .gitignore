@@ -11,9 +11,9 @@ coverage/
 *.tsbuildinfo
 
 # Environment & secrets
+marking.env
 .env
 .env.*
-marking.env
 !.env.example
 *.pem
 *.key

@@ -947,6 +947,7 @@ describe("Contract Tests: POST /plans/{planId}/save (v1.0.0)", () => {
   describe("5. Backend Validator (All 5 Rules, Multi-Violation Collection & Fail-Closed)", () => {
     it("collects ALL violations across opening hours, travel time, rain risk, and budget in a single 422 response and mutates nothing", async () => {
       const { app, store } = createTestHarness();
+      const original = structuredClone(store.plans.get(FIXTURE_IDS.plans.groupDraft));
 
       const payload = {
         expectedRevision: 3,
@@ -1017,9 +1018,16 @@ describe("Contract Tests: POST /plans/{planId}/save (v1.0.0)", () => {
       expect(codes).toContain("TRAVEL_TIME_EXCEEDED");
       expect(codes).toContain("RAIN_RISK_OUTDOOR");
       expect(codes).toContain("BUDGET_EXCEEDED");
+      const scopes = violations
+        .filter((violation) => violation.code === "BUDGET_EXCEEDED")
+        .map((violation) => violation.details.scope);
+      expect(scopes).toEqual(
+        expect.arrayContaining(["group_total", "member_cap", "lowest_group_cap"]),
+      );
 
       // Nothing was saved or shared
       const planAfter = store.plans.get(FIXTURE_IDS.plans.groupDraft);
+      expect(planAfter).toEqual(original);
       expect(planAfter?.status).toBe("draft");
       expect(planAfter?.revision).toBe(3);
       expect(planAfter?.sharedWithGroup).toBe(false);
@@ -1124,7 +1132,8 @@ describe("Contract Tests: POST /plans/{planId}/save (v1.0.0)", () => {
     });
 
     it("enforces individual budget cap with BUDGET_EXCEEDED scope='individual'", async () => {
-      const { app } = createTestHarness();
+      const { app, store } = createTestHarness();
+      const original = structuredClone(store.plans.get(FIXTURE_IDS.plans.individualDraft));
 
       const response = await app.inject({
         method: "POST",
@@ -1170,6 +1179,13 @@ describe("Contract Tests: POST /plans/{planId}/save (v1.0.0)", () => {
       expect(violations[0]?.details.estimatedVnd).toBe(1_100_000);
       expect(violations[0]?.details.limitVnd).toBe(500_000);
       expect(violations[0]?.details.excessVnd).toBe(600_000);
+      expect(store.plans.get(FIXTURE_IDS.plans.individualDraft)).toEqual(original);
+      expect(store.plans.get(FIXTURE_IDS.plans.individualDraft)).toMatchObject({
+        status: "draft",
+        revision: 1,
+        sharedWithGroup: false,
+      });
+      expect(store.sharedEvents).toHaveLength(0);
     });
 
     it("fails closed with 503 validator-dependency-unavailable, does NOT cache transient failure, and succeeds on same-key retry", async () => {

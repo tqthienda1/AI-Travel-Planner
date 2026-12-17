@@ -9,10 +9,10 @@ let config;
 try {
   config = parseEnv(readFileSync(path, "utf8"));
 } catch {
-  throw new Error("Cannot read the private Groq profile. See PA3.md.");
+  throw new Error("Cannot read the private Groq profile. See docs/PA3/PA3.md.");
 }
 if (!config.GROQ_API_KEY?.trim() || !config.GROQ_MODEL?.trim()) {
-  throw new Error("Missing server-side Groq configuration. See PA3.md.");
+  throw new Error("Missing server-side Groq configuration. See docs/PA3/PA3.md.");
 }
 process.env.GROQ_API_KEY = config.GROQ_API_KEY;
 process.env.GROQ_MODEL = config.GROQ_MODEL;

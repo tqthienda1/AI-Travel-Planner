@@ -7,7 +7,7 @@ Run one [Render Free web service](https://render.com/docs/free) for the demo. Us
 1. Deploy the reviewed revision from the repository root using Node 22 and pnpm 9.12.0. Keep automatic deploys off while testing the ticket branch. Build with `pnpm install --frozen-lockfile --prod=false && pnpm build`. Start with `node --import tsx apps/api/src/production.ts`. The runtime needs the workspace's pinned tooling.
 2. Configure the service's private environment. Set `DATABASE_URL` to a dedicated direct Neon connection URI with the database name and `?sslmode=verify-full`. Use the project database role with table creation rights. Set `APP_ORIGIN` to the assigned HTTPS origin without a path. Set `HOST` to `0.0.0.0` and let Render supply `PORT`.
 3. Configure [Google Apps Script](#google-apps-script) for account mail. Leave SMTP settings unset on this service.
-4. Keep `ATP_LIVE_MODEL=0` and Groq credentials unset until separately authorized. Follow the [live ranking checks](../PA3.md) after approval.
+4. Keep `ATP_LIVE_MODEL=0` and Groq credentials unset until separately authorized. Follow the [live ranking checks](PA3/PA3.md) after approval.
 
 Fastify initializes PostgreSQL before Next.js opens the public port. Fastify listens on an ephemeral loopback port. The launcher sets the internal origin and trusts only the local Next.js hop. Leave `TRUSTED_EDGE_IP` unset unless the immediate proxy address and its forwarding behavior are verified. Requests behind a shared edge can share a rate limit. See [request limits](accounts.md#request-limits).
 
