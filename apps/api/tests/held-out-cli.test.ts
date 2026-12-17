@@ -27,7 +27,11 @@ let count = 0;
 globalThis.fetch = async (url, init) => {
   if (url !== "https://api.groq.com/openai/v1/chat/completions") process.exit(99);
   if (++count === 2 && process.env.FAIL_SECOND) return new Response(null, {status: 503});
-  const prompt = JSON.parse(JSON.parse(init.body).messages[1].content);
+  const body = JSON.parse(init.body);
+  if (process.env.REJECT_STRICT && body.response_format.json_schema.strict) {
+    return Response.json({error: {code: "json_validate_failed"}}, {status: 400});
+  }
+  const prompt = JSON.parse(body.messages[1].content);
   const scores = prompt.places.slice(0, 8).map(({id, period}) => ({
     id, period, ratings: [8], reason: "History",
   }));
@@ -38,7 +42,7 @@ globalThis.fetch = async (url, init) => {
 };
 `;
 
-function batch(requests: object[], mode: "offline" | "missing" | "mock" | "fail") {
+function batch(requests: object[], mode: "offline" | "missing" | "mock" | "fail" | "repair") {
   const dir = mkdtempSync(join(tmpdir(), "planner external "));
   dirs.push(dir);
   const data = join(dir, "published data");
@@ -54,7 +58,8 @@ function batch(requests: object[], mode: "offline" | "missing" | "mock" | "fail"
   const env = {
     ...process.env,
     NODE_ENV: "production",
-    ATP_LIVE_MODEL: mode === "mock" || mode === "fail" ? "1" : "0",
+    ATP_LIVE_MODEL: mode === "missing" || mode === "offline" ? "0" : "1",
+    REJECT_STRICT: mode === "repair" ? "1" : "",
     GROQ_API_KEY: randomUUID(),
     GROQ_MODEL: "mock-model",
     FAIL_SECOND: mode === "fail" ? "1" : "",
@@ -128,6 +133,16 @@ it("counts quota wait in elapsed time and matches plan counters to the actual to
     expect(log.at(-1)?.tool).toBe("validate_plan");
   }
   expect(rows("audit").map((row) => row.mode)).toEqual(["groq", "groq"]);
+}, 20000);
+
+it("forwards schema repair through CLI pacing after Groq rejects strict generation", () => {
+  const { result, rows } = batch([base], "repair");
+  const [audit] = rows("audit");
+  expect(audit.calls.map((call: { status: number }) => call.status)).toEqual([400, 200]);
+  expect(result.status, result.stderr).toBe(0);
+  expect(audit.warning).toBe("");
+  expect(rows("plans")[0].stops.length).toBeGreaterThan(0);
+  expect(rows("tool-log").at(-1)?.tool).toBe("validate_plan");
 }, 20000);
 
 it("keeps completed output and exits nonzero when a later model request fails", () => {
