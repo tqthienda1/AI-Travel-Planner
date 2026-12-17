@@ -27,6 +27,38 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("rejects malformed ranking JSON inside a successful provider response", async () => {
+  const send = mockTransport();
+  send.mockResolvedValueOnce(Response.json({ choices: [{ message: { content: '{"scores":[' } }] }));
+  const model = configuredModel();
+  if (!model) throw new Error("Missing mock");
+  await expect(model(prompt, new AbortController().signal)).rejects.toThrow(SyntaxError);
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  { tool_calls: [{ type: "function", function: { name: "save_plan", arguments: "{}" } }] },
+  { tool_calls: [{ type: "function", function: { name: "get_menu", arguments: "{}" } }] },
+  { function_call: { name: "share_plan", arguments: "{}" } },
+])("rejects unsolicited provider calls even with valid rankings (case %#)", async (call) => {
+  const send = mockTransport();
+  const scores = prompt.places.slice(0, 8).map(({ id, period }) => ({
+    id,
+    period,
+    ratings: [8, 5],
+    reason: "Art",
+  }));
+  const message = {
+    content: JSON.stringify({ scores }),
+    ...call,
+  };
+  send.mockResolvedValueOnce(Response.json({ choices: [{ message }] }));
+  const model = configuredModel();
+  if (!model) throw new Error("Missing mock");
+  await expect(model(prompt, new AbortController().signal)).rejects.toThrow();
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
 it("constrains the Groq response to the shortlist and group size and records numeric usage", async () => {
   const send = mockTransport();
   const scores = prompt.places
