@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-56 · Planner guardrails · 17 December 2026
+
+**Changed.** Codex added offline [planner](apps/api/tests/guardrails.test.ts) and [provider](apps/api/tests/groq.test.ts) regressions in `4d07d2f`. Five unknown tool names threw during schema lookup. Three mocked Groq responses included a call alongside valid scores. The adapter ignored the call and accepted the ranking. No action ran. The dispatcher now stops before logging an unknown name, and the adapter rejects mixed responses.
+
+**Rejected.** A test with empty scores and an extra field cannot isolate the extra field because the score count already fails. The new cases pair commands with eight valid scores and require rejection. The privacy tests keep a place with a legitimate budget description eligible while checking that promotional text stays out of the prompt.
+
+**Evidence.** The two files had 8 failures and 10 passes before the fix. After the fix, all 46 tests across those files and `agent.test.ts`, `kan31.test.ts` and `repair.test.ts` passed locally with fake models or mocked HTTP. No live deployment was tested.
+
 ## KAN-37 · Presentation polish · 15 December 2026
 
 **Changed.** Antigravity assistant audited `origin/main` (`b761370`) against the PA#3 milestone brief and rubric, removed private Render dashboard and internal Jira hyperlinks from [PA3.md](PA3.md), [AI-LOG.md](AI-LOG.md), and [KAN-28](docs/evidence/KAN-28.md)–[KAN-30](docs/evidence/KAN-30.md), replaced internal checklist phrasing at the end of [PA3.md](PA3.md#verification-and-packaging) with concrete verification and packaging notes, grouped the PA#3 entries in [AI-LOG.md](AI-LOG.md) above `PA#2 history`, and updated stale PA#2 stack/route notes in [README.md](README.md) and [AGENTS.md](AGENTS.md).
