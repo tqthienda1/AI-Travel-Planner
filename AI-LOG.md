@@ -1,20 +1,34 @@
 # AI assistance log
 
+## PA#4 · Direct requests and evidence · 17 December 2026
+
+**KAN-59 · Changed.** Codex inspected Fastify routes and added a four-role test in `f554906`. A call-through spy counted zero builds before a valid selection and one afterwards. The guest checked all four group-state responses before and after Save. The three focused tests passed.
+
+**Rejected.** A proposal without a `stops` field could conceal an early build. We checked the actual function call count. Checking only `state` would also miss the schedules returned by session, home and cap actions.
+
+**KAN-60 · Changed.** Codex added direct Save cases and strengthened the contract assertions in `a504284`. The initial test setup split VND 119,999 between two people, which excluded the VND 60,000 ticket during candidate selection. Two eligible stops costing VND 240,000 against 239,999 exercise the intended one-dong failure at Save. After review, `2a5c158` added complete draft comparisons. All 31 focused tests passed.
+
+**Rejected.** We kept the affordability filter, published data and validator unchanged. We also declined to infer authenticated access from four anonymous 401 responses or a scan of 11 initial scripts. The [deployment observations](PA4.md#evidence-for-the-fixed-rules) distinguish the dates.
+
+**KAN-61 · Changed.** Codex checked the six milestone weights, archived the tagged PA#3 reports, ran the offline CLI and published evaluator, and drafted [PA4.md](PA4.md) and the [provisional assessment](SELF_ASSESSMENT_REPORT.md). The [dev report](runs/pa4-offline/report.json) records 12 plans, 134 valid tool records and zero violations.
+
+**Rejected.** The archived Groq run and this offline run use different conditions. They cannot establish three repeated live runs on one commit, a PA#4 job cost or a held-out result. No red-team results were inferred without an assigned target.
+
 ## KAN-37 · Presentation polish · 15 December 2026
 
-**Changed.** Antigravity assistant audited `origin/main` (`b761370`) against the PA#3 milestone brief and rubric, removed private Render dashboard and internal Jira hyperlinks from [PA3.md](PA3.md), [AI-LOG.md](AI-LOG.md), and [KAN-28](docs/evidence/KAN-28.md)–[KAN-30](docs/evidence/KAN-30.md), replaced internal checklist phrasing at the end of [PA3.md](PA3.md#verification-and-packaging) with concrete verification and packaging notes, grouped the PA#3 entries in [AI-LOG.md](AI-LOG.md) above `PA#2 history`, and updated stale PA#2 stack/route notes in [README.md](README.md) and [AGENTS.md](AGENTS.md).
+**Changed.** Antigravity assistant audited `origin/main` (`b761370`) against the PA#3 milestone brief and rubric, removed private Render dashboard and internal Jira hyperlinks from [PA3.md](docs/PA3/PA3.md), [AI-LOG.md](AI-LOG.md), and [KAN-28](docs/evidence/KAN-28.md)–[KAN-30](docs/evidence/KAN-30.md), replaced internal checklist phrasing at the end of [PA3.md](docs/PA3/PA3.md#verification-and-packaging) with concrete verification and packaging notes, grouped the PA#3 entries in [AI-LOG.md](AI-LOG.md) above `PA#2 history`, and updated stale PA#2 stack/route notes in [README.md](README.md) and [AGENTS.md](AGENTS.md).
 
-**Rejected.** Kept [Demo recording](PA3.md#demo-recording) marked pending until the walkthrough video is uploaded, kept demo account passwords out of public Git, and left the self-assessed 97/100 score and all tests, data and validator rules untouched.
+**Rejected.** Kept [Demo recording](docs/PA3/PA3.md#demo-recording) marked pending until the walkthrough video is uploaded, kept demo account passwords out of public Git, and left the self-assessed 97/100 score and all tests, data and validator rules untouched.
 
 ## KAN-37 · Self-assessment template · 15 December 2026
 
-**Changed.** Codex checked the [PA#3 assessment](SELF_ASSESSMENT_REPORT.md) against the lecturer’s template, matched the three student IDs and names to the team’s PA#1 documents, and restored the four-column table. The reflection covers demo access, the scheduling deadline and commit scope.
+**Changed.** Codex checked the [PA#3 assessment](docs/PA3/SELF_ASSESSMENT_REPORT.md) against the lecturer’s template, matched the three student IDs and names to the team’s PA#1 documents, and restored the four-column table. The reflection covers demo access, the scheduling deadline and commit scope.
 
 **Rejected.** We kept the seven evidence rows and the original 97/100 claim. The formatting changes do not resolve the three documented limitations.
 
 ## KAN-37 · Submission reports after PR #33 · 15 December 2026
 
-**Changed.** Codex pulled main at [fda26c1](https://github.com/tqthienda1/AI-Travel-Planner/commit/fda26c155fb3c31325a3c03800a6e10de3a0e411) into KAN-37 and refreshed the [prototype report](PA3.md) and [seven-criterion assessment](SELF_ASSESSMENT_REPORT.md). The score remains 97/100. Both reports use one [recording section](PA3.md#demo-recording) so the team can add the link later.
+**Changed.** Codex pulled main at [fda26c1](https://github.com/tqthienda1/AI-Travel-Planner/commit/fda26c155fb3c31325a3c03800a6e10de3a0e411) into KAN-37 and refreshed the [prototype report](docs/PA3/PA3.md) and [seven-criterion assessment](docs/PA3/SELF_ASSESSMENT_REPORT.md). The score remains 97/100. Both reports use one [recording section](docs/PA3/PA3.md#demo-recording) so the team can add the link later.
 
 **Rejected.** We kept the signed-in production evidence tied to its original runs. A successful CI run alone cannot establish the live revision or a fresh Groq response. The current public page checks covered the Vietnamese routes, eight filter cases and eleven scripts. Both archived reports reproduced byte for byte, and the offline repeat matched the saved plans apart from timing and matched the tool log exactly.
 
@@ -26,7 +40,7 @@
 
 ## KAN-37 · Classroom rubric review · 15 December 2026
 
-**Changed.** Codex read the seven-page [Classroom rubric](https://drive.google.com/file/d/1QDGe03cs3aPBDdjNpMAVaNsLCUjW4ldn/view) and checked the seven score bands against the repository and deployment. The self-assessment now claims 97/100. The public search respected both Sunday periods and Monday closure for p002. The browser asset check is documented in [PA3.md](PA3.md#public-acceptance-checks).
+**Changed.** Codex read the seven-page [Classroom rubric](https://drive.google.com/file/d/1QDGe03cs3aPBDdjNpMAVaNsLCUjW4ldn/view) and checked the seven score bands against the repository and deployment. The self-assessment now claims 97/100. The public search respected both Sunday periods and Monday closure for p002. The browser asset check is documented in [PA3.md](docs/PA3/PA3.md#public-acceptance-checks).
 
 **Rejected.** The prior draft discounted limited photo coverage and the absence of a live rain event. The rubric requires a detail page with a menu and permits controlled weather tests. We retained deductions for the separate demo credential handoff, a limit reached before any checked draft exists and a mixed-scope commit. The team still needs to attach the recording.
 
@@ -101,7 +115,7 @@ Owner: Trần Quốc Thiện. Scope: Wave-1 local verification of accounts/Postg
 ## KAN-35 · Reproduce the full-day evaluation · 15 December 2026
 
 - Codex verified the catalog against product-owner release 50d277c, checked the original evaluator and requests, and ran both modes in a separate worktree based on main at ac5b69e. The owner authorized one live batch after the Groq console showed Free as the current plan.
-- Replaced the pre-repair results and updated [PA3.md](PA3.md#kan-35-results-on-15-december-2026). Checked all 12 request IDs, the seven tool names, prompt fields, provider statuses and per-plan limits. Both reports passed with 134 valid tool records, zero violations and zero over-budget plans.
+- Replaced the pre-repair results and updated [PA3.md](docs/PA3/PA3.md#kan-35-results-on-15-december-2026). Checked all 12 request IDs, the seven tool names, prompt fields, provider statuses and per-plan limits. Both reports passed with 134 valid tool records, zero violations and zero over-budget plans.
 - Rejected carrying over the old 32-stop count or using CLI responses as proof of a live web request. The refreshed Groq plans have 49 stops. Final submission archive verification remains separate from this revision's checks.
 
 ## KAN-33 · Best checked draft and two-day scheduling · 15 December 2026
@@ -137,7 +151,7 @@ Owner: Trần Quốc Thiện. Scope: Wave-1 local verification of accounts/Postg
 ## KAN-31 · Deployment verification · 15 December 2026
 
 - Codex checked the current Groq Free plan and matched the configured key to the masked project key list. The owner applied the Render environment update. No upgrade or payment method was requested.
-- Ran 32 mock-provider, full-day and repair tests. Rejected using a passing CLI evaluation or a successful HTTP status alone as evidence of live web ranking. [Verification details](PA3.md#web-evidence-kan-31).
+- Ran 32 mock-provider, full-day and repair tests. Rejected using a passing CLI evaluation or a successful HTTP status alone as evidence of live web ranking. [Verification details](docs/PA3/PA3.md#web-evidence-kan-31).
 - The owner supplied the public selection screen and two Render ranking events. Codex converted the timestamps to Vietnam time and retained only the ranking fields. Both events recorded Groq, HTTP 200, one ranking attempt, zero repairs and no warning. The screenshot shows Groq AI for four people but does not identify a unique request.
 
 ## KAN-31 · Web ranking evidence and offline limit tests · 14 December 2026
@@ -153,7 +167,7 @@ Owner: Trần Quốc Thiện. Scope: Wave-1 local verification of accounts/Postg
 
 **Changed.** OpenAI Codex compared the class catalog, scorer and project brief, traced the unused holiday field and added a server calendar, a holiday notice and shared checks for proposals, edits and Save. The CLI keeps holiday information beyond the rain window. It accepts missing hourly values and blocks outdoor stops touching those hours.
 
-**Rejected.** Extending visits into longer holiday hours from prose would fail the scorer's weekday check. Closing every paid attraction on holidays would contradict the shared catalog. The [documented policy](PA3.md#holidays-and-rain) preserves weekly periods and applies the explicit first-day-of-Tết closure for Ba Lù.
+**Rejected.** Extending visits into longer holiday hours from prose would fail the scorer's weekday check. Closing every paid attraction on holidays would contradict the shared catalog. The [documented policy](docs/PA3/PA3.md#holidays-and-rain) preserves weekly periods and applies the explicit first-day-of-Tết closure for Ba Lù.
 
 **Evidence.** Before implementation, the tests in `e1aba40` reproduced a holiday suggestion for a closed café, an absent holiday in the API response and a CLI parse failure on null rain. The [API tests](apps/api/tests/weather.test.ts) and [CLI test](apps/api/tests/weather-cli.test.ts) passed after the change. A simulated increase from 60% to 61% at Save returned 422 and left the shared list empty. TypeScript initially widened the new place field to a string. Typing the prompt explicitly fixed the check. A fresh offline run of the original class scorer passed all 12 requests with zero violations and 134 valid tool records. No live model or weather API was called.
 
@@ -256,7 +270,7 @@ Codex started a separate loopback Fastify process with the private Groq profile 
 - Local evidence included a Next.js production build, four PostgreSQL integration tests, two runs of account provisioning and a passing `pnpm check`. HTTP checks exercised Home search, the Bến Thành detail page, photo, menu, map link, credits, four verified sign-ins, private planning, review and Save. All four accounts could retrieve the saved plan after both processes restarted.
 - On 15 December, Codex deployed `15aeb5b` to [Render Free](https://ai-travel-planner-pa3-hcmus.onrender.com/) and provisioned four synthetic accounts on Neon PostgreSQL 17 in Singapore. Chrome showed the search results and market detail page. Four independent HTTPS sessions checked secure cookies, group access, the private draft and saved schedule. All four retrieved the schedule after a confirmed Render restart. Live Groq and external email delivery were pending at this stage.
 - The owner selected Google Apps Script after Brevo's phone verification SMS did not arrive. Codex added an HMAC-signed account mail transport and a fixed-purpose MailApp script. Tests initially failed because the script and adapter were missing. The local tests use a simulated Google runtime, cover tampering and replay, and preserve token activation only after an explicit delivery acknowledgement. SMTP remains available for local development.
-- After the owner authorized MailApp, Codex configured Script Properties and Render, confirmed revision `5be30c4` was live, and tested registration (HTTP 201) and password recovery (HTTP 202) with a dedicated alias of the approved mailbox. Both messages arrived in the inbox. The public link targets and active database records were checked without consuming either link. The test session was signed out. See [public demo evidence](PA3.md#public-demo-access).
+- After the owner authorized MailApp, Codex configured Script Properties and Render, confirmed revision `5be30c4` was live, and tested registration (HTTP 201) and password recovery (HTTP 202) with a dedicated alias of the approved mailbox. Both messages arrived in the inbox. The public link targets and active database records were checked without consuming either link. The test session was signed out. See [public demo evidence](docs/PA3/PA3.md#public-demo-access).
 - After the owner enabled Groq and supplied the matching UI label and Render ranking results, Codex updated the public demo instructions to reflect the live deployment at `39c04b4`. The earlier offline run and mail delivery checks remain historical evidence.
 
 ## KAN-14 · Planner interaction and navigation review
