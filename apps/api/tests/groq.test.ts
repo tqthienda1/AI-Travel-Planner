@@ -183,3 +183,53 @@ it("stops on a long rate limit without exposing the provider response or trying 
   );
   expect(send).toHaveBeenCalledTimes(1);
 });
+
+it("adjusts provider parameters on propose repair rounds after 400 json_validate_failed", async () => {
+  const send = mockTransport();
+  send.mockImplementation(async (_, init) => {
+    if (send.mock.calls.length === 1) {
+      return Response.json(
+        { error: { code: "json_validate_failed", message: "private provider diagnostic" } },
+        { status: 400 },
+      );
+    }
+    const body = JSON.parse(String(init?.body));
+    const livePrompt = JSON.parse(body.messages[1].content) as typeof prompt;
+    const repairedScores = livePrompt.places.slice(0, 8).map(({ id, period }) => ({
+      id,
+      period,
+      ratings: [8, 5],
+      reason: "Art",
+    }));
+    return Response.json({
+      choices: [{ message: { content: JSON.stringify({ scores: repairedScores }) } }],
+      usage: { prompt_tokens: 720, completion_tokens: 340 },
+    });
+  });
+  const record = vi.fn();
+  const trip = {
+    date: "2035-12-18",
+    start: "08:00",
+    end: "18:00",
+    origin: "p001",
+    budget: 600000,
+    caps: [300000, 300000],
+  };
+  const run = new Run();
+  const choices = await propose(run, trip, prompt.interests, null, configuredModel(record));
+  expect(run.warning).toBe("");
+  expect(run.repairs).toBe(1);
+  expect(choices.length).toBeGreaterThanOrEqual(8);
+  expect(send).toHaveBeenCalledTimes(2);
+  const firstBody = JSON.parse(String(send.mock.calls[0]?.[1]?.body));
+  const secondBody = JSON.parse(String(send.mock.calls[1]?.[1]?.body));
+  expect(firstBody).toMatchObject({ temperature: 0, max_completion_tokens: 1800 });
+  expect(firstBody.response_format.json_schema.strict).toBe(true);
+  expect(secondBody).toMatchObject({ temperature: 0.2, max_completion_tokens: 2400 });
+  expect(secondBody.response_format.json_schema.strict).toBe(true);
+  expect(secondBody.response_format.json_schema.schema.properties.scores).toMatchObject({
+    minItems: 8,
+    maxItems: 12,
+  });
+  expect(record.mock.calls.map(([call]) => call.status)).toEqual([400, 200]);
+});

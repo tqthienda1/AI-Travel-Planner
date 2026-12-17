@@ -85,7 +85,7 @@ type Prompt = {
   }[];
   interests: string[][];
 };
-export type Model = (prompt: Prompt, signal: AbortSignal) => Promise<unknown>;
+export type Model = (prompt: Prompt, signal: AbortSignal, repair?: number) => Promise<unknown>;
 export async function runModel(run: Run, model: Model, prompt: Prompt) {
   const ctrl = new AbortController();
   let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -93,7 +93,7 @@ export async function runModel(run: Run, model: Model, prompt: Prompt) {
   try {
     run.prompts.push(prompt);
     const output = await Promise.race([
-      model(prompt, ctrl.signal),
+      model(prompt, ctrl.signal, run.repairs),
       new Promise<undefined>((resolve) => {
         timeout = setTimeout(() => {
           run.warning = "TIME";
