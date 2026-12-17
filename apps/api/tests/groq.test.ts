@@ -226,7 +226,7 @@ it("adjusts provider parameters on propose repair rounds after 400 json_validate
   expect(firstBody).toMatchObject({ temperature: 0, max_completion_tokens: 1800 });
   expect(firstBody.response_format.json_schema.strict).toBe(true);
   expect(secondBody).toMatchObject({ temperature: 0.2, max_completion_tokens: 2400 });
-  expect(secondBody.response_format.json_schema.strict).toBe(true);
+  expect(secondBody.response_format.json_schema.strict).toBe(false);
   expect(secondBody.response_format.json_schema.schema.properties.scores).toMatchObject({
     minItems: 8,
     maxItems: 12,

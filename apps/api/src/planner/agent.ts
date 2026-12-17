@@ -85,15 +85,15 @@ type Prompt = {
   }[];
   interests: string[][];
 };
-export type Model = (prompt: Prompt, signal: AbortSignal, repair?: number) => Promise<unknown>;
-export async function runModel(run: Run, model: Model, prompt: Prompt) {
+export type Model = (prompt: Prompt, signal: AbortSignal, relaxed?: boolean) => Promise<unknown>;
+export async function runModel(run: Run, model: Model, prompt: Prompt, relaxed = false) {
   const ctrl = new AbortController();
   let timeout: ReturnType<typeof setTimeout> | undefined;
   if (!run.active()) return;
   try {
     run.prompts.push(prompt);
     const output = await Promise.race([
-      model(prompt, ctrl.signal, run.repairs),
+      model(prompt, ctrl.signal, relaxed),
       new Promise<undefined>((resolve) => {
         timeout = setTimeout(() => {
           run.warning = "TIME";
@@ -211,8 +211,11 @@ export async function propose(
       ...(weather.holiday ? { holidayHours: holidayHours(id, trip.date, weather.holiday) } : {}),
     })),
   };
+  let relaxed = false;
   while (!run.warning) {
-    const output = ranking.safeParse(await runModel(run, model, prompt));
+    const raw = await runModel(run, model, prompt, relaxed);
+    if (raw === undefined && !run.warning) relaxed = true;
+    const output = ranking.safeParse(raw);
     if (output.success) {
       const rows = output.data.scores;
       if (

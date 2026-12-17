@@ -35,9 +35,9 @@ export function configureGroq() {
 }
 
 function groqModel(key: string, model: string, record?: Recorder): Model {
-  return async (prompt, signal, repair = 0) => {
+  return async (prompt, signal, relaxed = false) => {
     const count = prompt.interests.length;
-    const initial = repair === 0;
+    const strict = !relaxed;
     // Ask for every supplied place when they fit in a single ranking.
     const requireAll =
       prompt.places.length === 12 ||
@@ -50,14 +50,14 @@ function groqModel(key: string, model: string, record?: Recorder): Model {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({
           model,
-          temperature: initial ? 0 : 0.2,
+          temperature: strict ? 0 : 0.2,
           reasoning_effort: "low",
-          max_completion_tokens: initial ? 1800 : 2400,
+          max_completion_tokens: strict ? 1800 : 2400,
           response_format: {
             type: "json_schema",
             json_schema: {
               name: "place_rankings",
-              strict: true,
+              strict,
               schema: {
                 type: "object",
                 additionalProperties: false,
@@ -65,8 +65,8 @@ function groqModel(key: string, model: string, record?: Recorder): Model {
                 properties: {
                   scores: {
                     type: "array",
-                    minItems: initial && requireAll ? requested : 8,
-                    maxItems: initial && requireAll ? requested : 12,
+                    minItems: strict && requireAll ? requested : 8,
+                    maxItems: strict && requireAll ? requested : 12,
                     items: {
                       type: "object",
                       additionalProperties: false,
