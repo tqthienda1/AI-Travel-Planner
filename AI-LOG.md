@@ -2,6 +2,8 @@
 
 ## KAN-62 · PA4 report scope · 19 December 2026
 
+**Submission preparation.** OpenAI Codex recorded the team's self-assessment and linked the historical evaluation to its exact commit in PA4.md. The original screenshots, test outcomes and evaluator remain unchanged.
+
 **TC1b follow-up.** OpenAI Codex preserved three screenshots of a separate VND 100,000 draft. The tester confirmed clicking Add for parking at Tao Đàn and the Central Post Office. Codex excluded the donation from the calculation because only its selector changed. The two fees would raise the total to VND 110,000. We documented the visible reset and rejected attributing it to a backend calculation error without evidence that either parking item became an active row.
 
 **Group-entry clarification.** OpenAI Codex linked TC3 and TC7 to the same rejection shown on the group screen. The assessment applies no deduction for either check. We retained the tester's account of copying the full URL and left the reason for the rejection open. Neither the lower-cap rule nor draft visibility received a pass or fail verdict.

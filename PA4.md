@@ -6,7 +6,7 @@
 
 ## Release and live evaluation
 
-**The [published pa4 tag](https://github.com/tqthienda1/AI-Travel-Planner/tree/pa4) points to `8d93193`.** [CI passed all four checks](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50104143498). On 19 December, the [full live rerun](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50104143381/job/155678050654) passed **24/24 requests** with zero violations and 262/262 valid tool records. Both scorer outputs matched an independent offline replay.
+**The original PA4 release was [commit `8d93193`](https://github.com/tqthienda1/AI-Travel-Planner/commit/8d931931d1415aadd008fc534779ee33da9a9227).** [CI passed all four checks](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50104143498). On 19 December, the [full live rerun](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50104143381/job/155678050654) passed **24/24 requests** with zero violations and 262/262 valid tool records. Both scorer outputs matched an independent offline replay.
 
 The [first attempt on 17 December](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50104143381/job/154483347154) passed dev before Groq returned HTTP 429 during the team batch. Only o01 and o02 were written. The CLI exited 1 and skipped team scoring. Both attempts used the same commit, input sets and evaluation rules.
 
@@ -21,7 +21,7 @@ The [first attempt on 17 December](https://github.com/tqthienda1/AI-Travel-Plann
 
 The [earlier main run](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50093589428) completed both suites. Its result belongs to that commit. The [offline evidence index](docs/evidence/pa4/README.md) links the plans, tool logs and run metadata and explains how to score them without a model key.
 
-**Version scope.** The archive opens on `KAN-62`, a documentation supplement to the original tag. The red-team report and tag results were compiled after publication. Run `git diff --name-only pa4 HEAD` to see the additions. To read the supplement after checking out the original tag, use `git show KAN-62:PA4.md` and `git show KAN-62:docs/red-team/22127253-22127403.md`. Application code, tests, workflow, evaluator and input data match `pa4`.
+**Version scope.** [PR #44](https://github.com/tqthienda1/AI-Travel-Planner/pull/44) includes the [field report](docs/red-team/22127253-22127403.md) and archived results collected after the original release. Run `git diff --name-only 8d93193 HEAD` to see the additions. The application, tests, workflow, evaluator and input data match `8d93193`.
 
 **Held-out environment.** The [marking command](README.md#pa4-held-out-run) needs HTTPS to **`api.groq.com:443`** for `openai/gpt-oss-20b` and a separate private `marking.env`.
 
