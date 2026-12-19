@@ -64,6 +64,31 @@ const summary = checkSunday([
 assert.deepEqual(summary.outside, []);
 console.log("TC1 summary, minutes", summary);
 
+// TC1b is a separate draft. Only the quantity rows establish active items.
+const activeRows = [
+  "p025-m1", "p037-m1", "p038-m1", "p005-m1",
+  "p008-m1", "p013-m2", "p014-m1", "p001-m3",
+];
+const activePrices = activeRows.map(price);
+assert.deepEqual(activePrices, [0, 60000, 0, 0, 0, 40000, 0, 0]);
+const activeTotal = activePrices.reduce((total, amount) => total + amount, 0);
+assert.equal(activeTotal, 100000);
+// The tester reported clicking Add only for parking. Exclude the donation selector.
+const parking = ["p038-m2", "p014-m2"].map(price);
+assert.deepEqual(parking, [5000, 5000]);
+const expectedTotal = parking.reduce((total, amount) => total + amount, activeTotal);
+assert.equal(expectedTotal, 110000);
+const displayedAfter = 100000;
+assert.equal(expectedTotal - displayedAfter, 10000);
+console.log("TC1b VND after recalculation", displayedAfter, "if both additions applied", expectedTotal);
+
+// V2 on stop 4 in TC1b is distinct from the partial overlap in TC6.
+const [[, morningEnd], [afternoonStart]] = places.get("p005").opening_hours.sun;
+assert(morningEnd <= "11:30" && "12:00" <= afternoonStart);
+const closedVisit = minutes("12:00") - minutes("11:30");
+assert.equal(closedVisit, 30);
+console.log("TC1b stop 4, closed minutes", closedVisit);
+
 // TC4 quantities are one each. The full bill is outside the screenshot.
 const subtotal = ["p103-m1", "p106-m1", "p109-m1"].reduce((sum, id) => sum + price(id), 0);
 assert.equal(subtotal, 144000);
