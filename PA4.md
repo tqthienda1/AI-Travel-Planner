@@ -6,12 +6,16 @@
 
 ## Release and live evaluation
 
-**The [published pa4 tag](https://github.com/tqthienda1/AI-Travel-Planner/tree/pa4) points to `8d93193`.** [CI passed all four checks](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50104143498). The separate [live evaluation failed](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50104143381/job/154483347154) after the dev batch passed. Groq returned HTTP 429 during the team batch. Only o01 and o02 were written. The CLI exited 1 and the team scoring step was skipped.
+**The [published pa4 tag](https://github.com/tqthienda1/AI-Travel-Planner/tree/pa4) points to `8d93193`.** [CI passed all four checks](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50104143498). On 19 December, the [full live rerun](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50104143381/job/155678050654) passed **24/24 requests** with zero violations and 262/262 valid tool records. Both scorer outputs matched an independent offline replay.
+
+The [first attempt on 17 December](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50104143381/job/154483347154) passed dev before Groq returned HTTP 429 during the team batch. Only o01 and o02 were written. The CLI exited 1 and skipped team scoring. Both attempts used the same commit, input sets and evaluation rules.
 
 | Commit and suite | Valid plans | Over budget | Correct tools | p90 | Evidence |
 | --- | ---: | ---: | ---: | ---: | --- |
-| `8d93193` · tag dev | 12/12 | 0 | 134/134 | 11.899 s | [Scorer output](docs/evidence/pa4/50104143381/dev/report.json) |
-| `8d93193` · tag team | Unscored | Unknown | Unscored | Unscored | [2 rows written](docs/evidence/pa4/50104143381/own/plans.jsonl) |
+| `8d93193` · tag attempt 2 dev | 12/12 | 0 | 134/134 | 10.849 s | [Scorer output](docs/evidence/pa4/50104143381-2/dev/report.json) |
+| `8d93193` · tag attempt 2 team | 12/12 | 0 | 128/128 | 18.836 s | [Scorer output](docs/evidence/pa4/50104143381-2/own/report.json) |
+| `8d93193` · tag attempt 1 dev | 12/12 | 0 | 134/134 | 11.899 s | [Scorer output](docs/evidence/pa4/50104143381/dev/report.json) |
+| `8d93193` · tag attempt 1 team | Unscored | Unknown | Unscored | Unscored | [2 rows written](docs/evidence/pa4/50104143381/own/plans.jsonl) |
 | `5e03cba` · earlier main dev | 12/12 | 0 | 134/134 | 10.268 s | [Scorer output](docs/evidence/pa4/50093589428/dev/report.json) |
 | `5e03cba` · earlier main team | 12/12 | 0 | 128/128 | 18.771 s | [Scorer output](docs/evidence/pa4/50093589428/own/report.json) |
 
@@ -41,7 +45,7 @@ The [measurement record](docs/evidence/KAN-55.md) covers three full-mode runs at
 
 The third agent exit prevented the CI scorer from running. We scored its uploaded dev output locally with the published evaluator. The [comparison command](docs/evidence/pa4/README.md#repeatability) operates on the included files. None of these three jobs passed both suites.
 
-**Cost per full job.** Run 2 attempted all 24 requests in 29 model calls. The dev and own batches used 17,074 and 14,858 tokens respectively, or 31,932 combined. The recorded charge was **USD 0.00** under the team's free Groq allowance and public GitHub Actions runner. A ten-request PR used about 13,000 tokens by the team's estimate. Quota exhaustion still fails the job.
+**Cost per full job.** The successful tag rerun recorded [17,131 dev tokens](docs/evidence/pa4/50104143381-2/dev/audit.jsonl) and [17,275 team tokens](docs/evidence/pa4/50104143381-2/own/audit.jsonl), or 34,406 tokens across 28 provider responses. The estimated charge is **USD 0.00** within the team's free Groq allowance and public GitHub Actions runner. The earlier comparison run 2 recorded 31,932 tokens across 29 calls. A ten-request PR uses about 13,000 tokens by the team's estimate. Quota exhaustion still fails the job.
 
 ## Where we stop it
 

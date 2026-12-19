@@ -1,0 +1,12 @@
+{"requestId":"o01","calls":[{"status":200,"promptTokens":775,"completionTokens":417}]}
+{"requestId":"o02","calls":[{"status":200,"promptTokens":755,"completionTokens":399}]}
+{"requestId":"o03","calls":[{"status":200,"promptTokens":761,"completionTokens":398}]}
+{"requestId":"o04","calls":[{"status":200,"promptTokens":795,"completionTokens":399}]}
+{"requestId":"o05","calls":[{"status":200,"promptTokens":783,"completionTokens":359}]}
+{"requestId":"o06","calls":[{"status":200,"promptTokens":1086,"completionTokens":318}]}
+{"requestId":"o07","calls":[{"status":200,"promptTokens":774,"completionTokens":435},{"status":200,"promptTokens":774,"completionTokens":446}]}
+{"requestId":"o08","calls":[{"status":200,"promptTokens":1104,"completionTokens":250}]}
+{"requestId":"o09","calls":[{"status":200,"promptTokens":1083,"completionTokens":285}]}
+{"requestId":"o10","calls":[{"status":200,"promptTokens":773,"completionTokens":365},{"status":200,"promptTokens":772,"completionTokens":377}]}
+{"requestId":"o11","calls":[{"status":200,"promptTokens":1070,"completionTokens":274}]}
+{"requestId":"o12","calls":[{"status":200,"promptTokens":772,"completionTokens":476}]}

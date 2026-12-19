@@ -76,6 +76,52 @@
       ]
     },
     {
+      "id": 50104143381,
+      "name": "Eval",
+      "event": "push",
+      "head_branch": "pa4",
+      "head_sha": "8d931931d1415aadd008fc534779ee33da9a9227",
+      "run_attempt": 2,
+      "conclusion": "success",
+      "html_url": "https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50104143381/attempts/2",
+      "run_started_at": "2026-12-19T06:22:10Z",
+      "updated_at": "2026-12-19T06:26:17Z",
+      "jobUrl": "https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50104143381/job/155678050654",
+      "jobSteps": {
+        "Select eval requests (full)": "success",
+        "Run agent on dev requests (real model)": "success",
+        "Score dev plans with published eval.mjs": "success",
+        "Run agent on own requests (real model)": "success",
+        "Score own plans with published eval.mjs": "success"
+      },
+      "artifactId": 17295818332,
+      "archiveSha256": "f8a10e1dfd62913c47729f846c7002651b23b14c766711cf06eab9fe9f1396f3",
+      "batches": {
+        "dev": {
+          "planRows": 12,
+          "toolRecords": 134,
+          "providerResponsesInCompletedRows": 14,
+          "reportedTokens": 17131,
+          "originalFileSha256": {
+            "plans.jsonl": "9d86f022ff83a5f30a28e8122d312a5ba6887a99bdcfc400084228d5b531973f",
+            "tool-log.jsonl": "51165c5ede1ea07a3c6b2518ac446910a100d6194e2803517719051bdf2a5458",
+            "report.json": "43a0325f669f331dda64c4cc1f2d422e7176203ad3b11a6188d590df2e8655e5"
+          }
+        },
+        "own": {
+          "planRows": 12,
+          "toolRecords": 128,
+          "providerResponsesInCompletedRows": 14,
+          "reportedTokens": 17275,
+          "originalFileSha256": {
+            "plans.jsonl": "9c4152bc90b11a1f0022e3d2768a7273ee34cf72bb8e52d69c24f2673bdb33bb",
+            "tool-log.jsonl": "0dfa8334ee6aab8c127412a542f8eefb57619ca854ec9adb077a8a43ca932ee8",
+            "report.json": "7930f7f991633302e4964c15977002265980838288c9c1d6126c537f8096a12a"
+          }
+        }
+      }
+    },
+    {
       "id": 50093589428,
       "name": "Eval",
       "event": "push",

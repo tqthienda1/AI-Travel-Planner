@@ -26,7 +26,9 @@
 
 **Changed.** OpenAI Codex retrieved the team's GitHub Actions artifacts and prepared the [offline evidence index](docs/evidence/pa4/README.md). Replaying the published evaluator on seven batches with all 12 rows confirmed five passes and two failures. The partial batches were left unscored. The comparator reproduced one changed request, d09. We corrected the description of the three runs after the event records showed one push and two manual dispatches.
 
-**Rejected.** We did not transfer the earlier main result to the tag. The tag passed dev, then stopped after two team rows with HTTP 429. We kept the published tag intact and identified the new report as a later supplement. The [revised assessment](SELF_ASSESSMENT_REPORT.md) credits the evidence actually collected and excludes both blocked checks.
+**Rejected.** We did not transfer the earlier main result to the tag. The first tag attempt passed dev, then stopped after two team rows with HTTP 429. We kept the published tag intact and identified the new report as a later supplement. The [revised assessment](SELF_ASSESSMENT_REPORT.md) credits the evidence actually collected and excludes both blocked checks.
+
+**Tag rerun.** With team approval, Codex pushed KAN-62 and reran the failed [Eval job](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50104143381/job/155678050654) on the unchanged tag. Both 12-request suites passed with 262/262 valid tool records in total. Codex checked the artifact hashes and reproduced both reports with the published scorer. We kept the partial first attempt alongside the new evidence and limited the held-out claim to an estimate.
 
 **Guardrail verification.** Codex ran [ten temporary in-memory changes](docs/evidence/pa4/guardrail-checks.md) against our own tests. All ten caused failures. We distinguished the timeout and the unexpected 500 from cases where an invalid Save returned 200. The unmodified suites passed 27/27. The held-out estimate uses the tag dev result, with the 429 risk disclosed separately.
 
