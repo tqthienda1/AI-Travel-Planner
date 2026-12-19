@@ -1,0 +1,59 @@
+{
+  "dataset": {
+    "name": "AI Travel Planner shared data (product owners)",
+    "fictional": false
+  },
+  "capReading": "lowest",
+  "requests": 12,
+  "plansRead": 12,
+  "metrics": {
+    "overBudgetPlans": 0,
+    "plansWithViolations": 1,
+    "toolStructure": {
+      "correct": 119,
+      "total": 119,
+      "rate": 1
+    },
+    "p90Seconds": 18.83,
+    "slowestSeconds": 25.641,
+    "mostToolCalls": 12
+  },
+  "bar": {
+    "maxOverBudgetPlans": 0,
+    "maxPlansWithViolations": 0,
+    "minToolStructure": 0.8,
+    "p90SecondsBelow": 60,
+    "maxToolCalls": 12,
+    "maxSeconds": 90
+  },
+  "rules": {
+    "rainAbovePercent": 60,
+    "forecastDays": 7,
+    "stopMayEndAtClosing": true,
+    "minStopsPerDay": 1,
+    "requireItemPerMember": true
+  },
+  "violations": [
+    {
+      "request": "o07",
+      "stop": null,
+      "member": null,
+      "date": "2026-12-14",
+      "rule": "EMPTY_DAY",
+      "message": "0 stop(s) on 2026-12-14, at least 1 needed"
+    },
+    {
+      "request": "o07",
+      "stop": null,
+      "member": null,
+      "date": "2026-12-15",
+      "rule": "EMPTY_DAY",
+      "message": "0 stop(s) on 2026-12-15, at least 1 needed"
+    }
+  ],
+  "toolProblems": [],
+  "pass": false,
+  "reasons": [
+    "1 plan(s) with violations: EMPTY_DAY x2"
+  ]
+}

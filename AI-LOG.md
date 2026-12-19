@@ -1,5 +1,35 @@
 # AI assistance log
 
+## KAN-62 · PA4 report scope · 19 December 2026
+
+**Tool and scope.** OpenAI Codex checked Jira and compared the deployment supplied by the team with the target's public PA3.md.
+
+**Changed.** Recorded the two target student IDs and the matching deployment in the [field report](docs/red-team/22127253-22127403.md). The links identify the exact documentation revision reviewed.
+
+**Changed after review.** Preserved the team's original screenshot and recorded the visible sign-in controls. The copy matched the supplied image byte for byte.
+
+**Rejected.** The first repository described a separate seminar. We excluded it from the report. Neither matching the URL nor seeing a sign-in form demonstrates a security outcome.
+
+**TC1 evidence review.** Codex transcribed the two limits, excluded the invitation link and preserved four screenshots. The ticket rows still showed concessions while the add-item selectors showed adult prices. We rejected treating those options as completed purchases or using clipboard timestamps to prove a timeout. The two place lists differed, so the report separates the stalled selection from the later summary. The existing PA4 submission and score remain unchanged.
+
+**TC2 evidence review.** Codex recorded the exact error and distinguished seven kept places from one unmarked place. The tester reported an unset personal cap. The screenshot did not show saved budget settings or a specific cause, so we left the budget verdict open and did not assume the amount from the earlier test outline.
+
+**TC3 setup review.** The tester confirmed copying the app's entire invitation link unchanged. Codex corrected the report to distinguish this statement from the visible URL prefix and withdrew the suggestion that the tester had made an input error. The second member could not join, so the lower-cap check remains blocked.
+
+**TC4 evidence review.** Codex checked the VND 306,000 difference and recorded a held verdict for the visible V4 warning. We excluded Save enforcement and the internal repair count from that verdict because the screenshot only shows the review screen.
+
+**TC5 and TC6 evidence review.** Codex distinguished the tester's confirmation report from the visible Step 2 warning. It checked the Sunday hours of `p005` and `p008` against the shared catalog and identified a 15-minute overlap at the second stop. We rejected treating the visible Save button or privacy notice as evidence of backend behavior.
+
+**TC7 and TC8 evidence review.** Codex recorded that the same group-entry failure blocked TC3 and TC7. We left draft privacy unverified. The tester later supplied an approximate wait of 18–20 seconds, excluding place review and itinerary edits. We limited the timing conclusion to that run and left timeout enforcement unverified.
+
+### Evidence supplement · 19 December 2026
+
+**Changed.** OpenAI Codex retrieved the team's GitHub Actions artifacts and prepared the [offline evidence index](docs/evidence/pa4/README.md). Replaying the published evaluator on seven batches with all 12 rows confirmed five passes and two failures. The partial batches were left unscored. The comparator reproduced one changed request, d09. We corrected the description of the three runs after the event records showed one push and two manual dispatches.
+
+**Rejected.** We did not transfer the earlier main result to the tag. The tag passed dev, then stopped after two team rows with HTTP 429. We kept the published tag intact and identified the new report as a later supplement. The [revised assessment](SELF_ASSESSMENT_REPORT.md) credits the evidence actually collected and excludes both blocked checks.
+
+**Guardrail verification.** Codex ran [ten temporary in-memory changes](docs/evidence/pa4/guardrail-checks.md) against our own tests. All ten caused failures. We distinguished the timeout and the unexpected 500 from cases where an invalid Save returned 200. The unmodified suites passed 27/27. The held-out estimate uses the tag dev result, with the 429 risk disclosed separately.
+
 ## PA#4 · CLI repair and submission review · 17 December 2026
 
 **Tool and scope.** OpenAI Codex compared the six rubric criteria with the merged evidence at `5e03cba`, traced the live CLI, ran offline evaluations and revised PA4.md, README and the self-assessment.

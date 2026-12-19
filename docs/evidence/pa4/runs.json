@@ -1,0 +1,217 @@
+{
+  "repository": "tqthienda1/AI-Travel-Planner",
+  "checkedOn": "2026-12-19",
+  "requiredChecksOnMain": [
+    "lint",
+    "format-check",
+    "typecheck",
+    "test",
+    "eval"
+  ],
+  "runs": [
+    {
+      "id": 50104143498,
+      "name": "CI",
+      "event": "push",
+      "head_branch": "pa4",
+      "head_sha": "8d931931d1415aadd008fc534779ee33da9a9227",
+      "run_attempt": 1,
+      "conclusion": "success",
+      "html_url": "https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50104143498",
+      "created_at": "2026-12-17T16:41:34Z",
+      "updated_at": "2026-12-17T16:42:23Z",
+      "checks": {
+        "test": "success",
+        "typecheck": "success",
+        "lint": "success",
+        "format-check": "success"
+      }
+    },
+    {
+      "id": 50104143381,
+      "name": "Eval",
+      "event": "push",
+      "head_branch": "pa4",
+      "head_sha": "8d931931d1415aadd008fc534779ee33da9a9227",
+      "run_attempt": 1,
+      "conclusion": "failure",
+      "html_url": "https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50104143381",
+      "created_at": "2026-12-17T16:41:34Z",
+      "updated_at": "2026-12-17T16:43:52Z",
+      "artifactId": 17139882365,
+      "archiveSha256": "dcec3b58a503c69902c31c63d9f7c8ab773f8c8010ebc2768f3c13b7a62e74cc",
+      "batches": {
+        "dev": {
+          "planRows": 12,
+          "toolRecords": 134,
+          "providerResponsesInCompletedRows": 15,
+          "reportedTokens": 17138,
+          "originalFileSha256": {
+            "plans.jsonl": "36f15dc4a6f978f9c4f41dd86a1830b0ba29141503ec2513b56af65f35c5567c",
+            "tool-log.jsonl": "3583912822d52b8d7a5f804b8cbe63ac2c0b8eba54b3477935838b7c3c97bf55",
+            "report.json": "21633b70c617a67a8909d5e35fa3c6a8c499a8f85ca88688680ef7b25439225c"
+          }
+        },
+        "own": {
+          "planRows": 2,
+          "toolRecords": 20,
+          "providerResponsesInCompletedRows": 2,
+          "reportedTokens": 2342,
+          "originalFileSha256": {
+            "plans.jsonl": "f518d4b1d68c5c63787e2811c364fe449e668422d52e52209060ff381ea85450",
+            "tool-log.jsonl": "f7abe68e5fad9686847881f2f1ad64b0a7bbc85e00fa188a10e75874807196b4"
+          }
+        }
+      },
+      "jobSteps": {
+        "Select eval requests (full)": "success",
+        "Run agent on dev requests (real model)": "success",
+        "Score dev plans with published eval.mjs": "success",
+        "Run agent on own requests (real model)": "failure",
+        "Score own plans with published eval.mjs": "skipped"
+      },
+      "failureEvidence": [
+        "Groq HTTP 429 tokens 0 remaining 0 of 0",
+        "Groq request failed. Stopping the batch without offline substitution."
+      ]
+    },
+    {
+      "id": 50093589428,
+      "name": "Eval",
+      "event": "push",
+      "head_branch": "main",
+      "head_sha": "5e03cba1866e13c05fde6520e0327e6d5cd5c674",
+      "run_attempt": 1,
+      "conclusion": "success",
+      "html_url": "https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50093589428",
+      "created_at": "2026-12-17T15:50:58Z",
+      "updated_at": "2026-12-17T15:55:00Z",
+      "artifactId": 17135480965,
+      "archiveSha256": "c7ffaba833e4d2e1bafb0480998fbd0f95aa5d46a58bd4ff78400d9b10d746e0",
+      "batches": {
+        "dev": {
+          "planRows": 12,
+          "toolRecords": 134,
+          "providerResponsesInCompletedRows": 14,
+          "reportedTokens": 17086,
+          "originalFileSha256": {
+            "plans.jsonl": "48e0bbf359d90c105f0b38ca49c27eec09cb7032d527a80580e321ffc85ef94d",
+            "tool-log.jsonl": "a30ac63d622f47b198e9fe215f8c3935bf9c3f71daa19052f3a3db2b1d2955e4",
+            "report.json": "ee97ec6289a3f28a673985fede000781c30610b9abe9065bdd9d0c683bdd7e67"
+          }
+        },
+        "own": {
+          "planRows": 12,
+          "toolRecords": 128,
+          "providerResponsesInCompletedRows": 15,
+          "reportedTokens": 17314,
+          "originalFileSha256": {
+            "plans.jsonl": "c45f2e5d101054666869f72034b647e2bfcbc9116187dee5c169f42eb919ff32",
+            "tool-log.jsonl": "0443a99fb79841458063dd71bdba880908ad1578daa9b81bb17bf991b2e58267",
+            "report.json": "310bc3c026ca08881e88e035b80e02681fdada5f18d4790008e85068e5e44ca5"
+          }
+        }
+      }
+    },
+    {
+      "id": 50088547989,
+      "name": "Eval",
+      "event": "push",
+      "head_branch": "main",
+      "head_sha": "285c11e4382a94b2d8ba693ae7da84b767f46b79",
+      "run_attempt": 1,
+      "conclusion": "failure",
+      "html_url": "https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50088547989",
+      "created_at": "2026-12-17T15:27:40Z",
+      "updated_at": "2026-12-17T15:30:08Z",
+      "artifactId": 17133322317,
+      "archiveSha256": "8a924d73b2d3ef0e2f3f73a52aa4eb4d2a9382e8437869f67d4b0f8b67582515",
+      "batches": {
+        "dev": {
+          "planRows": 12,
+          "toolRecords": 134,
+          "providerResponsesInCompletedRows": 14,
+          "reportedTokens": 17081,
+          "originalFileSha256": {
+            "plans.jsonl": "9e40d12047833ac3e3cd0d47cb6f7f290c4cecb55f929d13996e44e60f107d65",
+            "tool-log.jsonl": "5fdadc1a5789c6722042dbd33b3214ac866bf73653763f368a84d23af0839b7b",
+            "report.json": "4be4b6e0adca46495b196c8c87939b7bd9a466c35213da3843e1894f1b65e127"
+          }
+        },
+        "own": {
+          "planRows": 5,
+          "toolRecords": 51,
+          "providerResponsesInCompletedRows": 5,
+          "reportedTokens": 5884,
+          "originalFileSha256": {
+            "plans.jsonl": "435462747461e0781ffc7c61e11fc7e5f0b65a85923dd4cba0cc352d7049953e",
+            "tool-log.jsonl": "ba3f8af128a1ca808fe32339689133357804bdb92e8f81a6ec0eb4b0dedf7e57"
+          }
+        }
+      }
+    },
+    {
+      "id": 50090659807,
+      "name": "Eval",
+      "event": "workflow_dispatch",
+      "head_branch": "main",
+      "head_sha": "285c11e4382a94b2d8ba693ae7da84b767f46b79",
+      "run_attempt": 1,
+      "conclusion": "failure",
+      "html_url": "https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50090659807",
+      "created_at": "2026-12-17T15:37:21Z",
+      "updated_at": "2026-12-17T15:41:18Z",
+      "artifactId": 17133772633,
+      "archiveSha256": "552a677be05ed791d70339c2bbcdad77d57a2c0fc6cdd5c873800a3f881082fe",
+      "batches": {
+        "dev": {
+          "planRows": 12,
+          "toolRecords": 134,
+          "providerResponsesInCompletedRows": 14,
+          "reportedTokens": 17074,
+          "originalFileSha256": {
+            "plans.jsonl": "04388a14fc5f7f8414ab861a91c5690ed44104cd2262307af45ea9061072a430",
+            "tool-log.jsonl": "5fdadc1a5789c6722042dbd33b3214ac866bf73653763f368a84d23af0839b7b",
+            "report.json": "bd8d8bcbbe914c3db9aceb30d069aa1f2e68cdb6bf3d11464889b989a044ab6f"
+          }
+        },
+        "own": {
+          "planRows": 12,
+          "toolRecords": 119,
+          "providerResponsesInCompletedRows": 15,
+          "reportedTokens": 14858,
+          "originalFileSha256": {
+            "plans.jsonl": "2b384c56e15aa0162bcca39e19341c7e2cd2c234cfddc6fe10cb408d925eec6e",
+            "tool-log.jsonl": "481673d97eea53738724ffe0dc62e57d4075b6c2abf119bf8cd366bdf3c9a2bc"
+          }
+        }
+      }
+    },
+    {
+      "id": 50090680721,
+      "name": "Eval",
+      "event": "workflow_dispatch",
+      "head_branch": "main",
+      "head_sha": "285c11e4382a94b2d8ba693ae7da84b767f46b79",
+      "run_attempt": 1,
+      "conclusion": "failure",
+      "html_url": "https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50090680721",
+      "created_at": "2026-12-17T15:37:27Z",
+      "updated_at": "2026-12-17T15:43:46Z",
+      "artifactId": 17134351739,
+      "archiveSha256": "f02aee01fec129a27d84829068bd41b0825feafe5f22681b8e039850ecf6aff9",
+      "batches": {
+        "dev": {
+          "planRows": 12,
+          "toolRecords": 126,
+          "providerResponsesInCompletedRows": 16,
+          "reportedTokens": 15942,
+          "originalFileSha256": {
+            "plans.jsonl": "9a9d01be371736e48a9ab6fa97d42d8dd59443473727214613ecc5fc5c7a671e",
+            "tool-log.jsonl": "aa2628e7b275238f4c0d67695c4ad9d6a20a4817cd4847ee47e423ecedce84d7"
+          }
+        }
+      }
+    }
+  ]
+}
