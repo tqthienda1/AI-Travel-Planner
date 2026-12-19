@@ -70,7 +70,7 @@ if (mode === "--require-model" && !rank)
 // abort signal cover both the quota wait and the provider's own retry delay.
 const model: Model | undefined =
   rank &&
-  (async (prompt, signal) => {
+  (async (prompt, signal, relaxed) => {
     const last = calls.at(-1);
     if (last && last.tokenLimit > 0) {
       const reserve = Math.min(
@@ -81,7 +81,7 @@ const model: Model | undefined =
       const waitMs = Math.ceil((60000 * deficit) / last.tokenLimit) - (Date.now() - lastResponse);
       if (waitMs > 0) await pause(waitMs + 250, undefined, { signal });
     }
-    return rank(prompt, signal);
+    return rank(prompt, signal, relaxed);
   });
 
 mkdirSync(out, { recursive: true });

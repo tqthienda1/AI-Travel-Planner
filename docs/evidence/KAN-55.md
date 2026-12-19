@@ -2,7 +2,7 @@
 
 ## Overview
 
-Measured three consecutive `workflow_dispatch` (`mode=full`) runs of the exact same `main` commit `285c11e4382a94b2d8ba693ae7da84b767f46b79` on GitHub Actions using the live Groq Free Plan model (`openai/gpt-oss-20b`) and scored with unmodified [`data/travel-eval/eval.mjs`](../../data/travel-eval/eval.mjs).
+We compared three full-mode jobs that produced all 12 dev rows at commit `285c11e4382a94b2d8ba693ae7da84b767f46b79` on GitHub Actions. The [run metadata](pa4/runs.json) identifies one push and two manual dispatches. The model was Groq Free Plan `openai/gpt-oss-20b`. We used the unmodified [published scorer](../../data/travel-eval/eval.mjs).
 
 Because `Run 3` stopped in `cli.ts` on `d09` (`REPAIRS`) before the CI `eval.mjs` step ran, its uploaded `dev/` artifact (`plans.jsonl`, `tool-log.jsonl`, `audit.jsonl`) was scored locally with the unmodified `eval.mjs` and compared across all three runs using [`scripts/compare-eval-runs.mjs`](../../scripts/compare-eval-runs.mjs).
 
@@ -36,7 +36,7 @@ Because `Run 3` stopped in `cli.ts` on `d09` (`REPAIRS`) before the CI `eval.mjs
 ## Reproducing the Comparison
 
 ```sh
-node scripts/compare-eval-runs.mjs --run <run1>/dev --run <run2>/dev --run <run3>/dev
+node scripts/compare-eval-runs.mjs --run docs/evidence/pa4/50088547989/dev --run docs/evidence/pa4/50090659807/dev --run docs/evidence/pa4/50090680721/dev
 ```
 
 Offline fixture regressions covering both stable (0 flips) and single-request flip (`changedRequests: 1`) cases live in [`apps/api/tests/compare-eval-runs.test.ts`](../../apps/api/tests/compare-eval-runs.test.ts).

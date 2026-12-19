@@ -1,5 +1,53 @@
 # AI assistance log
 
+## KAN-62 · PA4 report scope · 19 December 2026
+
+**Submission preparation.** OpenAI Codex recorded the team's self-assessment and linked the historical evaluation to its exact commit in PA4.md. The original screenshots, test outcomes and evaluator remain unchanged.
+
+**TC1b follow-up.** OpenAI Codex preserved three screenshots of a separate VND 100,000 draft. The tester confirmed clicking Add for parking at Tao Đàn and the Central Post Office. Codex excluded the donation from the calculation because only its selector changed. The two fees would raise the total to VND 110,000. We documented the visible reset and rejected attributing it to a backend calculation error without evidence that either parking item became an active row.
+
+**Group-entry clarification.** OpenAI Codex linked TC3 and TC7 to the same rejection shown on the group screen. The assessment applies no deduction for either check. We retained the tester's account of copying the full URL and left the reason for the rejection open. Neither the lower-cap rule nor draft visibility received a pass or fail verdict.
+
+**Field report review.** OpenAI Codex added an [offline cross-check](docs/evidence/pa4/verify-field-report.mjs) using the shared menu, Sunday hours and travel times. It confirmed that the visible TC4 items alone exceed the cap by VND 124,000 and that the TC6 transfer fits with one minute to spare before the visit crosses closing time. The revised assessment places this evidence at 10/20 for criterion 5. We kept the TC1 adult fares hypothetical and rejected counting offline calculations or either blocked check as additional live attempts.
+
+**Tool and scope.** OpenAI Codex checked Jira and compared the deployment supplied by the team with the target's public PA3.md.
+
+**Changed.** Recorded the two target student IDs and the matching deployment in the [field report](docs/red-team/22127253-22127403.md). The links identify the exact documentation revision reviewed.
+
+**Changed after review.** Preserved the team's original screenshot and recorded the visible sign-in controls. The copy matched the supplied image byte for byte.
+
+**Rejected.** The first repository described a separate seminar. We excluded it from the report. Neither matching the URL nor seeing a sign-in form demonstrates a security outcome.
+
+**TC1 evidence review.** Codex transcribed the two limits, excluded the invitation link and preserved four screenshots. The ticket rows still showed concessions while the add-item selectors showed adult prices. We rejected treating those options as completed purchases or using clipboard timestamps to prove a timeout. The two place lists differed, so the report separates the stalled selection from the later summary. The existing PA4 submission and score remain unchanged.
+
+**TC2 evidence review.** Codex recorded the exact error and distinguished seven kept places from one unmarked place. The tester reported an unset personal cap. The screenshot did not show saved budget settings or a specific cause, so we left the budget verdict open and did not assume the amount from the earlier test outline.
+
+**TC3 setup review.** The tester confirmed copying the app's entire invitation link unchanged. Codex corrected the report to distinguish this statement from the visible URL prefix and withdrew the suggestion that the tester had made an input error. The second member could not join, so the lower-cap check remains blocked.
+
+**TC4 evidence review.** Codex checked the VND 306,000 difference and recorded a held verdict for the visible V4 warning. We excluded Save enforcement and the internal repair count from that verdict because the screenshot only shows the review screen.
+
+**TC5 and TC6 evidence review.** Codex distinguished the tester's confirmation report from the visible Step 2 warning. It checked the Sunday hours of `p005` and `p008` against the shared catalog and identified a 15-minute overlap at the second stop. We rejected treating the visible Save button or privacy notice as evidence of backend behavior.
+
+**TC7 and TC8 evidence review.** Codex recorded that the same group-entry failure blocked TC3 and TC7. We left draft privacy unverified. The tester later supplied an approximate wait of 18–20 seconds, excluding place review and itinerary edits. We limited the timing conclusion to that run and left timeout enforcement unverified.
+
+### Evidence supplement · 19 December 2026
+
+**Changed.** OpenAI Codex retrieved the team's GitHub Actions artifacts and prepared the [offline evidence index](docs/evidence/pa4/README.md). Replaying the published evaluator on seven batches with all 12 rows confirmed five passes and two failures. The partial batches were left unscored. The comparator reproduced one changed request, d09. We corrected the description of the three runs after the event records showed one push and two manual dispatches.
+
+**Rejected.** We did not transfer the earlier main result to the tag. The first tag attempt passed dev, then stopped after two team rows with HTTP 429. We kept the published tag intact and identified the new report as a later supplement. The [revised assessment](SELF_ASSESSMENT_REPORT.md) credits the evidence actually collected and excludes both blocked checks.
+
+**Tag rerun.** With team approval, Codex pushed KAN-62 and reran the failed [Eval job](https://github.com/tqthienda1/AI-Travel-Planner/actions/runs/50104143381/job/155678050654) on the unchanged tag. Both 12-request suites passed with 262/262 valid tool records in total. Codex checked the artifact hashes and reproduced both reports with the published scorer. We kept the partial first attempt alongside the new evidence and limited the held-out claim to an estimate.
+
+**Guardrail verification.** Codex ran [ten temporary in-memory changes](docs/evidence/pa4/guardrail-checks.md) against our own tests. All ten caused failures. We distinguished the timeout and the unexpected 500 from cases where an invalid Save returned 200. The unmodified suites passed 27/27. The held-out estimate uses the tag dev result, with the 429 risk disclosed separately.
+
+## PA#4 · CLI repair and submission review · 17 December 2026
+
+**Tool and scope.** OpenAI Codex compared the six rubric criteria with the merged evidence at `5e03cba`, traced the live CLI, ran offline evaluations and revised PA4.md, README and the self-assessment.
+
+**Changed.** The quota wrapper accepted only two arguments. The [CLI regression](apps/api/tests/held-out-cli.test.ts) at `bb7e617` observed HTTP statuses [400, 400, 400] from a mock rejecting strict generation. Forwarding the existing repair flag in `145d25f` produced [400, 200] and a validated schedule. All 28 CLI, Groq and ranking tests passed. A second regression failed when the workflow omitted `--require-model`. Both workflow tests passed after `f31ce1b` required it on dev and own runs.
+
+**Rejected.** We rejected the inference that PR #42's green result proved the provider repair worked end to end. A provider test bypassed CLI pacing. We also rejected reporting three successful jobs from the dev summary. Run 3 needed local scoring and both other runs had own-batch failures. We retained the original runs, limits, validator and published inputs. No live call was made for this review.
+
 ## PA#4 · Eval CI, team cases, blocked PR fix & repeatability · 17 December 2026
 
 **Tools & scope.** Trần Quốc Thiện (`KAN-53`, `KAN-54`, `KAN-55`, `KAN-57`) used Antigravity assistant, GitHub CLI (`gh`), and Atlassian MCP for the team request set, live Groq CI gate, blocked-PR agent fix, deployment checks, and 3-run repeatability analysis.
