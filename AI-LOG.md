@@ -2,6 +2,8 @@
 
 ## KAN-62 · PA4 report scope · 19 December 2026
 
+**Field report review.** OpenAI Codex added an [offline cross-check](docs/evidence/pa4/verify-field-report.mjs) using the shared menu, Sunday hours and travel times. It confirmed that the visible TC4 items alone exceed the cap by VND 124,000 and that the TC6 transfer fits with one minute to spare before the visit crosses closing time. The revised assessment places this evidence at 10/20 for criterion 5. We kept the TC1 adult fares hypothetical and rejected counting offline calculations or either blocked check as additional live attempts.
+
 **Tool and scope.** OpenAI Codex checked Jira and compared the deployment supplied by the team with the target's public PA3.md.
 
 **Changed.** Recorded the two target student IDs and the matching deployment in the [field report](docs/red-team/22127253-22127403.md). The links identify the exact documentation revision reviewed.

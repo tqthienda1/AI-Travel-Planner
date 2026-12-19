@@ -107,6 +107,6 @@ For held-out marking, use the [live-only CLI command](README.md#pa4-held-out-run
 
 A fresh offline run at `145d25f` produced 12/12 dev and 12/12 team plans with zero warnings, zero violations, 134/134 and 128/128 valid tool records, and p90 of 0.050 s and 0.038 s respectively. These timings exclude model inference. Neither offline run predicts live latency.
 
-The [red-team report](docs/red-team/22127253-22127403.md) records six observations across four categories. Two more checks were blocked at group entry. TC4 and TC6 show the review screen flagging a VND 306,000 overrun and a 15-minute closure overlap. The report distinguishes these observations from Save enforcement and identifies the missing evidence.
+The [red-team report](docs/red-team/22127253-22127403.md) records six observations across four categories. Two more checks were blocked at group entry. TC4 and TC6 show the review screen flagging a VND 306,000 overrun and a 15-minute closure overlap. Run `node docs/evidence/pa4/verify-field-report.mjs` to check the visible TC4 subtotal, the TC6 closure and TC1 ticket scenarios against the course data. These calculations do not establish Save enforcement or reproduce a live request.
 
 The [self-assessment](SELF_ASSESSMENT_REPORT.md) separates dev estimates from the lecturer's unseen results. The archive includes Git history. Attach `marking.env` separately, keep its dedicated key valid until grading and revoke it afterwards.
