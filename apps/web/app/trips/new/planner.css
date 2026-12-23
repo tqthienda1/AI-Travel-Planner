@@ -932,6 +932,29 @@
 .timer-line[data-low="true"] > span:first-child {
   color: #972c24;
 }
+.manual-results {
+  max-height: 46vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+}
+.manual-route {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+.manual-route button {
+  border: 1px solid var(--line);
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 16px;
+  padding: 7px 12px;
+  text-align: left;
+  font-weight: 600;
+}
 .candidate-list {
   display: grid;
 }

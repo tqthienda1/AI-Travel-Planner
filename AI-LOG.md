@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-65 · Manual scheduling · 24 December 2026
+
+**Tool.** Codex. No model call is needed for manual mode.
+
+**Changed.** Added manual selection, private confirmation, menu and time editing through the existing schedule editor, and server-side run timing and edit counts. The [development evidence](docs/evidence/KAN-65.md) records the initial failures and the accepted and rejected Save requests.
+
+**Rejected.** A separate client-side cost calculation would disagree with server caps and the final validator. Both modes use the existing backend. Biome flagged the assistant's status paragraph in the picker, so the empty result now uses a native output element. Browser drag gestures and production timing still require verification.
+
 ## KAN-62 · PA4 report scope · 19 December 2026
 
 **Submission preparation.** OpenAI Codex recorded the team's self-assessment and linked the historical evaluation to its exact commit in PA4.md. The original screenshots, test outcomes and evaluator remain unchanged.

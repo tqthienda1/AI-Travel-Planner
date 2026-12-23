@@ -5,6 +5,7 @@ import { budgetPreview } from "./budget-preview";
 import { NordicSelect } from "../../nordic-select";
 import { Icon } from "../../ui-icon";
 import { OriginPicker } from "./origin-picker";
+import { ManualPicker, type ManualPlace } from "./manual-picker";
 import { SavedCalendar, type SavedPlan, SavedStops, LegTime } from "./saved-calendar";
 import { StopList } from "./stop-list";
 import { MAX_STOPS } from "../../../../../packages/shared/src/stop-count";
@@ -37,13 +38,12 @@ type Group = {
 type Proposal = {
   draft: string;
   remainingMs: number;
-  choices: Candidate[];
   live: boolean;
   warning: string;
   missingWeather: boolean;
   holiday: string | null;
   group: Group;
-};
+} & ({ mode: "manual"; choices: ManualPlace[] } | { mode: "agent"; choices: Candidate[] });
 type Review = { stops: Stop[]; report: Report; confirmed: boolean; warning: string };
 type ViewMode = "plan" | "calendar";
 type ModalKind = "" | "group" | "join";
@@ -81,6 +81,9 @@ const messages: Record<string, string> = {
   FORECAST: "Chưa có dự báo. Hãy chọn điểm trong nhà.",
   HOURS: "Giờ ghé không phù hợp với giờ mở cửa hoặc khung giờ chuyến đi.",
   ORDER: "Đã giữ thứ tự cũ. Thử đổi vị trí khác hoặc rút ngắn thời gian ghé.",
+  MANUAL_ORDER:
+    "Không đủ thời gian ghé theo thứ tự này. Bỏ bớt điểm hoặc chọn lại theo thứ tự khác.",
+  UNAVAILABLE: "Không có điểm mở cửa phù hợp với thời tiết và giờ đi. Thử khung giờ khác.",
   TRAVEL: "Không đủ thời gian di chuyển.",
   PIN: "Không xếp được tất cả điểm đã ghim. Hãy thử ít điểm hơn.",
   MODEL: "Groq chưa trả được kết quả.",
@@ -153,6 +156,8 @@ export function PlanFlow({
   const [invite, setInvite] = useState("");
   const [copied, setCopied] = useState<"" | "code" | "link">("");
   const [roomInput, setRoomInput] = useState("");
+  const [manual, setManual] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
   const [proposal, setProposal] = useState<Proposal>();
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [pins, setPins] = useState<string[]>([]);
@@ -174,7 +179,7 @@ export function PlanFlow({
   }, [modal]);
 
   useEffect(() => {
-    if (!proposal || proposal.warning || review) return;
+    if (!proposal || proposal.mode === "manual" || proposal.warning || review) return;
     const deadline = Date.now() + proposal.remainingMs;
     const timer = window.setInterval(() => {
       const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
@@ -320,6 +325,7 @@ export function PlanFlow({
     setSecondsLeft(0);
     setReview(undefined);
     setProposal(undefined);
+    setSelected([]);
     setShared(undefined);
     setPins([]);
     setRemove([]);
@@ -402,13 +408,13 @@ export function PlanFlow({
     }
 
     setFieldErrors({});
-    const result = await api<Proposal>("propose", {
+    const result = await api<Proposal>(manual ? "manual" : "propose", {
       cap: cap ? Number(cap) : null,
       date: draft.date,
       start: draft.start,
       end: draft.end,
       budget: numericBudget,
-      stopCount: requested ?? "auto",
+      stopCount: manual ? "auto" : (requested ?? "auto"),
       origin: origin?.id,
       interests,
     });
@@ -456,7 +462,7 @@ export function PlanFlow({
   }
 
   const details = { draft: proposal?.draft, stops: review?.stops };
-  const expired = !!proposal && !review && secondsLeft === 0;
+  const expired = proposal?.mode === "agent" && !review && secondsLeft === 0;
   const warning = proposal?.warning || review?.warning || (expired ? "TIME" : "");
   const reasons = review?.report.errors.filter((code) => code !== warning) ?? [];
   const currentStep = shared || review ? 2 : proposal ? 1 : 0;
@@ -820,61 +826,90 @@ export function PlanFlow({
                 )}
               </div>
 
-              <fieldset className="stop-count" aria-label="Số địa điểm">
-                <span className="field-label">Số địa điểm</span>
+              <fieldset className="stop-count" aria-label="Cách lập lịch">
+                <span className="field-label">Cách lập lịch</span>
                 <div className="count-controls">
                   <button
                     type="button"
                     className="count-auto"
-                    aria-pressed={requested === null}
-                    onClick={() => setDraftField("stopCount", "auto")}
+                    aria-pressed={!manual}
+                    onClick={() => setManual(false)}
                   >
-                    <Icon name="sparkles" /> Tự động
+                    <Icon name="sparkles" />
+                    Gợi ý
                   </button>
-                  <div className="count-stepper" data-manual={requested !== null}>
-                    <button
-                      type="button"
-                      aria-label="Giảm số địa điểm"
-                      disabled={requested === null || requested === 1}
-                      onClick={() => setDraftField("stopCount", String((requested ?? 1) - 1))}
-                    >
-                      <Icon name="minus" />
-                    </button>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={String(MAX_STOPS).length}
-                      aria-label={`Số địa điểm từ 1 đến ${MAX_STOPS}`}
-                      title={`Chọn từ 1 đến ${MAX_STOPS} địa điểm`}
-                      placeholder={`1–${MAX_STOPS}`}
-                      value={requested ?? ""}
-                      onFocus={(event) => event.currentTarget.select()}
-                      onKeyDown={(event) => {
-                        if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-                          event.preventDefault();
-                          const next = (requested ?? 0) + (event.key === "ArrowUp" ? 1 : -1);
-                          if (next >= 1 && next <= MAX_STOPS)
-                            setDraftField("stopCount", String(next));
-                        }
-                      }}
-                      onChange={(event) => {
-                        const value = event.currentTarget.value;
-                        if (!value) setDraftField("stopCount", "auto");
-                        else if (/^[1-9]\d*$/.test(value) && Number(value) <= MAX_STOPS)
-                          setDraftField("stopCount", value);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      aria-label="Tăng số địa điểm"
-                      disabled={requested === MAX_STOPS}
-                      onClick={() => setDraftField("stopCount", String((requested ?? 0) + 1))}
-                    >
-                      <Icon name="plus" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    className="count-auto"
+                    aria-pressed={manual}
+                    onClick={() => setManual(true)}
+                  >
+                    <Icon name="plus" />
+                    Thủ công
+                  </button>
                 </div>
               </fieldset>
+              {manual ? (
+                <p className="selection-hint">
+                  Tự chọn điểm đến và món cho từng người, không dùng AI.
+                </p>
+              ) : (
+                <fieldset className="stop-count" aria-label="Số địa điểm">
+                  <span className="field-label">Số địa điểm</span>
+                  <div className="count-controls">
+                    <button
+                      type="button"
+                      className="count-auto"
+                      aria-pressed={requested === null}
+                      onClick={() => setDraftField("stopCount", "auto")}
+                    >
+                      <Icon name="sparkles" /> Tự động
+                    </button>
+                    <div className="count-stepper" data-manual={requested !== null}>
+                      <button
+                        type="button"
+                        aria-label="Giảm số địa điểm"
+                        disabled={requested === null || requested === 1}
+                        onClick={() => setDraftField("stopCount", String((requested ?? 1) - 1))}
+                      >
+                        <Icon name="minus" />
+                      </button>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={String(MAX_STOPS).length}
+                        aria-label={`Số địa điểm từ 1 đến ${MAX_STOPS}`}
+                        title={`Chọn từ 1 đến ${MAX_STOPS} địa điểm`}
+                        placeholder={`1–${MAX_STOPS}`}
+                        value={requested ?? ""}
+                        onFocus={(event) => event.currentTarget.select()}
+                        onKeyDown={(event) => {
+                          if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                            event.preventDefault();
+                            const next = (requested ?? 0) + (event.key === "ArrowUp" ? 1 : -1);
+                            if (next >= 1 && next <= MAX_STOPS)
+                              setDraftField("stopCount", String(next));
+                          }
+                        }}
+                        onChange={(event) => {
+                          const value = event.currentTarget.value;
+                          if (!value) setDraftField("stopCount", "auto");
+                          else if (/^[1-9]\d*$/.test(value) && Number(value) <= MAX_STOPS)
+                            setDraftField("stopCount", value);
+                        }}
+                      />
+                      <button
+                        type="button"
+                        aria-label="Tăng số địa điểm"
+                        disabled={requested === MAX_STOPS}
+                        onClick={() => setDraftField("stopCount", String((requested ?? 0) + 1))}
+                      >
+                        <Icon name="plus" />
+                      </button>
+                    </div>
+                  </div>
+                </fieldset>
+              )}
 
               <div className="field-group">
                 <label htmlFor="trip-origin">Điểm xuất phát</label>
@@ -935,8 +970,14 @@ export function PlanFlow({
                 disabled={busy || invalidCap}
                 onClick={() => perform("suggest", suggest)}
               >
-                <Icon name="sparkles" />
-                {busyAction === "suggest" ? "Đang tìm gợi ý…" : "Tìm gợi ý"}
+                <Icon name={manual ? "plus" : "sparkles"} />
+                {manual
+                  ? busyAction === "suggest"
+                    ? "Đang tải địa điểm…"
+                    : "Tự chọn địa điểm"
+                  : busyAction === "suggest"
+                    ? "Đang tìm gợi ý…"
+                    : "Tìm gợi ý"}
               </button>
               {notice && !modal && <output>{notice}</output>}
               <small>{draftSaved ? "Đã lưu nháp" : "Chưa lưu nháp"}</small>
@@ -962,8 +1003,14 @@ export function PlanFlow({
           <p className="proposal-meta">
             {draft.date.split("-").reverse().join("/")} · {draft.start} –{" "}
             {review?.stops.at(-1)?.end || draft.end} · {money(Number(draft.budget))} ·{" "}
-            {review ? `${review.stops.length} điểm` : requested ? `${requested} điểm` : "Tự động"} ·{" "}
-            {proposal.live ? "Groq AI" : "Gợi ý có sẵn"}
+            {review
+              ? `${review.stops.length} điểm`
+              : proposal.mode === "manual"
+                ? `${selected.length} điểm`
+                : requested
+                  ? `${requested} điểm`
+                  : "Tự động"}{" "}
+            · {proposal.mode === "manual" ? "Thủ công" : proposal.live ? "Groq AI" : "Gợi ý có sẵn"}
           </p>
           {proposal.holiday && (
             <p className="inline-note">
@@ -981,137 +1028,163 @@ export function PlanFlow({
             </p>
           )}
           {!review ? (
-            <>
-              <p className="selection-hint">
-                Ghim tối đa {pinLimit} điểm hoặc bỏ qua điểm không thích.
-              </p>
-              <div className="selection-panel">
-                <div className="candidate-list">
-                  {proposal.choices.map((c) => {
-                    const pinned = pins.includes(c.id);
-                    const skipped = remove.includes(c.id);
-                    return (
-                      <div key={c.id} className="candidate" data-skip={skipped} data-pin={pinned}>
-                        <div className="candidate-info">
-                          <a
-                            href={`/dia-diem/${c.id}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="candidate-name"
-                          >
-                            <strong>{c.name}</strong>
-                          </a>
-                          <small>
-                            {
-                              (
-                                {
-                                  morning: "Buổi sáng",
-                                  afternoon: "Buổi chiều",
-                                  evening: "Buổi tối",
-                                } as Record<string, string>
-                              )[c.period]
-                            }
-                            {c.district ? ` · ${c.district}` : ""} · {c.reason} ·{" "}
-                            {c.ratings.join(" / ")} điểm
-                          </small>
-                        </div>
-                        <div className="candidate-actions">
-                          <button
-                            type="button"
-                            className="pin-btn"
-                            aria-label={`${pinned ? "Bỏ ghim" : "Ghim"} ${c.name}`}
-                            disabled={
-                              busy || !!warning || skipped || (!pinned && pins.length >= pinLimit)
-                            }
-                            aria-pressed={pinned}
-                            onClick={() =>
-                              setPins(pinned ? pins.filter((k) => k !== c.id) : [...pins, c.id])
-                            }
-                          >
-                            <Icon name={pinned ? "check" : "bookmark"} />
-                            {pinned ? "Đã ghim" : "Ghim"}
-                          </button>
-                          <button
-                            type="button"
-                            className="skip-btn"
-                            aria-label={`${skipped ? "Hoàn tác" : "Bỏ qua"} ${c.name}`}
-                            disabled={busy || !!warning || pinned}
-                            aria-pressed={skipped}
-                            onClick={() =>
-                              setRemove(
-                                skipped ? remove.filter((k) => k !== c.id) : [...remove, c.id],
-                              )
-                            }
-                          >
-                            <Icon name={skipped ? "undo" : "minus"} />
-                            {skipped ? "Hoàn tác" : "Bỏ qua"}
-                          </button>
-                        </div>
-                      </div>
+            proposal.mode === "manual" ? (
+              <ManualPicker
+                choices={proposal.choices}
+                selected={selected}
+                busy={busy}
+                error={modal ? "" : error}
+                onChange={(ids) => {
+                  setSelected(ids);
+                  setError("");
+                }}
+                onConfirm={() =>
+                  perform("confirm", async () => {
+                    setReview(
+                      await api<Review>("confirm", { draft: proposal.draft, places: selected }),
                     );
-                  })}
-                </div>
-                <div className="selection-bar">
-                  {error && !modal && <p role="alert">{error}</p>}
-                  <div className="selection-controls">
-                    {warning ? (
-                      <span>{expired ? "Hết giờ" : "Gợi ý dự phòng"}</span>
-                    ) : busyAction === "confirm" ? (
-                      <output className="loading-line">Đang xếp lịch…</output>
-                    ) : (
-                      <div className="timer-line" data-low={secondsLeft <= 25}>
-                        <span role="timer" aria-label={`Còn ${secondsLeft} giây`}>
-                          <Icon name="clock" />
-                          {secondsLeft}s
-                        </span>
-                        <span aria-label={`Đã ghim ${pins.length} trên ${pinLimit}`}>
-                          <Icon name="bookmark" />
-                          {pins.length}/{pinLimit}
-                        </span>
-                        {remove.length > 0 && (
-                          <span aria-label={`Đã bỏ qua ${remove.length}`}>
-                            <Icon name="minus" />
-                            {remove.length}
+                    setDirty(false);
+                    focusTop();
+                  })
+                }
+              />
+            ) : (
+              <>
+                <p className="selection-hint">
+                  Ghim tối đa {pinLimit} điểm hoặc bỏ qua điểm không thích.
+                </p>
+                <div className="selection-panel">
+                  <div className="candidate-list">
+                    {proposal.choices.map((c) => {
+                      const pinned = pins.includes(c.id);
+                      const skipped = remove.includes(c.id);
+                      return (
+                        <div key={c.id} className="candidate" data-skip={skipped} data-pin={pinned}>
+                          <div className="candidate-info">
+                            <a
+                              href={`/dia-diem/${c.id}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="candidate-name"
+                            >
+                              <strong>{c.name}</strong>
+                            </a>
+                            <small>
+                              {
+                                (
+                                  {
+                                    morning: "Buổi sáng",
+                                    afternoon: "Buổi chiều",
+                                    evening: "Buổi tối",
+                                  } as Record<string, string>
+                                )[c.period]
+                              }
+                              {c.district ? ` · ${c.district}` : ""} · {c.reason} ·{" "}
+                              {c.ratings.join(" / ")} điểm
+                            </small>
+                          </div>
+                          <div className="candidate-actions">
+                            <button
+                              type="button"
+                              className="pin-btn"
+                              aria-label={`${pinned ? "Bỏ ghim" : "Ghim"} ${c.name}`}
+                              disabled={
+                                busy || !!warning || skipped || (!pinned && pins.length >= pinLimit)
+                              }
+                              aria-pressed={pinned}
+                              onClick={() =>
+                                setPins(pinned ? pins.filter((k) => k !== c.id) : [...pins, c.id])
+                              }
+                            >
+                              <Icon name={pinned ? "check" : "bookmark"} />
+                              {pinned ? "Đã ghim" : "Ghim"}
+                            </button>
+                            <button
+                              type="button"
+                              className="skip-btn"
+                              aria-label={`${skipped ? "Hoàn tác" : "Bỏ qua"} ${c.name}`}
+                              disabled={busy || !!warning || pinned}
+                              aria-pressed={skipped}
+                              onClick={() =>
+                                setRemove(
+                                  skipped ? remove.filter((k) => k !== c.id) : [...remove, c.id],
+                                )
+                              }
+                            >
+                              <Icon name={skipped ? "undo" : "minus"} />
+                              {skipped ? "Hoàn tác" : "Bỏ qua"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="selection-bar">
+                    {error && !modal && <p role="alert">{error}</p>}
+                    <div className="selection-controls">
+                      {warning ? (
+                        <span>{expired ? "Hết giờ" : "Gợi ý dự phòng"}</span>
+                      ) : busyAction === "confirm" ? (
+                        <output className="loading-line">Đang xếp lịch…</output>
+                      ) : (
+                        <div className="timer-line" data-low={secondsLeft <= 25}>
+                          <span role="timer" aria-label={`Còn ${secondsLeft} giây`}>
+                            <Icon name="clock" />
+                            {secondsLeft}s
                           </span>
-                        )}
-                      </div>
-                    )}
-                    {warning ? (
-                      <button
-                        type="button"
-                        className="button secondary"
-                        disabled={busy}
-                        onClick={reset}
-                      >
-                        <Icon name="refresh" /> Làm lại
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="button button-dark"
-                        aria-label="Xác nhận địa điểm"
-                        disabled={busy || remove.length === proposal.choices.length}
-                        onClick={() =>
-                          perform("confirm", async () => {
-                            setReview(
-                              await api<Review>("confirm", { draft: proposal.draft, pins, remove }),
-                            );
-                            focusTop();
-                          })
-                        }
-                      >
-                        {busyAction === "confirm" ? (
-                          <span className="spinner" aria-hidden="true" />
-                        ) : (
-                          <Icon name="check" />
-                        )}
-                        Xác nhận
-                      </button>
-                    )}
+                          <span aria-label={`Đã ghim ${pins.length} trên ${pinLimit}`}>
+                            <Icon name="bookmark" />
+                            {pins.length}/{pinLimit}
+                          </span>
+                          {remove.length > 0 && (
+                            <span aria-label={`Đã bỏ qua ${remove.length}`}>
+                              <Icon name="minus" />
+                              {remove.length}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {warning ? (
+                        <button
+                          type="button"
+                          className="button secondary"
+                          disabled={busy}
+                          onClick={reset}
+                        >
+                          <Icon name="refresh" /> Làm lại
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="button button-dark"
+                          aria-label="Xác nhận địa điểm"
+                          disabled={busy || remove.length === proposal.choices.length}
+                          onClick={() =>
+                            perform("confirm", async () => {
+                              setReview(
+                                await api<Review>("confirm", {
+                                  draft: proposal.draft,
+                                  pins,
+                                  remove,
+                                }),
+                              );
+                              focusTop();
+                            })
+                          }
+                        >
+                          {busyAction === "confirm" ? (
+                            <span className="spinner" aria-hidden="true" />
+                          ) : (
+                            <Icon name="check" />
+                          )}
+                          Xác nhận
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </>
+              </>
+            )
           ) : (
             <>
               {warning && review.stops.length === 0 && (
@@ -1130,14 +1203,34 @@ export function PlanFlow({
                   </ul>
                 </section>
               )}
-              {review.confirmed && requested !== null && review.stops.length < requested && (
-                <p className="inline-note">
-                  Xếp được {review.stops.length}/{requested} điểm.{" "}
-                  {proposal.choices.length - remove.length < requested
-                    ? "Không đủ điểm phù hợp sau khi lọc."
-                    : "Thử đổi điểm, mở rộng giờ đi hoặc tăng ngân sách."}
-                </p>
+              {proposal.mode === "manual" && (
+                <div className="actions">
+                  <button
+                    type="button"
+                    className="link-btn"
+                    disabled={busy}
+                    onClick={() => {
+                      setSelected(review.stops.map((stop) => stop.id));
+                      setReview(undefined);
+                      setError("");
+                      focusTop();
+                    }}
+                  >
+                    Chọn lại địa điểm (đặt lại giờ và món)
+                  </button>
+                </div>
               )}
+              {proposal.mode === "agent" &&
+                review.confirmed &&
+                requested !== null &&
+                review.stops.length < requested && (
+                  <p className="inline-note">
+                    Xếp được {review.stops.length}/{requested} điểm.{" "}
+                    {proposal.choices.length - remove.length < requested
+                      ? "Không đủ điểm phù hợp sau khi lọc."
+                      : "Thử đổi điểm, mở rộng giờ đi hoặc tăng ngân sách."}
+                  </p>
+                )}
               <StopList
                 rows={review.stops.map((s) => ({
                   id: s.id,

@@ -46,6 +46,29 @@ async function fixture() {
   return { post, join, send, owner, injectedId, events };
 }
 
+it.each(["manual", "propose"])(
+  "tracks %s edits without counting repeated reviews or Save retries",
+  async (action) => {
+    const { send, events } = await fixture();
+    const { draft } = (await send(action, trip)).json();
+    const selection =
+      action === "manual" ? { draft, places: ["p001"] } : { draft, pins: ["p001"], remove: [] };
+    const { stops } = (await send("confirm", selection)).json();
+    expect(stops[0].id).toBe("p001");
+    const body = { draft, stops: [{ ...stops[0], items: ["p001-m2"] }] };
+    for (const stage of ["review", "review", "save", "save"])
+      expect((await send(stage, body)).statusCode).toBe(200);
+    expect(events.map((event) => event.edits)).toEqual([0, 0, 1, 1, 1, 1]);
+    expect(events[4]).toMatchObject({
+      outcome: "saved",
+      mode: action === "manual" ? "manual" : "agent",
+      openedAtMs: expect.any(Number),
+    });
+    expect(events[5]?.outcome).toBe("replayed");
+    expect(JSON.stringify(events)).not.toContain("p001");
+  },
+);
+
 it("links tools and repairs to a private run and separates invalid review, rejected Save and retries", async () => {
   const { send, owner, injectedId, events } = await fixture();
   const proposed = await send("propose", trip);

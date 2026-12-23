@@ -5,7 +5,7 @@ import { Icon } from "../../ui-icon";
 
 export type OriginPlace = { id: string; name: string; district: string };
 
-function fold(value: string) {
+export function fold(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
 }
 

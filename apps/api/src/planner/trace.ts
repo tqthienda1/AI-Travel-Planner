@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { Run } from "./agent.js";
+import type { Stop } from "./catalog.js";
 
 type Tool = Run["log"][number]["tool"];
 type Step =
   | { seq: number; tool: Tool; atMs: number; durationMs: number; errors?: string[] }
   | { round: number; atMs: number };
-type Stage = "propose" | "confirm" | "review" | "save";
+type Stage = "manual" | "propose" | "confirm" | "review" | "save";
 
 // Never serialize a message or an arbitrary object returned by a tool.
 const knownCodes = new Set([
@@ -19,6 +20,8 @@ const knownCodes = new Set([
   "HOURS",
   "ITEM",
   "MODEL",
+  "MANUAL_ORDER",
+  "UNAVAILABLE",
   "ORDER",
   "PIN",
   "PLACE",
@@ -38,8 +41,32 @@ function code(value: string) {
 
 // Keep telemetry separate from the CLI tool log, whose arguments include member IDs.
 export class WebRun extends Run {
+  constructor(readonly mode: "agent" | "manual" = "agent") {
+    super();
+  }
   readonly runId = randomUUID();
   readonly steps: Step[] = [];
+  private previous?: Stop[];
+  edits = 0;
+
+  // Count observable field changes between submissions. Reordering is one edit,
+  // excluding automatic time shifts. Never log the snapshots themselves.
+  observe(stops: Stop[], reordered = false) {
+    const before = this.previous;
+    this.previous = stops;
+    if (!before) return;
+    if (before.length !== stops.length || stops.some((s, i) => before[i]?.id !== s.id))
+      this.edits++;
+    for (const stop of stops) {
+      const old = before.find((s) => s.id === stop.id);
+      if (!old) continue;
+      if (!reordered) {
+        if (stop.start !== old.start) this.edits++;
+        if (stop.end !== old.end) this.edits++;
+      }
+      this.edits += stop.items.filter((item, i) => item !== old.items[i]).length;
+    }
+  }
 
   override beginRepair(required = 0) {
     if (!super.beginRepair(required)) return false;
@@ -95,7 +122,8 @@ export function traceStage(req: FastifyRequest, reply: FastifyReply, run: WebRun
         "errors" in step && step.errors ? { ...step, errors: step.errors.map(code) } : step,
       );
     const validated =
-      trace.report && (stage !== "confirm" || steps.some((step) => "errors" in step));
+      trace.report &&
+      (run.mode === "manual" || stage !== "confirm" || steps.some((step) => "errors" in step));
     const validation = !validated ? null : trace.report?.length ? "failed" : "passed";
     const blocked = status >= 400 || !!run.warning || validation === "failed";
     const outcome = blocked
@@ -108,6 +136,9 @@ export function traceStage(req: FastifyRequest, reply: FastifyReply, run: WebRun
     req.log.info(
       {
         event: "planner.trace",
+        mode: run.mode,
+        openedAtMs: run.started,
+        edits: run.edits,
         runId: run.runId,
         stage,
         status,
