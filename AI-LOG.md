@@ -32,6 +32,10 @@
 
 **Rejected.** A separate client-side cost calculation would disagree with server caps and the final validator. Both modes use the existing backend. Biome flagged the assistant's status paragraph in the picker, so the empty result now uses a native output element. Browser drag gestures and production timing still require verification.
 
+## PA5 KAN-75 · Submission review
+
+Codex reconciled Jira ownership with the local release tree, checked the public museum and queried the remote tag. The draft records separate branch evidence and release dependencies. We rejected using a prior milestone score, a guessed deployment SHA or an unverified video link. [Remaining checks](docs/PA5/submission.md).
+
 ## KAN-62 · PA4 report scope · 19 December 2026
 
 **Submission preparation.** OpenAI Codex recorded the team's self-assessment and linked the historical evaluation to its exact commit in PA4.md. The original screenshots, test outcomes and evaluator remain unchanged.
