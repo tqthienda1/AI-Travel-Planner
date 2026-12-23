@@ -7,7 +7,7 @@ type Tool = Run["log"][number]["tool"];
 type Step =
   | { seq: number; tool: Tool; atMs: number; durationMs: number; errors?: string[] }
   | { round: number; atMs: number };
-type Stage = "manual" | "propose" | "confirm" | "review" | "save";
+type Stage = "manual" | "manual-options" | "propose" | "confirm" | "review" | "save";
 
 // Never serialize a message or an arbitrary object returned by a tool.
 const knownCodes = new Set([
@@ -51,16 +51,18 @@ export class WebRun extends Run {
 
   // Count observable field changes between submissions. Reordering is one edit,
   // excluding automatic time shifts. Never log the snapshots themselves.
-  observe(stops: Stop[], reordered = false) {
+  observe(stops: Stop[], source: "edit" | "reorder" | "selection" = "edit") {
     const before = this.previous;
     this.previous = stops;
     if (!before) return;
     if (before.length !== stops.length || stops.some((s, i) => before[i]?.id !== s.id))
       this.edits++;
+    // Confirming places regenerates both times and default items.
+    if (source === "selection") return;
     for (const stop of stops) {
       const old = before.find((s) => s.id === stop.id);
       if (!old) continue;
-      if (!reordered) {
+      if (source === "edit") {
         if (stop.start !== old.start) this.edits++;
         if (stop.end !== old.end) this.edits++;
       }

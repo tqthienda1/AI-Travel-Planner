@@ -111,6 +111,7 @@ it("distinguishes malformed selections, unreachable visits and impossible orders
   const ids = choices.map((p: { id: string }) => p.id);
   expect(ids).toEqual(expect.arrayContaining(["p001", "p004"]));
   expect(ids).not.toContain("p012");
+  expect(ids).not.toContain("p023"); // Open, but the first leg leaves less than 15 minutes.
   expect((await owner.post("confirm", { draft, places: [] })).statusCode).toBe(400);
   const impossible = await owner.post("confirm", { draft, places: ["p001", "p004"] });
   expect(impossible.statusCode).toBe(422);
@@ -154,10 +155,26 @@ it.each(["RAIN", "FORECAST"])(
     expect(refreshed.headers["x-planner-run-id"]).toBe(opened.headers["x-planner-run-id"]);
     expect(refreshed.json().missingWeather).toBe(code === "FORECAST");
     expect(refreshed.json().choices.map((p: { id: string }) => p.id)).not.toContain("p009");
+    expect((await owner.post("confirm", selection)).json().errors).toContain(code);
     const indoor = (await owner.post("confirm", { draft, places: ["p001"] })).json();
     expect((await owner.post("save", { draft, stops: indoor.stops })).statusCode).toBe(200);
   },
 );
+
+it("replaces outdated hours while retaining a later dry window on the same run", async () => {
+  const { owner } = await fixture();
+  const forecast = Object.fromEntries(Array.from({ length: 24 }, (_, h) => [h, h < 12 ? 90 : 0]));
+  vi.spyOn(provider, "liveWeather").mockResolvedValueOnce(null).mockResolvedValue(forecast);
+  const { draft } = (await owner.post("manual", trip)).json();
+  const selection = { draft, places: ["p009"] };
+  const first = (await owner.post("confirm", selection)).json();
+  expect((await owner.post("save", { draft, stops: first.stops })).json().errors).toContain("RAIN");
+  const refreshed = (await owner.post("manual-options", { draft })).json();
+  expect(refreshed.choices.find((p: { id: string }) => p.id === "p009").hours).toBe("13:30–17:00");
+  const { stops } = (await owner.post("confirm", selection)).json();
+  expect(stops[0].start).toBe("13:30");
+  expect((await owner.post("save", { draft, stops })).statusCode).toBe(200);
+});
 
 it("rejects an outdoor manual stop when rain changes after confirmation", async () => {
   const { owner } = await fixture();

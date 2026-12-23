@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-65 · Review follow-up · 24 December 2026
+
+**Tool.** Codex reproduced four failures from the review in `fc00179`. See [regression evidence](docs/evidence/KAN-65.md#review-regressions).
+
+**Changed.** Corrected reselection counting, forecast refresh and weather errors. Added a 15-minute minimum for suggested visit lengths, a shortened-visit notice, shared multi-term search and confirmation feedback.
+
+**Rejected.** Treating reselection as an ordinary reorder would still count reset tickets. The trace test caught five edits for two actions. The new search test also caught the assistant matching district 3 against the final digit of p003. The filter now handles codes separately.
+
 ## KAN-65 · Manual scheduling · 24 December 2026
 
 **Tool.** Codex. No model call is needed for manual mode.

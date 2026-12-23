@@ -44,7 +44,13 @@ type Proposal = {
   holiday: string | null;
   group: Group;
 } & ({ mode: "manual"; choices: ManualPlace[] } | { mode: "agent"; choices: Candidate[] });
-type Review = { stops: Stop[]; report: Report; confirmed: boolean; warning: string };
+type Review = {
+  stops: Stop[];
+  report: Report;
+  confirmed: boolean;
+  warning: string;
+  shortened?: boolean;
+};
 type ViewMode = "plan" | "calendar";
 type ModalKind = "" | "group" | "join";
 type BusyAction =
@@ -54,6 +60,7 @@ type BusyAction =
   | "refresh"
   | "home"
   | "profile"
+  | "manual-options"
   | "suggest"
   | "confirm"
   | "reorder"
@@ -1029,25 +1036,29 @@ export function PlanFlow({
           )}
           {!review ? (
             proposal.mode === "manual" ? (
-              <ManualPicker
-                choices={proposal.choices}
-                selected={selected}
-                busy={busy}
-                error={modal ? "" : error}
-                onChange={(ids) => {
-                  setSelected(ids);
-                  setError("");
-                }}
-                onConfirm={() =>
-                  perform("confirm", async () => {
-                    setReview(
-                      await api<Review>("confirm", { draft: proposal.draft, places: selected }),
-                    );
-                    setDirty(false);
-                    focusTop();
-                  })
-                }
-              />
+              <>
+                {notice && !modal && <output className="inline-note">{notice}</output>}
+                <ManualPicker
+                  choices={proposal.choices}
+                  selected={selected}
+                  busy={busy}
+                  confirming={busyAction === "confirm"}
+                  error={modal ? "" : error}
+                  onChange={(ids) => {
+                    setSelected(ids);
+                    setError("");
+                  }}
+                  onConfirm={() =>
+                    perform("confirm", async () => {
+                      setReview(
+                        await api<Review>("confirm", { draft: proposal.draft, places: selected }),
+                      );
+                      setDirty(false);
+                      focusTop();
+                    })
+                  }
+                />
+              </>
             ) : (
               <>
                 <p className="selection-hint">
@@ -1203,20 +1214,43 @@ export function PlanFlow({
                   </ul>
                 </section>
               )}
+              {review.shortened && (
+                <p className="inline-note">
+                  Thời gian ghé đã được rút ngắn để vừa khung giờ. Hãy kiểm tra từng điểm trước khi
+                  lưu.
+                </p>
+              )}
               {proposal.mode === "manual" && (
                 <div className="actions">
                   <button
                     type="button"
                     className="link-btn"
                     disabled={busy}
-                    onClick={() => {
-                      setSelected(review.stops.map((stop) => stop.id));
-                      setReview(undefined);
-                      setError("");
-                      focusTop();
-                    }}
+                    onClick={() =>
+                      perform("manual-options", async () => {
+                        const options = await api<{
+                          choices: ManualPlace[];
+                          missingWeather: boolean;
+                        }>("manual-options", { draft: proposal.draft });
+                        const available = new Set(options.choices.map((p) => p.id));
+                        const kept = review.stops
+                          .map((stop) => stop.id)
+                          .filter((id) => available.has(id));
+                        if (!options.choices.length) throw new Error(messages.UNAVAILABLE);
+                        if (kept.length !== review.stops.length)
+                          setNotice(
+                            "Đã bỏ điểm không còn khung giờ phù hợp với dự báo mới. Vui lòng kiểm tra lại lộ trình.",
+                          );
+                        setProposal({ ...proposal, ...options });
+                        setSelected(kept);
+                        setReview(undefined);
+                        focusTop();
+                      })
+                    }
                   >
-                    Chọn lại địa điểm (đặt lại giờ và món)
+                    {busyAction === "manual-options"
+                      ? "Đang cập nhật địa điểm…"
+                      : "Chọn lại địa điểm (đặt lại giờ và món)"}
                   </button>
                 </div>
               )}

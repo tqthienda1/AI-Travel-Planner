@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { MAX_STOPS } from "../../../../../packages/shared/src/stop-count";
 import { Icon } from "../../ui-icon";
-import { fold } from "./origin-picker";
+import { placeFilter } from "./place-filter";
 import type { Location } from "./plan-flow";
 
 export type ManualPlace = Location & {
@@ -16,6 +16,7 @@ export function ManualPicker({
   selected,
   onChange,
   busy,
+  confirming,
   onConfirm,
   error,
 }: {
@@ -23,12 +24,12 @@ export function ManualPicker({
   selected: string[];
   onChange: (ids: string[]) => void;
   busy: boolean;
+  confirming: boolean;
   onConfirm: () => void;
   error: string;
 }) {
   const [query, setQuery] = useState("");
-  const term = fold(query.trim());
-  const results = choices.filter((p) => fold(`${p.name} ${p.district} ${p.id}`).includes(term));
+  const results = choices.filter(placeFilter(query));
   const toggle = (id: string) =>
     onChange(selected.includes(id) ? selected.filter((k) => k !== id) : [...selected, id]);
   return (
@@ -48,7 +49,7 @@ export function ManualPicker({
       {selected.length > 0 && (
         <ol className="manual-route" aria-label="Lộ trình đã chọn">
           {selected.map((id, i) => {
-            const name = choices.find((p) => p.id === id)?.name;
+            const name = choices.find((p) => p.id === id)?.name ?? id;
             return (
               <li key={id}>
                 <button
@@ -118,8 +119,8 @@ export function ManualPicker({
             disabled={busy || !selected.length}
             onClick={onConfirm}
           >
-            <Icon name="check" />
-            Xác nhận địa điểm
+            {confirming ? <span className="spinner" aria-hidden="true" /> : <Icon name="check" />}
+            {confirming ? "Đang xếp lịch…" : "Xác nhận địa điểm"}
           </button>
         </div>
       </div>

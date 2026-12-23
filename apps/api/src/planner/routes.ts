@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { propose, buildSchedule, type Candidate } from "./agent.js";
 import { retimeStops } from "./day.js";
-import { manualPlaces, manualStops } from "./manual.js";
+import { manualConflict, manualPlaces, manualStops } from "./manual.js";
 import { traceStage, WebRun } from "./trace.js";
 import {
   inputs,
@@ -266,7 +266,13 @@ export async function plannerRoutes(
     if (!draft || draft.key !== (req.body as { draft?: unknown } | null)?.draft)
       return fail(403, "PRIVATE");
     const { key, trip, run, rain } = draft;
-    if (action !== "confirm" && action !== "review" && action !== "save") return fail(404, "ROUTE");
+    if (
+      action !== "confirm" &&
+      action !== "review" &&
+      action !== "save" &&
+      action !== "manual-options"
+    )
+      return fail(404, "ROUTE");
     trace = traceStage(req, reply, run, action);
     const saved = group.saved.find((s) => s.draft === key);
     if (saved && action === "save") {
@@ -275,21 +281,37 @@ export async function plannerRoutes(
     }
     if (group.members.length !== trip.caps.length) return fail(409, "CHANGED");
     trip.caps = caps(group, trip.budget);
+    if (action === "manual-options") {
+      if (draft.selection.mode !== "manual" || !draft.confirmed || saved)
+        return fail(409, "SELECTION");
+      if (!z.object({ draft: uuid }).strict().safeParse(req.body).success)
+        return fail(400, "INPUT");
+      const choices = manualPlaces(trip, rain);
+      return {
+        choices: choices.map(describe),
+        missingWeather: rain !== null && !Object.keys(rain).length,
+      };
+    }
     if (action === "confirm") {
       if (draft.selection.mode === "manual") {
         const parsed = manualSelection.safeParse(req.body);
-        if (!parsed.success || saved) return fail(409, "SELECTION");
+        if (saved) return fail(409, "SELECTION");
+        if (!parsed.success) return fail(400, "SELECTION");
         const { places } = parsed.data;
-        const available = new Set(draft.selection.choices.map((p) => p.id));
-        if (new Set(places).size !== places.length || places.some((id) => !available.has(id)))
+        // Keep the previous confirmation intact until the replacement succeeds.
+        const choices = draft.confirmed ? manualPlaces(trip, rain) : draft.selection.choices;
+        const offered = new Set([...draft.selection.choices, ...choices].map((p) => p.id));
+        if (new Set(places).size !== places.length || places.some((id) => !offered.has(id)))
           return fail(422, "SELECTION");
-        const stops = manualStops(trip, places, rain);
-        if (!stops) return fail(422, "MANUAL_ORDER");
+        const schedule = manualStops(trip, places, rain);
+        if (!schedule) return fail(422, manualConflict(trip, places, rain));
+        const { stops, shortened } = schedule;
+        draft.selection.choices = choices;
         const report = validatePlan(trip, stops, rain);
         trace.report = report.errors;
-        run.observe(stops);
+        run.observe(stops, "selection");
         draft.confirmed = { pins: [], remove: [], stopIds: places };
-        return { stops, report, warning: "", confirmed: true, tools: [] };
+        return { stops, shortened, report, warning: "", confirmed: true, tools: [] };
       }
       const { choices } = draft.selection;
       const parsed = selection.safeParse(req.body);
@@ -364,7 +386,7 @@ export async function plannerRoutes(
       )
     )
       report.errors.push("REMOVED");
-    run.observe(stops, reorder);
+    run.observe(stops, reorder ? "reorder" : "edit");
     trace.report = report.errors;
     if (action === "review") return reorder ? { stops, report } : report;
     if (report.errors.length) return reply.code(422).send(report);
