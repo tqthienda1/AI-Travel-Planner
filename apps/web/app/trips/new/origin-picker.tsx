@@ -2,12 +2,9 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useOptionScroll } from "../../use-option-scroll";
 import { Icon } from "../../ui-icon";
+import { placeFilter } from "./place-filter";
 
 export type OriginPlace = { id: string; name: string; district: string };
-
-function fold(value: string) {
-  return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
-}
 
 type Props = {
   places: OriginPlace[];
@@ -46,11 +43,7 @@ export function OriginPicker({ places, value, onChange, invalid, describedBy, in
   const filtered = useMemo(() => {
     const trimmed = query.trim();
     if (!trimmed || selected) return ordered;
-    const terms = fold(trimmed).split(/\s+/u).filter(Boolean);
-    return ordered.filter((place) => {
-      const hay = fold(`${place.name} ${place.district}`);
-      return terms.every((term) => hay.includes(term));
-    });
+    return ordered.filter(placeFilter(trimmed));
   }, [ordered, query, selected]);
 
   const clampedIndex = Math.min(activeIndex, Math.max(0, filtered.length - 1));
