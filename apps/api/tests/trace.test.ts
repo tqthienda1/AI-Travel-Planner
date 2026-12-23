@@ -46,6 +46,24 @@ async function fixture() {
   return { post, join, send, owner, injectedId, events };
 }
 
+it("counts only the changed route on manual reselection and resets the edit baseline", async () => {
+  const { send, events } = await fixture();
+  const { draft } = (await send("manual", { ...trip, end: "18:00" })).json();
+  const first = (await send("confirm", { draft, places: ["p001"] })).json();
+  const edited = { ...first.stops[0], items: ["p001-m2"] };
+  await send("review", { draft, stops: [edited] });
+  const selection = { draft, places: ["p004", "p001"] };
+  const next = (await send("confirm", selection)).json();
+  expect(next.stops[1].start).not.toBe(edited.start);
+  expect(next.stops[1].items).not.toEqual(edited.items);
+  await send("confirm", selection);
+  await send("review", { draft, stops: next.stops });
+  expect(events.map((e) => e.edits)).toEqual([0, 0, 1, 2, 2, 2]);
+  expect((await send("save", { draft, stops: [edited] })).json().errors).toContain("SELECTION");
+  expect((await send("save", { draft, stops: next.stops })).statusCode).toBe(200);
+  expect((await send("confirm", selection)).statusCode).toBe(409);
+});
+
 it.each(["manual", "propose"])(
   "tracks %s edits without counting repeated reviews or Save retries",
   async (action) => {
