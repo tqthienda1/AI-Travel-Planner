@@ -22,7 +22,7 @@ async function fixture(place = "p001") {
   const client =
     (cookie = "") =>
     (action: string, payload: object = {}) =>
-      app.inject({ method: "POST", url: "/planner/" + action, headers: { cookie }, payload });
+      app.inject({ method: "POST", url: `/planner/${action}`, headers: { cookie }, payload });
   async function join(invite?: string) {
     const response = await client()("session", { invite });
     return {
@@ -125,6 +125,45 @@ it("enforces membership, version, current caps and original constraints on direc
   await guest.post("cap", { member: guest.member, cap: 40000 });
   expect((await owner.post("edit-save", body)).json().errors).toContain("CAP");
   expect((await guest.post("state")).json().saved[0].version).toBe(1);
+});
+
+it("requires a fresh preview when membership grows and keeps the original trip budget", async () => {
+  const { owner, guest, draft, stops, join } = await fixture();
+  await owner.post("manual", { ...input, budget: 900000 });
+  const newcomer = await join(owner.invite);
+  await join(owner.invite);
+  await join(owner.invite);
+  const stale = await guest.post("edit-save", { draft, version: 1, stops });
+  expect(stale.statusCode).toBe(409);
+  expect(stale.json().errors).toEqual(["CHANGED"]);
+  const reopened = (await newcomer.post("edit-open", { draft })).json();
+  expect(reopened.budget).toBe(input.budget);
+  expect(reopened.stops[0].items).toHaveLength(5);
+  expect(reopened.report.errors).toContain("TOTAL");
+  const over = await newcomer.post("edit-save", { draft, version: 1, stops: reopened.stops });
+  expect(over.statusCode).toBe(422);
+  expect(over.json().errors).toContain("TOTAL");
+  const fixed = await newcomer.post("edit-save", {
+    draft,
+    version: 1,
+    stops: [{ ...reopened.stops[0], items: Array(5).fill("p001-m2") }],
+  });
+  expect(fixed.json()).toMatchObject({ version: 2, total: 150000 });
+  expect((await owner.post("state")).json().budget).toBe(900000);
+});
+
+it("reorders only confirmed places and revalidates the directed travel gaps", async () => {
+  const { owner, guest } = await fixture();
+  const { draft } = (await owner.post("manual", input)).json();
+  const { stops } = (await owner.post("confirm", { draft, places: ["p001", "p004"] })).json();
+  const saved = (await owner.post("save", { draft, stops })).json();
+  const changed = { draft, version: saved.version, stops: [stops[1], stops[0]] };
+  expect((await guest.post("edit-save", changed)).json().errors).toContain("TRAVEL");
+  const reordered = (await guest.post("edit-review", { ...changed, reorder: true })).json();
+  expect(reordered.stops.map((s: Stop) => s.id)).toEqual(["p004", "p001"]);
+  expect((await guest.post("edit-save", { ...changed, stops: reordered.stops })).statusCode).toBe(
+    200,
+  );
 });
 
 it("refreshes weather before saving edits", async () => {

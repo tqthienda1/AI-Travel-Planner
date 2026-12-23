@@ -37,6 +37,16 @@ type Draft = {
 type Session = { group: Group; user: Member; draft?: Draft };
 const uuid = z.string().uuid();
 const details = z.object({ draft: uuid, stops: schedule }).strict();
+const editKey = z.object({ draft: uuid }).strict();
+const editDetails = details.extend({ version: z.number().int().positive() });
+const editPayload = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("edit-open"), body: editKey }),
+  z.object({
+    action: z.literal("edit-review"),
+    body: editDetails.extend({ reorder: z.literal(true).optional() }),
+  }),
+  z.object({ action: z.literal("edit-save"), body: editDetails }),
+]);
 const reviewDetails = details.extend({ reorder: z.literal(true).optional() });
 const manualSelection = z
   .object({ draft: uuid, places: z.array(id).min(1).max(MAX_STOPS) })
@@ -62,7 +72,12 @@ const profile = z
 // Derive travel times for old and new saves alike. The origin isn't in shared plans.
 function withLegs(plan: Group["saved"][number]) {
   return {
-    ...plan,
+    draft: plan.draft,
+    date: plan.date,
+    version: plan.version,
+    stops: plan.stops,
+    total: plan.total,
+    perPerson: plan.perPerson,
     legs: plan.stops.map((stop, index) => {
       const previous = plan.stops[index - 1];
       return previous ? travel(previous.id, stop.id) : null;
@@ -262,6 +277,80 @@ export async function plannerRoutes(
         group: state(session),
       };
     }
+    if (action === "edit-open" || action === "edit-review" || action === "edit-save") {
+      const parsed = editPayload.safeParse({ action, body: req.body });
+      if (!parsed.success) return fail(400, "SCHEMA");
+      const data = parsed.data.body;
+      const index = group.saved.findIndex((p) => p.draft === data.draft);
+      const saved = group.saved[index];
+      if (!saved) return fail(403, "PRIVATE");
+      const { version, constraints } = saved;
+      if (!constraints || !version) return fail(409, "LEGACY");
+      if ("version" in data && data.version !== version) return fail(409, "CONFLICT");
+      const count = group.members.length;
+      if (
+        "stops" in data &&
+        count > saved.perPerson.length &&
+        data.stops.some((stop) => stop.items.length !== count)
+      )
+        return fail(409, "CHANGED");
+      // Membership is append-only. New members get editable defaults on open.
+      let stops =
+        "stops" in data
+          ? data.stops
+          : saved.stops.map((stop) => ({
+              ...stop,
+              items: group.members.map((_, i) => stop.items[i] ?? menu(stop.id)[0]?.item_id ?? ""),
+            }));
+      const ids = new Set(stops.map((stop) => stop.id));
+      if (
+        ids.size !== stops.length ||
+        saved.stops.length !== stops.length ||
+        saved.stops.some((stop) => !ids.has(stop.id))
+      )
+        return fail(422, "SELECTION");
+      const forecast = await liveWeather(saved.date);
+      if (group.saved[index] !== saved) return fail(409, "CONFLICT");
+      if (group.members.length !== count) return fail(409, "CHANGED");
+      const trip = {
+        ...constraints,
+        date: saved.date,
+        holiday: webHoliday(saved.date),
+        caps: caps(group, constraints.budget),
+      };
+      if ("reorder" in data && data.reorder === true) {
+        const ordered = retimeStops(trip, stops, forecast);
+        if (!ordered) return fail(422, "ORDER");
+        stops = ordered;
+      }
+      const report = validatePlan(trip, stops, forecast);
+      if (action === "edit-open")
+        return {
+          version,
+          stops,
+          report,
+          choices: saved.stops.map(({ id }) => describe({ id })),
+          memberIds: group.members.map((m) => m.member),
+          start: trip.start,
+          end: trip.end,
+          budget: trip.budget,
+        };
+      if (action === "edit-review") return { stops, report };
+      if (report.errors.length) return reply.code(422).send(report);
+      const next = {
+        ...saved,
+        version: version + 1,
+        stops,
+        total: report.total,
+        perPerson: report.perPerson,
+      };
+      if (db) {
+        const result = await db.write(token, group, user, next, version);
+        if (result === "CONFLICT") return fail(409, "CONFLICT");
+        if (typeof result !== "object") return fail(409, "CHANGED");
+      } else group.saved[index] = next;
+      return withLegs(next);
+    }
     const draft = session.draft;
     if (!draft || draft.key !== (req.body as { draft?: unknown } | null)?.draft)
       return fail(403, "PRIVATE");
@@ -393,6 +482,8 @@ export async function plannerRoutes(
     const result = {
       draft: key,
       date: trip.date,
+      version: 1,
+      constraints: { origin: trip.origin, start: trip.start, end: trip.end, budget: trip.budget },
       stops,
       perPerson: report.perPerson,
       total: report.total,

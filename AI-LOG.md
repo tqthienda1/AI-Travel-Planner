@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-68 · Shared schedule editing · 24 December 2026
+
+**Tool.** Codex with local Fastify tests and a disposable PostgreSQL 17 container. No live model calls.
+
+**Changed.** Added versioned group edits, preview, conflict comparison and explicit reload. Reused the stop controls and backend validator. [Evidence](docs/evidence/KAN-68.md) covers the two-writer race, group caps and restart.
+
+**Rejected.** An initial conditional schema selection left stops typed as unknown. TypeScript caught this in routes.ts. A discriminated action schema now narrows each validated body. The design also avoids guessing missing constraints for older plans. Browser and public deployment checks remain outstanding.
+
 ## KAN-65 · Review follow-up · 24 December 2026
 
 **Tool.** Codex reproduced four failures from the review in `fc00179`. See [regression evidence](docs/evidence/KAN-65.md#review-regressions).
