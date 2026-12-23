@@ -399,10 +399,10 @@ export function PlanFlow({
   }
 
   async function moveStop(from: number, to: number) {
-    if (!proposal || !review?.confirmed || busy) return;
+    if (!proposal || !review?.confirmed || busy) return false;
     const stops = [...review.stops];
     const [moved] = stops.splice(from, 1);
-    if (!moved) return;
+    if (!moved) return false;
     stops.splice(to, 0, moved);
     setError("");
     setBusyAction("reorder");
@@ -414,6 +414,7 @@ export function PlanFlow({
       });
       setReview({ ...review, stops: result.stops, report: result.report });
       setDirty(false);
+      return true;
     } finally {
       setBusyAction("");
     }
@@ -515,6 +516,9 @@ export function PlanFlow({
           onClose={(saved) => {
             setEditing(undefined);
             setCalendarDate(editing.plan.date);
+            // Refresh members and caps on either exit. Keep the saved snapshot and
+            // success notice even if the subsequent state request fails.
+            void perform("refresh", loadGroup);
             if (saved) {
               const updated = editing.plan.name ? { ...saved, name: editing.plan.name } : saved;
               setGroup({
@@ -523,7 +527,7 @@ export function PlanFlow({
               });
               if (shared?.draft === updated.draft) setShared(updated);
               setNotice("Đã lưu thay đổi cho nhóm.");
-            } else void perform("refresh", loadGroup);
+            }
             focusTop();
           }}
         />

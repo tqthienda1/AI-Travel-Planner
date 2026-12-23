@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { api, explain, money, PlannerError } from "./planner-api";
+import { api, canRecheck, explain, money, PlannerError } from "./planner-api";
 import { ScheduleStops, type Choice, type Stop } from "./schedule-stops";
 import { SavedStops, type SavedPlan } from "./saved-calendar";
 
@@ -16,6 +16,30 @@ export type EditSession = Reviewed & {
   end: string;
   budget: number;
 };
+function CostSummary({ edit }: { edit: EditSession }) {
+  return (
+    <>
+      <div className="total">
+        <div className="total-head">
+          <h3>Tổng dự kiến</h3>
+          <strong>
+            {money(edit.report.total)} / {money(edit.budget)}
+          </strong>
+        </div>
+        <dl className="total-split">
+          {edit.report.perPerson.map((value, i) => (
+            <div key={edit.memberIds[i]}>
+              <dt>Người {i + 1}</dt>
+              <dd>{money(value)}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      {edit.report.errors.length > 0 && <p role="alert">{explain(edit.report.errors)}</p>}
+    </>
+  );
+}
+
 export function SharedEditor({
   plan,
   initial,
@@ -29,20 +53,24 @@ export function SharedEditor({
   const [pending, setPending] = useState("");
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState("");
-  const [conflict, setConflict] = useState(false);
+  const [conflict, setConflict] = useState<"CHANGED" | "CONFLICT">();
   const [latest, setLatest] = useState<EditSession>();
   const busy = !!pending;
   const key = { draft: plan.draft };
   const body = { ...key, version: edit.version, stops: edit.stops };
   function failure(e: unknown) {
     if (e instanceof PlannerError && e.codes.includes("CHANGED")) {
-      setConflict(true);
+      setLatest(undefined);
+      setConflict("CHANGED");
       setError(
         "Thông tin nhóm đã thay đổi. Hãy kiểm tra thành viên và hạn mức mới trước khi tiếp tục.",
       );
       return;
     }
-    if (e instanceof PlannerError && e.codes.includes("CONFLICT")) setConflict(true);
+    if (e instanceof PlannerError && e.codes.includes("CONFLICT")) {
+      setLatest(undefined);
+      setConflict("CONFLICT");
+    }
     setError(
       e instanceof PlannerError
         ? e.message
@@ -59,6 +87,8 @@ export function SharedEditor({
         const reviewed = await api<Reviewed>(action, body);
         setEdit({ ...edit, ...reviewed });
         setDirty(false);
+        setLatest(undefined);
+        setConflict(undefined);
       }
     } catch (e) {
       failure(e);
@@ -66,10 +96,10 @@ export function SharedEditor({
       setPending("");
     }
   }
-  async function moveStop(from: number, to: number) {
+  async function moveStop(from: number, to: number): Promise<boolean> {
     const stops = [...edit.stops];
     const [moved] = stops.splice(from, 1);
-    if (!moved) return;
+    if (!moved) return false;
     stops.splice(to, 0, moved);
     setPending("move");
     setError("");
@@ -77,8 +107,15 @@ export function SharedEditor({
       const reviewed = await api<Reviewed>("edit-review", { ...body, stops, reorder: true });
       setEdit({ ...edit, ...reviewed });
       setDirty(false);
+      return true;
     } catch (e) {
-      failure(e);
+      if (
+        e instanceof PlannerError &&
+        (e.codes.includes("CONFLICT") || e.codes.includes("CHANGED"))
+      ) {
+        failure(e);
+        return false;
+      }
       throw e;
     } finally {
       setPending("");
@@ -110,34 +147,15 @@ export function SharedEditor({
         start={edit.start}
         legs={dirty ? undefined : edit.report.legs}
       />
-      {!dirty && (
-        <div className="total">
-          <div className="total-head">
-            <h3>Tổng dự kiến</h3>
-            <strong>
-              {money(edit.report.total)} / {money(edit.budget)}
-            </strong>
-          </div>
-          <dl className="total-split">
-            {edit.report.perPerson.map((value, i) => (
-              <div key={edit.memberIds[i]}>
-                <dt>Người {i + 1}</dt>
-                <dd>{money(value)}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      )}
-      {!dirty && edit.report.errors.length > 0 && <p role="alert">{explain(edit.report.errors)}</p>}
+      {!dirty && <CostSummary edit={edit} />}
       {error && <p role="alert">{error}</p>}
       {conflict && (
         <section className="saved">
           <h3>Lịch nhóm đã thay đổi</h3>
           {latest ? (
             <>
-              <p>
-                Phiên bản {latest.version} · {money(latest.report.total)}
-              </p>
+              <p>Phiên bản {latest.version}</p>
+              <CostSummary edit={latest} />
               <SavedStops
                 plan={{ ...plan, stops: latest.stops, legs: latest.report.legs }}
                 places={latest.choices}
@@ -156,15 +174,25 @@ export function SharedEditor({
                     .join(" · ")}
                 </p>
               ))}
+              {conflict === "CHANGED" && canRecheck(edit, latest) && (
+                <button
+                  type="button"
+                  className="button button-dark"
+                  disabled={busy}
+                  onClick={() => submit("edit-review")}
+                >
+                  {busy ? "Đang kiểm tra…" : "Giữ thay đổi của tôi và kiểm tra lại"}
+                </button>
+              )}
               <button
                 type="button"
-                className="button button-dark"
+                className="button secondary"
                 disabled={busy}
                 onClick={() => {
                   setEdit(latest);
                   setDirty(false);
                   setLatest(undefined);
-                  setConflict(false);
+                  setConflict(undefined);
                   setError("");
                 }}
               >

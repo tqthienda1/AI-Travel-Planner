@@ -14,7 +14,15 @@ PostgreSQL locks the session and group, checks the plan version and group revisi
 
 - [API regressions](../../apps/api/tests/shared-edits.test.ts) exercise simultaneous saves, stale review, retry after reload, guest permissions, current cap changes, group growth, original budget, weather and travel gaps. The in-memory race produced one 200 and one 409.
 - [Group integration](../../apps/api/tests/groups.integration.ts) used four verified test accounts, an invitation, a 1,600,000 VND group budget and individual limits of 550,000, 500,000, 450,000 and 400,000 VND. Attempts to change another person's cap returned 403. Two clients submitted changes from version 1. One reached version 2 and the other received CONFLICT. After an API restart all four accounts saw exactly the winning plan.
-- All six integration tests passed on disposable PostgreSQL 17 with test mail delivery. Reproduce only against a loopback database with a name ending in `_test` and a privately configured `DATABASE_URL` using `node --import tsx --test --test-concurrency=1 apps/api/tests/groups.integration.ts apps/api/tests/postgres.integration.ts`.
+- All eight integration tests passed on disposable PostgreSQL 17 with test mail delivery. Reproduce only against a loopback database with a name ending in `_test` and a privately configured `DATABASE_URL` using `node --import tsx --test --test-concurrency=1 apps/api/tests/groups.integration.ts apps/api/tests/postgres.integration.ts`.
+
+## Review follow-up
+
+The group integration suite holds the group row until a cap change and an edit are both queued. The cap change commits first. The second request receives 409 CHANGED and leaves the saved version intact. Reviewing the local 10:45 departure again retains that time and shows CAP at 50,000 VND. After the cap is restored, review succeeds and an explicit Save reaches version 3.
+
+The comparison panel shows individual costs and violations. After CHANGED, the editor offers to recheck the local changes only when the version and the ordered member IDs match. A different order would associate items with the wrong people. A real CONFLICT still requires loading the winning schedule. See the [recovery tests](../../apps/web/tests/shared-editor.test.ts).
+
+The legacy fixtures omit either version or constraints. All three edit endpoints return 409 LEGACY. The calendar omits the edit action in both cases.
 
 ## Public walkthrough still to verify
 

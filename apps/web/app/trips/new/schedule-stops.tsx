@@ -26,7 +26,7 @@ export function ScheduleStops({
   memberIds: string[];
   editable: boolean;
   busy: boolean;
-  moveStop: (from: number, to: number) => Promise<void>;
+  moveStop: (from: number, to: number) => Promise<boolean>;
   update: (index: number, patch: Partial<Stop>) => void;
   legs: number[] | undefined;
   start: string;

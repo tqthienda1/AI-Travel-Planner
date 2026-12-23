@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-68 · Shared editor review · 24 December 2026
+
+**Tool.** Codex with a disposable PostgreSQL 17 instance and local tests.
+
+**Changed.** Centralized conflict feedback, refreshed group membership after saving, displayed costs and violations during comparison, and enabled a new review of local edits after a group revision. The [review checks](docs/evidence/KAN-68.md#review-follow-up) cover a real cap race and read-only legacy fixtures.
+
+**Rejected.** The original calendar exposed an edit button for a plan missing constraints. The legacy integration test in `def3535` found version 3 in the group response even though the API refused edits. The response now advertises a version only when validation context exists. Matching the member count alone was also insufficient because menu items are positional.
+
 ## KAN-68 · Shared schedule editing · 24 December 2026
 
 **Tool.** Codex with local Fastify tests and a disposable PostgreSQL 17 container. No live model calls.

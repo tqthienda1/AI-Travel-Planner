@@ -74,7 +74,7 @@ function withLegs(plan: Group["saved"][number]) {
   return {
     draft: plan.draft,
     date: plan.date,
-    version: plan.version,
+    version: plan.constraints ? plan.version : undefined,
     stops: plan.stops,
     total: plan.total,
     perPerson: plan.perPerson,

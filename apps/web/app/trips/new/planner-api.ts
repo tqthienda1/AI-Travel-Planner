@@ -1,4 +1,5 @@
 export const messages: Record<string, string> = {
+  OFFLINE: "Không thể kết nối với máy chủ. Vui lòng thử lại.",
   CONFLICT:
     "Một thành viên khác đã lưu phiên bản mới. Thay đổi của bạn vẫn ở đây và chưa ghi đè lên lịch nhóm.",
   LEGACY: "Lịch cũ thiếu thông tin để kiểm tra khi sửa. Hãy lập lịch mới.",
@@ -36,6 +37,17 @@ export const messages: Record<string, string> = {
 };
 export const explain = (errors: string[]) => errors.map((code) => messages[code] ?? code).join(" ");
 export const money = (v: number) => `${v.toLocaleString("vi-VN")} đ`;
+
+type EditIdentity = { version: number; memberIds: string[] };
+
+// Item arrays are positional. Equal member counts alone cannot guarantee a safe retry.
+export function canRecheck(local: EditIdentity, latest: EditIdentity) {
+  return (
+    local.version === latest.version &&
+    local.memberIds.length === latest.memberIds.length &&
+    local.memberIds.every((id, i) => id === latest.memberIds[i])
+  );
+}
 
 export class PlannerError extends Error {
   constructor(readonly codes: string[]) {
