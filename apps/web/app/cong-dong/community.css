@@ -1,0 +1,51 @@
+.community {
+  max-width: 780px;
+  margin-block: 3rem;
+  overflow-wrap: anywhere;
+}
+.community fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.community :is(section, article) {
+  padding: 1.4rem 0;
+  border-bottom: 1px solid #b5c6c2;
+}
+.community p {
+  margin: .85rem 0;
+  line-height: 1.6;
+}
+.community form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  align-items: center;
+  margin: 1rem 0;
+}
+.community input[name="body"] {
+  min-width: 0;
+  flex: 1 1 220px;
+  border-radius: 10px;
+  padding: .85rem;
+  border: 1px solid #879d99;
+  font: inherit;
+}
+.community button {
+  cursor: pointer;
+  padding: .65rem 1rem;
+  margin: .25rem;
+  border-radius: 2rem;
+  border: 0;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font: inherit;
+}
+.community button:is(:hover, [type="submit"], [aria-pressed="true"]) {
+  background: var(--accent);
+  color: white;
+}
+.community button:disabled {
+  opacity: 0.55;
+}

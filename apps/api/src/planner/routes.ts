@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { command } from "./community.js";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { propose, buildSchedule, type Candidate } from "./agent.js";
@@ -141,6 +142,15 @@ export async function plannerRoutes(
       return reply.code(403).send({ errors: ["ORIGIN"] });
   });
   if (db) authRoutes(app, db, (key) => drafts.delete(key), options.sendMail);
+  app.post("/community", { bodyLimit: 4096 }, async (req, reply) => {
+    const account = await db?.me(sessionKey(req));
+    if (!db || !account) return reply.code(401).send({ errors: ["SESSION"] });
+    if (!account.verified) return reply.code(403).send({ errors: ["UNVERIFIED"] });
+    const parsed = command.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ errors: ["INPUT"] });
+    const result = await db.community(account.id, parsed.data);
+    return result ?? reply.code(403).send({ errors: ["FORBIDDEN"] });
+  });
   const status = { SESSION: 401, UNVERIFIED: 403, FULL: 409, INVITE: 404 };
   app.post("/session", async (req, reply) => {
     const body = z.object({ invite: uuid.optional() }).strict().safeParse(req.body);

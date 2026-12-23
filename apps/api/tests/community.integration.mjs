@@ -1,9 +1,17 @@
-import { randomUUID, randomBytes, createHash } from "node:crypto";
 import assert from "node:assert/strict";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { buildApp } from "../src/app.ts";
 // Only run against a throwaway PostgreSQL instance on this loopback port.
-const databaseUrl = new URL("postgres://postgres@127.0.0.1:55493/postgres").href;
+const server = "postgres://postgres@127.0.0.1:55493";
+const bootstrap = postgres(`${server}/postgres`);
+const name = `test_${randomBytes(8).toString("hex")}`;
+try {
+  await bootstrap`create database ${bootstrap(name)}`;
+} finally {
+  await bootstrap.end();
+}
+const databaseUrl = `${server}/${name}`;
 const sql = postgres(databaseUrl);
 const app = buildApp({ databaseUrl });
 try {
@@ -23,19 +31,19 @@ try {
     const token = randomBytes(32).toString("hex");
     const digest = createHash("sha256").update(token).digest("hex");
     const [a] =
-      await sql`insert into planner_accounts(email,password_hash,verified_at) values(${randomUUID() + "@example.invalid"},'fixture',now()) returning id`;
+      await sql`insert into planner_accounts(email,password_hash,verified_at) values(${`${randomUUID()}@example.invalid`},'fixture',now()) returning id`;
     const [g] = await sql`insert into planner_groups(owner_id) values(${a.id}) returning invite`;
     await sql`insert into planner_members(invite,account_id,position) values(${g.invite},${a.id},1)`;
     await sql`insert into planner_sessions(digest,account_id,invite,expires_at) values(${digest},${a.id},${g.invite},now()+interval '10 minutes')`;
-    const call = (body = {}, code) => send("atp_account=" + token, body, code);
+    const call = (body, code) => send(`atp_account=${token}`, body ?? {}, code);
     assert.equal((await call()).role, "traveler");
     await sql`update community_profiles set role=${role} where account=${a.id}`;
     return call;
   }
-  const a = await actor("traveler"),
-    b = await actor("traveler"),
-    shop = await actor("business"),
-    admin = await actor("admin");
+  const a = await actor("traveler");
+  const b = await actor("traveler");
+  const shop = await actor("business");
+  const admin = await actor("admin");
   await a({ role: "admin" }, 400);
   await a({ ad: "Offer" }, 403);
   const ad = (await shop({ ad: "Offer" })).pending[0];

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { parseEnv } from "node:util";
 import postgres from "postgres";
 import type { Stop } from "./catalog.js";
+import { community, createCommunity } from "./community.js";
 
 export type Member = { member: string; cap: number | null; interests: string[] };
 export type Saved = {
@@ -93,6 +94,7 @@ export async function openDatabase(url: string) {
         plan jsonb not null, saved_at timestamptz not null default now()
       )`;
       await tx`create index if not exists planner_saved_by_group on planner_saved(invite,saved_at)`;
+      await createCommunity(tx);
     });
   } catch (error) {
     await sql.end();
@@ -140,6 +142,8 @@ export async function openDatabase(url: string) {
       return account;
     },
     logout: (digest: string) => sql`delete from planner_sessions where digest=${digest}`,
+    community: (account: string, input: Parameters<typeof community>[2]) =>
+      community(sql, account, input),
     // No locks or open transactions while SMTP is in flight. Order by request,
     // so a slow completion cannot replace a newer success or undo a reset.
     async prepareDelivery(email: string, purpose: Purpose) {
