@@ -33,14 +33,19 @@ test("four verified members keep their caps and shared budget across rejoin and 
     });
     assert.equal(res.statusCode, 201);
     const cookie = res.headers["set-cookie"]?.toString().split(";")[0] ?? "";
-    const post = async (action: string, payload: object = {}, expected = 200) => {
+    const post = async (
+      action: string,
+      payload: object = {},
+      expected: number | number[] = 200,
+    ) => {
       const reply = await app.inject({
         method: "POST",
         url: `/planner/${action}`,
         headers: { cookie },
         payload,
       });
-      assert.equal(reply.statusCode, expected, action);
+      if (Array.isArray(expected)) assert.ok(expected.includes(reply.statusCode), action);
+      else assert.equal(reply.statusCode, expected, action);
       return reply.json();
     };
     await post("verify-email", { token: inbox.get(email) });
@@ -81,10 +86,35 @@ test("four verified members keep their caps and shared budget across rejoin and 
     for (const guest of guests) {
       assert.deepEqual((await guest("propose", { ...trip, budget: 1 }, 403)).errors, ["OWNER"]);
     }
+    const { draft } = await owner("manual", trip);
+    const { stops } = await owner("confirm", { draft, places: ["p001"] });
+    const initial = await owner("save", { draft, stops });
+    assert.equal(initial.version, 1);
+    const guest = guests[0];
+    assert.ok(guest);
+    const edit = await guest("edit-open", { draft });
+    assert.equal(edit.version, 1);
+    const race = await Promise.all(
+      [owner, guest].map((post, i) =>
+        post(
+          "edit-save",
+          {
+            draft,
+            version: 1,
+            stops: [{ ...stops[0], start: i ? "09:15" : "09:30", end: "11:00" }],
+          },
+          [200, 409],
+        ),
+      ),
+    );
+    const winner = race.find((r) => r.version === 2);
+    assert.ok(winner);
+    assert.deepEqual(race.find((r) => r.errors)?.errors, ["CONFLICT"]);
     await app.close();
     app = start();
     for (const post of clients) {
       const state = await post("state");
+      assert.deepEqual(state.saved, [winner]);
       assert.equal(state.budget, trip.budget);
       assert.equal(state.members.length, 4);
       for (const row of state.members) {
