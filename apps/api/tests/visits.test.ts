@@ -1,14 +1,29 @@
-import { it, expect } from "vitest";
+import { expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
+import { catalog, completePlace, candidates } from "../src/planner/catalog.js";
+it("excludes incomplete candidates without losing published venues", () => {
+  expect(candidates.length).toBe(150);
+  const place = catalog.get("p001");
+  if (!place) throw Error("missing museum");
+  for (const patch of [
+    { id: "p999" },
+    { description: "" },
+    { lat: Number.NaN },
+    { images: [] },
+    { price_level: 0 },
+  ]) {
+    expect(completePlace({ ...place, ...patch })).toBe(false);
+  }
+});
 it("binds wishes, check-ins and integer reviews to the signed-in visitor", async () => {
   const app = buildApp();
   const post = (cookie: string, payload: object, url = "visits") =>
-    app.inject({ method: "POST", url: "/planner/" + url, headers: { cookie }, payload });
+    app.inject({ method: "POST", url: `/planner/${url}`, headers: { cookie }, payload });
   const login = async () =>
     (await post("", {}, "session")).headers["set-cookie"]?.toString().split(";")[0] ?? "";
   try {
-    const a = await login(),
-      b = await login();
+    const a = await login();
+    const b = await login();
     const place = "p001";
     expect((await post("", {})).statusCode).toBe(401);
     expect((await post(a, { place: "p999", checkIn: true })).statusCode).toBe(400);
