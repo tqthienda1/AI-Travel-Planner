@@ -1,5 +1,9 @@
 # AI assistance log
 
+## PA5 KAN-72 · Ranking incident
+
+Codex checked three GitHub Actions run records against commit timestamps and reran 15 offline tests for the [post-mortem](docs/postmortem/2026-12-17-ranking-repairs.md). We used the measured CI interval and rejected an inference about live downtime or human response time. The production alert remains a proposal.
+
 ## KAN-68 · Shared editor review · 24 December 2026
 
 **Tool.** Codex with a disposable PostgreSQL 17 instance and local tests.
