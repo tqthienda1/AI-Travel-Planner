@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
+import { setTimeout as wait } from "node:timers/promises";
+import postgres from "postgres";
 import { buildApp } from "../src/app.js";
 
-test("four verified members keep their caps and shared budget across rejoin and restart", async () => {
+test("four verified members keep their caps and shared budget across rejoin and restart", async (t) => {
   process.env.NODE_ENV = "test";
   const databaseUrl = process.env.DATABASE_URL;
   const target = databaseUrl && new URL(databaseUrl);
@@ -121,6 +123,75 @@ test("four verified members keep their caps and shared budget across rejoin and 
         assert.ok(members.has(row.member));
         assert.equal(row.cap, members.get(row.member));
       }
+    }
+    const sql = postgres(target.href, { max: 1 });
+    try {
+      await t.test(
+        "a cap update queued before an edit rejects the stale group snapshot and allows rechecking",
+        async () => {
+          const guestId = (await guest("state")).member;
+          const local = {
+            draft,
+            version: winner.version,
+            stops: [{ ...winner.stops[0], end: "10:45" }],
+          };
+          // Hold the group lock until both HTTP requests have read the same committed
+          // revision. Queue the cap writer first and observe each lock wait.
+          const queued = await sql.begin(async (tx) => {
+            await tx`select revision from planner_groups where invite=${invite} for update`;
+            async function waitForWriters(count: number) {
+              for (let i = 0; i < 200; i++) {
+                await tx`select pg_stat_clear_snapshot()`;
+                const [row] = await tx`select count(*)::int as waiting from pg_stat_activity
+                where datname=current_database() and cardinality(pg_blocking_pids(pid))>0`;
+                if (row?.waiting >= count) return;
+                await wait(25);
+              }
+              assert.fail("Group writers did not reach the lock");
+            }
+            const cap = guest("cap", { member: guestId, cap: 50000 });
+            await waitForWriters(1);
+            const save = owner("edit-save", local, [200, 409]);
+            await waitForWriters(2);
+            return { cap, save };
+          });
+          await queued.cap;
+          assert.deepEqual((await queued.save).errors, ["CHANGED"]);
+          const fresh = await owner("edit-open", { draft });
+          assert.equal(fresh.version, winner.version);
+          assert.deepEqual(fresh.stops, winner.stops);
+          assert.ok(fresh.report.errors.includes("CAP"));
+          const checked = await owner("edit-review", local);
+          assert.equal(checked.stops[0].end, "10:45");
+          assert.ok(checked.report.errors.includes("CAP"));
+          await guest("cap", { member: guestId, cap: 500000 });
+          assert.deepEqual((await owner("edit-review", local)).report.errors, []);
+          assert.equal((await owner("edit-save", local)).version, 3);
+        },
+      );
+      await t.test("plans missing validation context or a version remain read-only", async () => {
+        for (const field of ["constraints", "version"]) {
+          const legacy = randomUUID();
+          await sql`insert into planner_saved(draft,invite,plan)
+            select ${legacy},invite,(plan - ${field}::text) || jsonb_build_object('draft',${legacy}::text)
+            from planner_saved where draft=${draft}`;
+          for (const action of ["edit-open", "edit-review", "edit-save"]) {
+            const body =
+              action === "edit-open"
+                ? { draft: legacy }
+                : { draft: legacy, version: 3, stops: winner.stops };
+            assert.deepEqual((await guest(action, body, 409)).errors, ["LEGACY"]);
+          }
+          const entry = (await guest("state")).saved.find(
+            (p: { draft: string }) => p.draft === legacy,
+          );
+          assert.ok(entry);
+          assert.equal(entry.version, undefined);
+          assert.equal(entry.constraints, undefined);
+        }
+      });
+    } finally {
+      await sql.end();
     }
   } finally {
     await app.close();
