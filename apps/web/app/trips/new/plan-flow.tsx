@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AmountInput } from "../../amount-input";
 import { budgetPreview } from "./budget-preview";
-import { NordicSelect } from "../../nordic-select";
+import { api, explain, messages, money } from "./planner-api";
+import { SharedEditor, type EditSession } from "./shared-editor";
 import { Icon } from "../../ui-icon";
 import { OriginPicker } from "./origin-picker";
 import { ManualPicker, type ManualPlace } from "./manual-picker";
-import { SavedCalendar, type SavedPlan, SavedStops, LegTime } from "./saved-calendar";
-import { StopList } from "./stop-list";
+import { SavedCalendar, type SavedPlan, SavedStops } from "./saved-calendar";
+import { ScheduleStops, type Stop } from "./schedule-stops";
 import { MAX_STOPS } from "../../../../../packages/shared/src/stop-count";
 
 export type Location = { id: string; name: string; district: string };
@@ -26,7 +27,6 @@ type Candidate = Location & {
   period: string;
   menu: { id: string; name: string; price: number }[];
 };
-type Stop = { id: string; start: string; end: string; items: string[] };
 type Report = { errors: string[]; total: number; perPerson: number[]; legs: number[] };
 type Group = {
   member: string;
@@ -56,6 +56,7 @@ type ModalKind = "" | "group" | "join";
 type BusyAction =
   | ""
   | "load"
+  | "edit-open"
   | "join"
   | "refresh"
   | "home"
@@ -79,41 +80,6 @@ const tags = {
   shopping: "Mua sắm",
   nightlife: "Về đêm",
 };
-const messages: Record<string, string> = {
-  FULL: "Nhóm đã đủ 12 thành viên.",
-  CAP: "Chi phí vượt hạn mức thấp nhất của nhóm.",
-  CAP_INPUT: "Hạn mức phải là số nguyên từ 1 đến 1.000.000.000 đồng hoặc để trống.",
-  TOTAL: "Chi phí vượt tổng ngân sách.",
-  RAIN: "Điểm ngoài trời có xác suất mưa trên 60%.",
-  FORECAST: "Chưa có dự báo. Hãy chọn điểm trong nhà.",
-  HOURS: "Giờ ghé không phù hợp với giờ mở cửa hoặc khung giờ chuyến đi.",
-  ORDER: "Đã giữ thứ tự cũ. Thử đổi vị trí khác hoặc rút ngắn thời gian ghé.",
-  MANUAL_ORDER:
-    "Không đủ thời gian ghé theo thứ tự này. Bỏ bớt điểm hoặc chọn lại theo thứ tự khác.",
-  UNAVAILABLE: "Không có điểm mở cửa phù hợp với thời tiết và giờ đi. Thử khung giờ khác.",
-  TRAVEL: "Không đủ thời gian di chuyển.",
-  PIN: "Không xếp được tất cả điểm đã ghim. Hãy thử ít điểm hơn.",
-  MODEL: "Groq chưa trả được kết quả.",
-  TIME: "Đã hết 90 giây tạo lịch.",
-  TOOLS: "Không đủ lượt kiểm tra trong giới hạn 12 lần gọi công cụ.",
-  REPAIRS: "Kết quả vẫn chưa hợp lệ sau 2 lần sửa.",
-  ITEM: "Vui lòng kiểm tra món hoặc vé của từng người.",
-  PLACE: "Không tìm thấy địa điểm đã chọn.",
-  REMOVED: "Lịch có điểm đã bỏ qua hoặc không có trong danh sách gợi ý.",
-  CONFIRM: "Hãy tạo lại gợi ý và xác nhận địa điểm trước khi lưu.",
-  CHANGED: "Nhóm đã thay đổi. Vui lòng tạo lại gợi ý.",
-  FEW: "Không đủ 8 điểm phù hợp. Thử mở rộng khung giờ hoặc điều chỉnh ngân sách.",
-  INPUT: "Kiểm tra ngày đi, khung giờ và ngân sách.",
-  EMPTY: "Chọn ít nhất một điểm.",
-  INVITE: "Mã nhóm hoặc liên kết mời không hợp lệ.",
-  SESSION: "Phiên đã hết hạn. Hãy tải lại trang.",
-  UNVERIFIED: "Hãy xác thực email trước khi lập lịch hoặc tham gia nhóm.",
-  SCHEMA: "Kiểm tra lại thời gian và các món đã chọn.",
-  PRIVATE: "Bản nháp không còn khả dụng. Hãy tìm lại gợi ý.",
-  SELECTION: "Không thể xác nhận lựa chọn. Hãy thử lại.",
-};
-const explain = (errors: string[]) => errors.map((code) => messages[code] ?? code).join(" ");
-const money = (v: number) => `${v.toLocaleString("vi-VN")} đ`;
 
 function parseRoomCode(raw: string) {
   const trimmed = raw.trim();
@@ -123,19 +89,6 @@ function parseRoomCode(raw: string) {
   const queryMatch = /[?&]invite=([^&\s]+)/i.exec(trimmed);
   if (queryMatch?.[1]) return queryMatch[1];
   return trimmed;
-}
-
-async function api<T>(action: string, body: unknown = {}): Promise<T> {
-  const response = await fetch(`/planner/${action}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const result = await response.json();
-  if (response.status === 401 || result.errors?.includes("UNVERIFIED"))
-    window.dispatchEvent(new Event("atp-expired"));
-  if (!response.ok) throw new Error(explain(result.errors ?? ["Không thể xử lý yêu cầu."]));
-  return result;
 }
 
 export function PlanFlow({
@@ -152,6 +105,7 @@ export function PlanFlow({
   places: Location[];
 }) {
   const [view, setView] = useState<ViewMode>("plan");
+  const [editing, setEditing] = useState<{ plan: SavedPlan; initial: EditSession }>();
   const [modal, setModal] = useState<ModalKind>("");
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -238,6 +192,9 @@ export function PlanFlow({
         return plan;
       });
       setGroup({ ...value, saved });
+      setShared((previous) =>
+        previous ? saved.find((p) => p.draft === previous.draft) : undefined,
+      );
       const me = value.members.find((m) => m.member === value.member);
       setInterests(me?.interests ?? []);
       setCap(me?.cap?.toString() ?? "");
@@ -442,10 +399,10 @@ export function PlanFlow({
   }
 
   async function moveStop(from: number, to: number) {
-    if (!proposal || !review?.confirmed || busy) return;
+    if (!proposal || !review?.confirmed || busy) return false;
     const stops = [...review.stops];
     const [moved] = stops.splice(from, 1);
-    if (!moved) return;
+    if (!moved) return false;
     stops.splice(to, 0, moved);
     setError("");
     setBusyAction("reorder");
@@ -457,6 +414,7 @@ export function PlanFlow({
       });
       setReview({ ...review, stops: result.stops, report: result.report });
       setDirty(false);
+      return true;
     } finally {
       setBusyAction("");
     }
@@ -549,6 +507,33 @@ export function PlanFlow({
     );
   }
 
+  if (editing)
+    return (
+      <div className="flow" ref={start}>
+        <SharedEditor
+          plan={editing.plan}
+          initial={editing.initial}
+          onClose={(saved) => {
+            setEditing(undefined);
+            setCalendarDate(editing.plan.date);
+            // Refresh members and caps on either exit. Keep the saved snapshot and
+            // success notice even if the subsequent state request fails.
+            void perform("refresh", loadGroup);
+            if (saved) {
+              const updated = editing.plan.name ? { ...saved, name: editing.plan.name } : saved;
+              setGroup({
+                ...group,
+                saved: group.saved.map((p) => (p.draft === updated.draft ? updated : p)),
+              });
+              if (shared?.draft === updated.draft) setShared(updated);
+              setNotice("Đã lưu thay đổi cho nhóm.");
+            }
+            focusTop();
+          }}
+        />
+      </div>
+    );
+
   const stepper = (
     <ol className="card-stepper" aria-label="Tiến trình lập lịch">
       {["Thông tin", "Chọn điểm", "Xem & lưu"].map((label, i) => (
@@ -589,7 +574,7 @@ export function PlanFlow({
             disabled={busy}
             onClick={() => {
               setView("calendar");
-              setError("");
+              void perform("refresh", loadGroup);
             }}
           >
             <Icon name="calendar" />
@@ -649,14 +634,27 @@ export function PlanFlow({
       </div>
 
       {view === "calendar" ? (
-        <SavedCalendar
-          key={group.member}
-          initialSelection={calendarDate}
-          saved={group.saved}
-          places={places}
-          owner={owner}
-          onPlanDate={handlePlanDate}
-        />
+        <>
+          {error && !modal && <p role="alert">{error}</p>}
+          {notice && !modal && <output>{notice}</output>}
+          {busyAction === "edit-open" && <output>Đang tải lịch nhóm…</output>}
+          <SavedCalendar
+            key={group.member}
+            busy={busy}
+            onEdit={(plan) =>
+              perform("edit-open", async () => {
+                const initial = await api<EditSession>("edit-open", { draft: plan.draft });
+                setEditing({ plan, initial });
+                focusTop();
+              })
+            }
+            initialSelection={calendarDate}
+            saved={group.saved}
+            places={places}
+            owner={owner}
+            onPlanDate={handlePlanDate}
+          />
+        </>
       ) : shared ? (
         <section className="trip-form single-column">
           {stepper}
@@ -708,7 +706,10 @@ export function PlanFlow({
               <button
                 type="button"
                 className="button secondary"
-                onClick={() => setView("calendar")}
+                onClick={() => {
+                  setView("calendar");
+                  void perform("refresh", loadGroup);
+                }}
               >
                 <Icon name="calendar" /> Lịch đã lưu ({group.saved.length})
               </button>
@@ -1265,60 +1266,17 @@ export function PlanFlow({
                       : "Thử đổi điểm, mở rộng giờ đi hoặc tăng ngân sách."}
                   </p>
                 )}
-              <StopList
-                rows={review.stops.map((s) => ({
-                  id: s.id,
-                  start: s.start,
-                  end: s.end,
-                  name: proposal.choices.find((p) => p.id === s.id)?.name ?? s.id,
-                }))}
+              <ScheduleStops
+                stops={review.stops}
+                choices={proposal.choices}
+                memberIds={group.members.map((m) => m.member)}
                 editable={review.confirmed && !warning}
                 busy={busy}
-                onMove={moveStop}
-                onTimeChange={update}
-                leg={(i) =>
-                  !dirty && (
-                    <LegTime
-                      previous={review.stops[i - 1]?.end ?? draft.start}
-                      start={review.stops[i]?.start ?? draft.start}
-                      travel={review.report.legs[i]}
-                    />
-                  )
-                }
-              >
-                {(i) => {
-                  const s = review.stops[i];
-                  if (!s) return null;
-                  const c = proposal.choices.find((p) => p.id === s.id);
-                  return (
-                    <div className="stop-items" data-single={s.items.length === 1}>
-                      {s.items.map((item, j) => (
-                        <div className="field-group" key={group?.members[j]?.member}>
-                          {s.items.length > 1 && <span className="field-label">Người {j + 1}</span>}
-                          <NordicSelect
-                            variant="compact"
-                            ariaLabel={`Món của Người ${j + 1} tại ${c?.name ?? s.id}`}
-                            disabled={busy || !review.confirmed}
-                            value={item}
-                            options={
-                              c?.menu.map((m) => ({
-                                value: m.id,
-                                label: m.name,
-                                hint: money(m.price),
-                              })) ?? []
-                            }
-                            onChange={(nextValue) =>
-                              update(i, {
-                                items: s.items.map((old, k) => (j === k ? nextValue : old)),
-                              })
-                            }
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  );
-                }}
-              </StopList>
+                moveStop={moveStop}
+                update={update}
+                start={draft.start}
+                legs={dirty ? undefined : review.report.legs}
+              />
               {dirty ? (
                 <>
                   {error && !modal && <p role="alert">{error}</p>}

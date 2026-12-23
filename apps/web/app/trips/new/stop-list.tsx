@@ -16,7 +16,7 @@ type Props = {
   rows: Row[];
   editable: boolean;
   busy: boolean;
-  onMove: (from: number, to: number) => Promise<void>;
+  onMove: (from: number, to: number) => Promise<boolean>;
   onTimeChange: (index: number, change: { start: string } | { end: string }) => void;
   leg: (index: number) => ReactNode;
   children: (index: number) => ReactNode;
@@ -89,7 +89,8 @@ export function StopList({ rows, editable, busy, onMove, onTimeChange, leg, chil
     setAnnouncement("");
     let position = from;
     try {
-      await onMove(from, to);
+      // A parent-handled conflict is neither a successful move nor a row error.
+      if (!(await onMove(from, to))) return;
       position = to;
       setAnnouncement(`${row.name} ở vị trí ${to + 1} trên ${rows.length}.`);
     } catch (error) {

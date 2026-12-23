@@ -9,6 +9,9 @@ export type Member = { member: string; cap: number | null; interests: string[] }
 export type Saved = {
   draft: string;
   date: string;
+  // Plans saved before KAN-68 lack the information needed to revalidate edits.
+  version?: number;
+  constraints?: { origin: string; start: string; end: string; budget: number };
   stops: Stop[];
   perPerson: number[];
   total: number;
@@ -249,7 +252,13 @@ export async function openDatabase(url: string) {
       return { group, user };
     },
     // Reject stale validations without holding locks across weather or model requests.
-    async write(digest: string, group: Group, user: Member, plan?: Saved) {
+    async write(
+      digest: string,
+      group: Group,
+      user: Member,
+      plan?: Saved,
+      expectedVersion?: number,
+    ) {
       return sql.begin(async (tx) => {
         const [session] =
           await tx`select account_id from planner_sessions where digest=${digest} and invite=${group.invite} and expires_at>now() for share`;
@@ -259,12 +268,19 @@ export async function openDatabase(url: string) {
         if (plan) {
           const [existing] =
             await tx`select plan from planner_saved where invite=${group.invite} and draft=${plan.draft}`;
-          if (existing) return existing.plan as Saved;
+          // All writes for this group take the same lock. Check the plan version
+          // after acquiring it so two validated edits cannot both commit.
+          if (expectedVersion !== undefined) {
+            if (existing?.plan.version !== expectedVersion) return "CONFLICT" as const;
+          } else if (existing) return existing.plan as Saved;
         }
         if (current?.revision !== group.revision) return false;
         await tx`update planner_groups set revision=revision+1,budget=${group.budget ?? null} where invite=${group.invite}`;
         if (plan) {
-          await tx`insert into planner_saved(draft,invite,plan) values(${plan.draft},${group.invite},${tx.json(plan)})`;
+          if (expectedVersion !== undefined) {
+            await tx`update planner_saved set plan=${tx.json(plan)} where draft=${plan.draft} and invite=${group.invite}`;
+          } else
+            await tx`insert into planner_saved(draft,invite,plan) values(${plan.draft},${group.invite},${tx.json(plan)})`;
           return plan;
         }
         await tx`update planner_members set cap=${user.cap},interests=${tx.array(user.interests, 25)} where account_id=${session.account_id} and invite=${group.invite}`;

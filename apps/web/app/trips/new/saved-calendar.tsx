@@ -5,6 +5,7 @@ import { Icon } from "../../ui-icon";
 type Stop = { id: string; start: string; end: string; items: string[] };
 export type SavedPlan = {
   draft: string;
+  version?: number;
   name?: string;
   date: string;
   stops: Stop[];
@@ -105,11 +106,21 @@ type Props = {
   saved: SavedPlan[];
   places: PlaceRef[];
   owner: boolean;
+  busy: boolean;
+  onEdit: (plan: SavedPlan) => void;
   initialSelection?: string | undefined;
   onPlanDate: (isoDate: string) => void;
 };
 
-export function SavedCalendar({ saved, places, owner, onPlanDate, initialSelection }: Props) {
+export function SavedCalendar({
+  saved,
+  places,
+  owner,
+  onPlanDate,
+  initialSelection,
+  busy,
+  onEdit,
+}: Props) {
   const today = useMemo(() => todayIso(), []);
   const byDate = useMemo(() => {
     const map = new Map<string, SavedPlan[]>();
@@ -257,6 +268,21 @@ export function SavedCalendar({ saved, places, owner, onPlanDate, initialSelecti
                 <small>
                   {plan.perPerson.map((v, i) => `Người ${i + 1}: ${money(v)}`).join(" · ")}
                 </small>
+                {plan.version ? (
+                  <div className="actions">
+                    <button
+                      type="button"
+                      className="button secondary"
+                      disabled={busy}
+                      onClick={() => onEdit(plan)}
+                    >
+                      Chỉnh sửa lịch nhóm
+                    </button>
+                    <small>Phiên bản {plan.version}</small>
+                  </div>
+                ) : (
+                  <small>Lịch cũ chỉ hỗ trợ xem.</small>
+                )}
               </article>
             ))}
           </div>
