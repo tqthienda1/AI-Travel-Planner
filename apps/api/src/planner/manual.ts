@@ -1,5 +1,6 @@
 import {
   catalog,
+  candidates,
   clock,
   menu,
   minutes,
@@ -16,7 +17,7 @@ const minimumVisit = 15;
 
 // Manual mode has no ranking or shortlist. Show all usable opening windows in the trip.
 export function manualPlaces(trip: Trip, rain: Forecast) {
-  return [...catalog.values()].flatMap((place) => {
+  return candidates.flatMap((place) => {
     if (place.ticket_price_vnd == null || !menu(place.id).length) return [];
     const hours = periods(place, trip.date, trip.holiday).flatMap(([open, close]) => {
       const from = Math.max(open, minutes(trip.start) + travel(trip.origin, place.id));

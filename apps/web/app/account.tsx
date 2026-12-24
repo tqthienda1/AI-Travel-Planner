@@ -360,6 +360,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
                 Gửi lại email xác thực
               </button>
             )}
+            {mode === "account" && user?.verified && <a href="/da-di">Địa điểm của tôi</a>}
             {mode === "account" && user?.verified && (
               <button
                 type="button"
