@@ -13,3 +13,11 @@ On 24 December 2026, Chromium signed in through the production Next.js build on 
 ## Release check
 
 Sign in and verify the account. Save interests in /chuyen-di and reload the group. Open /dia-diem/p001 and choose Muốn đi. Confirm it appears in /da-di. Check in, select stars and reopen the map. Select a visited place to see its marker. Verify a second account has an empty journal and cannot rate the first account's visit. Keep cookies and identities out of screenshots.
+
+## Public recheck
+
+On 24 December 2026 (ICT), the [version endpoint](https://ai-travel-planner-pa3-hcmus.onrender.com/version) returned f2f20d6883c44995ac8aba318c56ecb0a95cc998. Both the museum and [journal](https://ai-travel-planner-pa3-hcmus.onrender.com/da-di) returned HTTP 200. The museum matched a combined category, Quận 3, price level 2 and 10:00 filter and disappeared at 23:00. Its detail page showed menu prices, hours, an image and the address.
+
+Two verified test sessions exercised the public API. Interests persisted across login. Before check-in, rating p001 returned HTTP 403 CHECK_IN. A wish survived a read, then check-in moved the place to the visited list. Ratings 1 through 5 succeeded in sequence. The second account could neither see the visit nor rate it. Chrome showed the museum and five stars after reloading the journal.
+
+Chrome reported a connection reset inside the OpenStreetMap embed on both pages. The follow-up replaces the iframe with a centered marker over standard tiles using the [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/). To repeat, select the museum on the visited map and confirm that the street tiles, marker and attribution are visible. Check the same location on its detail page.
