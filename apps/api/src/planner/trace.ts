@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { Run } from "./agent.js";
+import type { SavedRun } from "@ai-travel-planner/shared";
 import type { Stop } from "./catalog.js";
 
 type Tool = Run["log"][number]["tool"];
@@ -48,6 +49,32 @@ export class WebRun extends Run {
   readonly steps: Step[] = [];
   private previous?: Stop[];
   edits = 0;
+  readonly blocked: Record<string, number> = {};
+
+  // Copy only public trace fields after successful final validation.
+  snapshot(): SavedRun {
+    return {
+      runId: this.runId,
+      mode: this.mode,
+      openedAtMs: this.started,
+      validatedAtMs: Date.now(),
+      edits: this.edits,
+      repairs: this.repairs,
+      validation: "passed",
+      blocked: { ...this.blocked },
+      steps: this.steps.map((step) =>
+        "tool" in step
+          ? {
+              seq: step.seq,
+              tool: step.tool,
+              atMs: step.atMs,
+              durationMs: step.durationMs,
+              errors: step.errors?.map(code) ?? [],
+            }
+          : { round: step.round, atMs: step.atMs },
+      ),
+    };
+  }
 
   // Count observable field changes between submissions. Reordering is one edit,
   // excluding automatic time shifts. Never log the snapshots themselves.
@@ -127,6 +154,10 @@ export function traceStage(req: FastifyRequest, reply: FastifyReply, run: WebRun
       trace.report &&
       (run.mode === "manual" || stage !== "confirm" || steps.some((step) => "errors" in step));
     const validation = !validated ? null : trace.report?.length ? "failed" : "passed";
+    if (validation === "failed") {
+      for (const violation of new Set(trace.report?.map(code)))
+        run.blocked[violation] = (run.blocked[violation] ?? 0) + 1;
+    }
     const blocked = status >= 400 || !!run.warning || validation === "failed";
     const outcome = blocked
       ? "blocked"

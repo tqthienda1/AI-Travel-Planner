@@ -25,9 +25,29 @@ export type Stop = z.infer<typeof schedule>[number];
 // null skips rain outside the seven-day window. Missing hours inside it block outdoor visits.
 export type Forecast = Record<number, number | null> | null;
 export type Place = (typeof places)[number];
-export const catalog = new Map(places.map((p) => [p.id, p]));
+export function completePlace(p: Place) {
+  return Boolean(
+    p.name &&
+      p.category &&
+      p.district &&
+      p.description &&
+      Number.isFinite(p.lat) &&
+      Number.isFinite(p.lon) &&
+      Number.isFinite(p.ticket_price_vnd) &&
+      p.price_level &&
+      p.typical_duration_min &&
+      p.images?.length &&
+      ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].every((day) =>
+        Array.isArray(Reflect.get(p.opening_hours ?? {}, day)),
+      ) &&
+      menu(p.id).length &&
+      menu(p.id).every((item) => item.item_id && item.name && Number.isFinite(item.price_vnd)),
+  );
+}
 const indexes = new Map(matrix.place_ids.map((key, i) => [key, i]));
 const menus = new Map(places.map((p) => [p.id, items.filter((i) => i.place_id === p.id)]));
+export const catalog = new Map(places.map((p) => [p.id, p]));
+export const candidates = places.filter(completePlace);
 export function menu(key: string) {
   return menus.get(key) ?? [];
 }
