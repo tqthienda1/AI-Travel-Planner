@@ -5,6 +5,7 @@ import { parseEnv } from "node:util";
 import postgres from "postgres";
 import { updateVisits, type Visit, type VisitRequest } from "./visits.js";
 import type { Stop } from "./catalog.js";
+import { community, createCommunity } from "./community.js";
 import type { StopReport, SavedRun } from "@ai-travel-planner/shared";
 
 export type Member = { member: string; cap: number | null; interests: string[] };
@@ -98,6 +99,7 @@ export async function openDatabase(url: string) {
         plan jsonb not null, saved_at timestamptz not null default now()
       )`;
       await tx`create index if not exists planner_saved_by_group on planner_saved(invite,saved_at)`;
+      await createCommunity(tx);
       await tx`create table if not exists planner_stop_reports (
         id uuid not null unique, draft uuid not null references planner_saved(draft) on delete cascade,
         version integer not null, place text not null, reason text not null,
@@ -172,6 +174,8 @@ export async function openDatabase(url: string) {
       return account;
     },
     logout: (digest: string) => sql`delete from planner_sessions where digest=${digest}`,
+    community: (account: string, input: Parameters<typeof community>[2]) =>
+      community(sql, account, input),
     // No locks or open transactions while SMTP is in flight. Order by request,
     // so a slow completion cannot replace a newer success or undo a reset.
     async prepareDelivery(email: string, purpose: Purpose) {
