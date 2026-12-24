@@ -2,6 +2,7 @@ import { PROBLEM_CONTENT_TYPE, createProblemDetails } from "@ai-travel-planner/s
 import Fastify, { type FastifyInstance } from "fastify";
 import { isIP } from "node:net";
 import { plannerRoutes } from "./planner/routes.js";
+import { ObservabilityStore, observabilityRoutes } from "./planner/observability.js";
 import type { SendMail } from "./planner/mail.js";
 import { registerPlansSavePlugin } from "./plans-save/route.js";
 import type { PlansSaveRuntimeOptions } from "./plans-save/types.js";
@@ -35,11 +36,19 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     return resolveVersion();
   });
 
+  const observabilityStore = new ObservabilityStore();
+
   app.register(registerPlansSavePlugin, options.plansSave ?? {});
+  app.register(observabilityRoutes, {
+    prefix: "/observability",
+    store: observabilityStore,
+  });
   app.register(plannerRoutes, {
     prefix: "/planner",
     databaseUrl: options.databaseUrl,
     sendMail: options.sendMail,
+    observability: (records) => observabilityStore.ingest(records, app.log),
+    onDatabaseReady: (db) => observabilityStore.attachDatabase(db),
   });
 
   app.setNotFoundHandler((request, reply) => {

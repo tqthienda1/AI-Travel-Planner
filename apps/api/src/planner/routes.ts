@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { command } from "./community.js";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { propose, buildSchedule, type Candidate } from "./agent.js";
+import { propose, buildSchedule, type Candidate, type Model } from "./agent.js";
 import { retimeStops } from "./day.js";
 import { manualConflict, manualPlaces, manualStops } from "./manual.js";
-import { traceStage, WebRun } from "./trace.js";
+import { traceStage, WebRun, type ModelTelemetry, type ObservabilitySink } from "./trace.js";
 import { stopReports } from "./stop-reports.js";
 import {
   inputs,
@@ -18,10 +19,10 @@ import {
   type Trip,
   type Forecast,
 } from "./catalog.js";
-import { configureGroq, liveWeather } from "./provider.js";
+import { configureGroq, configuredGroqModelName, liveWeather, type GroqCall } from "./provider.js";
 import { MAX_STOPS, webHoliday } from "@ai-travel-planner/shared";
 
-import { openDatabase, type Member, type Group } from "./database.js";
+import { openDatabase, type Database, type Member, type Group } from "./database.js";
 import { sessionKey, authRoutes } from "./auth.js";
 import type { SendMail } from "./mail.js";
 import { ExpiringMap } from "./limits.js";
@@ -110,10 +111,18 @@ function describe(c: { id: string }) {
 }
 export async function plannerRoutes(
   app: FastifyInstance,
-  options: { databaseUrl: string | undefined; sendMail: SendMail | undefined },
+  options: {
+    databaseUrl: string | undefined;
+    sendMail: SendMail | undefined;
+    observability?: ObservabilitySink;
+    onDatabaseReady?: (db: Database) => void;
+  },
 ) {
   const db = options.databaseUrl ? await openDatabase(options.databaseUrl) : undefined;
-  if (db) app.addHook("onClose", () => db.close());
+  if (db) {
+    options.onDatabaseReady?.(db);
+    app.addHook("onClose", () => db.close());
+  }
   const drafts = new ExpiringMap<{ invite: string; draft: Draft }>(500, 3600000);
   const cleanup = setInterval(() => drafts.prune(), 60000);
   cleanup.unref();
@@ -145,6 +154,15 @@ export async function plannerRoutes(
       return reply.code(403).send({ errors: ["ORIGIN"] });
   });
   if (db) authRoutes(app, db, (key) => drafts.delete(key), options.sendMail);
+  app.post("/community", { bodyLimit: 4096 }, async (req, reply) => {
+    const account = await db?.me(sessionKey(req));
+    if (!db || !account) return reply.code(401).send({ errors: ["SESSION"] });
+    if (!account.verified) return reply.code(403).send({ errors: ["UNVERIFIED"] });
+    const parsed = command.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ errors: ["INPUT"] });
+    const result = await db.community(account.id, parsed.data);
+    return result ?? reply.code(403).send({ errors: ["FORBIDDEN"] });
+  });
   const status = { SESSION: 401, UNVERIFIED: 403, FULL: 409, INVITE: 404 };
   app.post("/session", async (req, reply) => {
     const body = z.object({ invite: uuid.optional() }).strict().safeParse(req.body);
@@ -234,7 +252,7 @@ export async function plannerRoutes(
       user.interests = tags.filter((t) => interests.has(t));
       const trip = { ...input, caps: caps(group, input.budget), holiday: webHoliday(input.date) };
       const run = new WebRun(action === "manual" ? "manual" : "agent");
-      trace = traceStage(req, reply, run, action);
+      trace = traceStage(req, reply, run, action, options.observability);
       const rain = await liveWeather(trip.date);
       let selectionData: Draft["selection"];
       let live = false;
@@ -244,9 +262,52 @@ export async function plannerRoutes(
         selectionData = { mode: "manual", choices };
       } else {
         let lastHttpStatus: number | null = null;
-        const model = groq?.(({ status }) => {
-          lastHttpStatus = status;
+        const calls: GroqCall[] = [];
+        const innerModel = groq?.((call) => {
+          calls.push(call);
+          lastHttpStatus = call.status;
         });
+        const modelName = configuredGroqModelName() ?? (innerModel ? "configured-model" : null);
+        let modelAttempt = 0;
+        const model: Model | undefined = innerModel
+          ? async (prompt, signal, relaxed = false) => {
+              modelAttempt++;
+              const before = calls.length;
+              const started = Date.now();
+              let failure: ModelTelemetry["failure"] = null;
+              try {
+                return await innerModel(prompt, signal, relaxed);
+              } catch (error) {
+                failure = signal.aborted ? "timeout" : "error";
+                throw error;
+              } finally {
+                const call = calls.slice(before).at(-1);
+                const promptTokens = call?.promptTokens ?? 0;
+                const completionTokens = call?.completionTokens ?? 0;
+                const tokenLimit =
+                  call && Number.isFinite(call.tokenLimit) ? call.tokenLimit : null;
+                const remainingTokens =
+                  call && Number.isFinite(call.remainingTokens) ? call.remainingTokens : null;
+                const resolvedFailure =
+                  call?.failure ?? failure ?? (signal.aborted ? "timeout" : null);
+                run.recordModelCall({
+                  attempt: modelAttempt,
+                  model: modelName,
+                  relaxed,
+                  status: call?.status ?? null,
+                  failure: resolvedFailure,
+                  durationMs: Math.max(0, Date.now() - started),
+                  promptTokens,
+                  completionTokens,
+                  totalTokens: promptTokens + completionTokens,
+                  costUsd: 0,
+                  pricingSource: "groq-free",
+                  tokenLimit,
+                  remainingTokens,
+                });
+              }
+            }
+          : undefined;
         const choices = await propose(
           run,
           trip,
@@ -378,7 +439,7 @@ export async function plannerRoutes(
       action !== "manual-options"
     )
       return fail(404, "ROUTE");
-    trace = traceStage(req, reply, run, action);
+    trace = traceStage(req, reply, run, action, options.observability);
     const saved = group.saved.find((s) => s.draft === key);
     if (saved && action === "save") {
       trace.replayed = true;

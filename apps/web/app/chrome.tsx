@@ -46,6 +46,7 @@ export function SiteFooter() {
           Open-Meteo
         </a>
         <Link href="/nguon-anh">Tác giả ảnh</Link>
+        <Link href="/cong-dong">Cộng đồng</Link>
         <span className="footer-version" data-commit={version.commit}>
           Build {version.shortCommit}
         </span>

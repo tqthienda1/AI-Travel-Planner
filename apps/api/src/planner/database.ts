@@ -5,6 +5,7 @@ import { parseEnv } from "node:util";
 import postgres from "postgres";
 import { updateVisits, type Visit, type VisitRequest } from "./visits.js";
 import type { Stop } from "./catalog.js";
+import { community, createCommunity } from "./community.js";
 import type { StopReport, SavedRun } from "@ai-travel-planner/shared";
 
 export type Member = { member: string; cap: number | null; interests: string[] };
@@ -98,6 +99,7 @@ export async function openDatabase(url: string) {
         plan jsonb not null, saved_at timestamptz not null default now()
       )`;
       await tx`create index if not exists planner_saved_by_group on planner_saved(invite,saved_at)`;
+      await createCommunity(tx);
       await tx`create table if not exists planner_stop_reports (
         id uuid not null unique, draft uuid not null references planner_saved(draft) on delete cascade,
         version integer not null, place text not null, reason text not null,
@@ -112,6 +114,26 @@ export async function openDatabase(url: string) {
       if (!checks.some((c) => c.conname === "planner_stop_reports_reason_check"))
         await tx`alter table planner_stop_reports add constraint planner_stop_reports_reason_check
           check(reason in ('closed','wrong_price','too_far','poor_fit'))`;
+      await tx`create table if not exists planner_telemetry (
+        id bigserial primary key,
+        run_id uuid not null,
+        event text not null,
+        recorded_at timestamptz not null default now(),
+        payload jsonb not null
+      )`;
+      await tx`create index if not exists planner_telemetry_by_time on planner_telemetry(recorded_at desc)`;
+      await tx`create index if not exists planner_telemetry_by_run on planner_telemetry(run_id, id asc)`;
+      await tx`create table if not exists planner_alerts (
+        id uuid primary key,
+        run_id uuid,
+        rule text not null,
+        severity text not null check (severity in ('warning','critical')),
+        fired_at timestamptz not null default now(),
+        threshold text not null,
+        observed text not null,
+        message text not null
+      )`;
+      await tx`create index if not exists planner_alerts_by_time on planner_alerts(fired_at desc)`;
     });
   } catch (error) {
     await sql.end();
@@ -172,6 +194,8 @@ export async function openDatabase(url: string) {
       return account;
     },
     logout: (digest: string) => sql`delete from planner_sessions where digest=${digest}`,
+    community: (account: string, input: Parameters<typeof community>[2]) =>
+      community(sql, account, input),
     // No locks or open transactions while SMTP is in flight. Order by request,
     // so a slow completion cannot replace a newer success or undo a reset.
     async prepareDelivery(email: string, purpose: Purpose) {
@@ -350,6 +374,72 @@ export async function openDatabase(url: string) {
         await tx`update planner_members set cap=${user.cap},interests=${tx.array(user.interests, 25)} where account_id=${session.account_id} and invite=${group.invite}`;
         return true;
       });
+    },
+    async recordTelemetry(records: { runId: string; event: string; timestampMs: number }[]) {
+      if (!records.length) return;
+      await sql.begin(async (tx) => {
+        for (const record of records) {
+          await tx`insert into planner_telemetry(run_id, event, recorded_at, payload)
+            values(${record.runId}, ${record.event}, ${new Date(record.timestampMs).toISOString()}, ${tx.json(record)})`;
+        }
+      });
+    },
+    async listTelemetrySince(sinceIso?: string) {
+      const rows = sinceIso
+        ? await sql<{ payload: Record<string, unknown> }[]>`
+            select payload from planner_telemetry where recorded_at >= ${sinceIso} order by id asc`
+        : await sql<{ payload: Record<string, unknown> }[]>`
+            select payload from planner_telemetry order by id asc limit 10000`;
+      return rows.map((row) => row.payload);
+    },
+    async getRunTelemetry(runId: string) {
+      const rows = await sql<{ payload: Record<string, unknown> }[]>`
+        select payload from planner_telemetry where run_id = ${runId} order by id asc`;
+      return rows.map((row) => row.payload);
+    },
+    async recordAlert(alert: {
+      id: string;
+      runId: string | null;
+      rule: string;
+      severity: "warning" | "critical";
+      firedAt: string;
+      threshold: string;
+      observed: string;
+      message: string;
+    }) {
+      await sql`insert into planner_alerts(id, run_id, rule, severity, fired_at, threshold, observed, message)
+        values(${alert.id}, ${alert.runId}, ${alert.rule}, ${alert.severity}, ${alert.firedAt}, ${alert.threshold}, ${alert.observed}, ${alert.message})
+        on conflict (id) do nothing`;
+    },
+    async listAlerts(limit = 50, runId?: string) {
+      const safeLimit = Math.min(Math.max(1, Math.trunc(limit)), 200);
+      return runId
+        ? sql<
+            {
+              id: string;
+              runId: string | null;
+              rule: string;
+              severity: "warning" | "critical";
+              firedAt: string;
+              threshold: string;
+              observed: string;
+              message: string;
+            }[]
+          >`select id, run_id as "runId", rule, severity, fired_at::text as "firedAt", threshold, observed, message
+            from planner_alerts where run_id = ${runId} order by fired_at desc limit ${safeLimit}`
+        : sql<
+            {
+              id: string;
+              runId: string | null;
+              rule: string;
+              severity: "warning" | "critical";
+              firedAt: string;
+              threshold: string;
+              observed: string;
+              message: string;
+            }[]
+          >`select id, run_id as "runId", rule, severity, fired_at::text as "firedAt", threshold, observed, message
+            from planner_alerts order by fired_at desc limit ${safeLimit}`;
     },
   };
 }
