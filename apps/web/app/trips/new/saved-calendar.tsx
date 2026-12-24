@@ -1,11 +1,13 @@
 "use client";
 import { useMemo, useState } from "react";
 import { Icon } from "../../ui-icon";
+import type { OpenReports } from "./stop-reports";
 
 type Stop = { id: string; start: string; end: string; items: string[] };
 export type SavedPlan = {
   draft: string;
   version?: number;
+  runId?: string;
   name?: string;
   date: string;
   stops: Stop[];
@@ -49,7 +51,12 @@ export function LegTime({
   );
 }
 
-export function SavedStops({ plan, places }: { plan: SavedPlan; places: PlaceRef[] }) {
+export function SavedStops({
+  plan,
+  places,
+  onReports,
+  busy = false,
+}: { plan: SavedPlan; places: PlaceRef[]; onReports?: OpenReports; busy?: boolean }) {
   return (
     <ol className="saved-stops">
       {plan.stops.map((stop, index) => {
@@ -66,6 +73,25 @@ export function SavedStops({ plan, places }: { plan: SavedPlan; places: PlaceRef
               <a href={`/dia-diem/${stop.id}`} target="_blank" rel="noreferrer">
                 {places.find((place) => place.id === stop.id)?.name ?? stop.id}
               </a>
+              {onReports && (
+                <button
+                  type="button"
+                  className="link-btn report-stop"
+                  disabled={busy}
+                  aria-haspopup="dialog"
+                  aria-label={`Báo lỗi tại ${places.find((p) => p.id === stop.id)?.name ?? stop.id}`}
+                  onClick={() =>
+                    onReports({
+                      kind: "new",
+                      draft: plan.draft,
+                      version: plan.version ?? 0,
+                      place: stop.id,
+                    })
+                  }
+                >
+                  Báo lỗi
+                </button>
+              )}
             </div>
           </li>
         );
@@ -108,6 +134,7 @@ type Props = {
   owner: boolean;
   busy: boolean;
   onEdit: (plan: SavedPlan) => void;
+  onReports: OpenReports;
   initialSelection?: string | undefined;
   onPlanDate: (isoDate: string) => void;
 };
@@ -120,6 +147,7 @@ export function SavedCalendar({
   initialSelection,
   busy,
   onEdit,
+  onReports,
 }: Props) {
   const today = useMemo(() => todayIso(), []);
   const byDate = useMemo(() => {
@@ -240,6 +268,15 @@ export function SavedCalendar({
           <span>{displayed.length} lịch</span>
         </div>
 
+        <button
+          type="button"
+          className="link-btn"
+          aria-haspopup="dialog"
+          disabled={busy}
+          onClick={() => onReports({ kind: "list" })}
+        >
+          Báo cáo của nhóm
+        </button>
         {displayed.length === 0 ? (
           <div className="cal-empty">
             <p>{selectedDate ? "Chưa có lịch cho ngày này." : "Nhóm chưa lưu lịch nào."}</p>
@@ -264,7 +301,20 @@ export function SavedCalendar({
                   </div>
                   <strong>{money(plan.total)}</strong>
                 </div>
-                <SavedStops plan={plan} places={places} />
+                <SavedStops plan={plan} places={places} onReports={onReports} busy={busy} />
+                {plan.runId && (
+                  <button
+                    type="button"
+                    className="link-btn"
+                    aria-haspopup="dialog"
+                    disabled={busy}
+                    onClick={() => {
+                      if (plan.runId) onReports({ kind: "log", runId: plan.runId });
+                    }}
+                  >
+                    Nhật ký lượt chạy
+                  </button>
+                )}
                 <small>
                   {plan.perPerson.map((v, i) => `Người ${i + 1}: ${money(v)}`).join(" · ")}
                 </small>

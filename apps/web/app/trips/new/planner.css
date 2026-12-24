@@ -1337,6 +1337,67 @@
 .saved-visit {
   display: flex;
   gap: 12px;
+  align-items: baseline;
+}
+.report-stop {
+  margin-left: auto;
+  flex-shrink: 0;
+  min-height: 32px;
+}
+.report-dialog .link-btn {
+  justify-self: start;
+}
+.report-dialog .saved[data-recent="true"] {
+  border-top-color: var(--accent);
+}
+.report-dialog .stop-reasons,
+.run-details {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.report-dialog .stop-reasons {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+.stop-reasons legend {
+  margin-bottom: 12px;
+}
+.planner .stop-reasons label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.stop-reasons label:has(:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.planner .stop-reasons input[type="radio"] {
+  appearance: auto;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  accent-color: var(--accent);
+  margin: 0;
+  padding: 0;
+}
+.report-dialog code {
+  overflow-wrap: anywhere;
+}
+.run-details summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.run-details ol {
+  padding-inline-start: 22px;
+}
+.run-details li {
+  margin-block: 6px;
 }
 .planner .leg-time,
 .leg-time span {
