@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-70 · PA5 release version SHA, ACCESS.md hygiene and rollback prep · 24 December 2026
+
+**Tool.** Antigravity assistant with local Fastify/Vitest tests and Next.js build checks (no live deployment, tag push, or live account edits).
+
+**Changed.** Added `ACCESS.md` to [.gitignore](.gitignore), blank `APP_COMMIT_SHA` and `RENDER_GIT_COMMIT` to [.env.example](.env.example), `resolveVersion()` in [version.ts](apps/api/src/version.ts), `GET /version` in [app.ts](apps/api/src/app.ts), non-secret commit forwarding in [web-environment.ts](apps/api/src/web-environment.ts), web version helper/proxy/rewrite/footer display in [chrome.tsx](apps/web/app/chrome.tsx), and release/rollback documentation in [deployment.md](docs/deployment.md) and [KAN-70.md](docs/PA5/KAN-70.md).
+
+**Rejected.** Kept `GET /health` unchanged so existing smoke tests stay exact; avoided forwarding any database, mail, model, or observability secrets into Next.js; stopped short of tagging `pa5`, deploying to Render, or creating live `ACCESS.md` credentials pending user release authorization and teammate branch integration.
+
 ## KAN-71 · Report dialog review · 24 December 2026
 
 **Tool.** Codex with React rendering, simulated dialog events and disposable PostgreSQL 17.

@@ -37,3 +37,11 @@ For local rehearsal, use the [test database](accounts.md#integration-test) file 
 - Sign in with the first account and open the trip page. Share its invitation privately with the other three profiles. Each new sign-in starts in the account's own group. Open the owner's invitation and accept it to return to the shared group.
 - Check four members, set individual caps, request a plan, confirm the selection and review the schedule. Verify privacy before Save and group visibility after Save. Restart the service and check the saved plan again.
 - Send the URL and individual credentials only through an approved private channel. Record the tested revision, date and redacted results. Keep passwords, invitation links and tokens out of Git, Jira and the recording.
+
+## PA5 release, version verification and rollback
+
+See [KAN-70 release runbook](PA5/KAN-70.md) for:
+- Environment matrix (local dev, CI/test, Render Free + Neon Free PostgreSQL 17 production).
+- Verifying the deployed SHA via `GET /version` and the footer `Build <short>` indicator against `git rev-parse pa5^{commit}`.
+- Preparing the gitignored `ACCESS.md` (two member accounts, one business account, one admin account, and one read-only observability access key) outside Git before ZIP packaging.
+- Step-by-step rollback procedure (compatibility check, pinned SHA redeploy, post-rollback verification).

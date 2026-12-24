@@ -5,6 +5,7 @@ import { plannerRoutes } from "./planner/routes.js";
 import type { SendMail } from "./planner/mail.js";
 import { registerPlansSavePlugin } from "./plans-save/route.js";
 import type { PlansSaveRuntimeOptions } from "./plans-save/types.js";
+import { resolveVersion } from "./version.js";
 
 export interface BuildAppOptions {
   trustedProxyIp?: string | undefined;
@@ -27,6 +28,11 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
       status: "ok",
       service: "ai-travel-planner-api",
     };
+  });
+
+  app.get("/version", async (_request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    return resolveVersion();
   });
 
   app.register(registerPlansSavePlugin, options.plansSave ?? {});

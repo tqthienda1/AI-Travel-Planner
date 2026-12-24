@@ -12,6 +12,7 @@ coverage/
 
 # Environment & secrets
 marking.env
+ACCESS.md
 .env
 .env.*
 !.env.example
