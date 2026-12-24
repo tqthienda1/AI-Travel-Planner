@@ -1,5 +1,6 @@
 import {
   catalog,
+  candidates,
   clock,
   menu,
   minutes,
@@ -74,7 +75,7 @@ export function retimeStops(trip: Trip, stops: Stop[], rain: Forecast): Stop[] |
 // Keep those exact values server-side for the confirmed route.
 export function search(origin: string) {
   return new Map(
-    [...catalog.values()].map((place) => [
+    candidates.map((place) => [
       place.id,
       {
         place,
