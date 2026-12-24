@@ -4,6 +4,8 @@ On 24 December 2026 (ICT), [the public museum page](https://ai-travel-planner-pa
 
 ## Local evidence
 
+On 24 December 2026, Chromium signed in through the production Next.js build on loopback with Fastify and PostgreSQL 17. The history interest stayed selected after a page reload. The browser opened the museum through a combined discovery query. A direct three-star request returned HTTP 403 before check-in. After [adding the museum to the wish list](66-wish.png), the traveler checked in and submitted each integer rating from one through five. The [detail page](66-review.png) and [visited map](66-journal.png) show the final rating and OpenStreetMap marker. These captures use a synthetic account.
+
 - [Discovery](../../apps/web/tests/discovery.test.ts) combines museum, Quận 3, price level 2 and 10:00 local time. The [hours suite](../../apps/web/tests/places.test.ts) covers lunch breaks, overnight hours and holiday closures. Place details include description, credited photo, OpenStreetMap, menu prices and daily windows. The footer credits OpenStreetMap, Wikimedia and Open-Meteo.
 - [API tests](../../apps/api/tests/visits.test.ts) exercise 150 complete candidates, unknown venues, wish lists, independent sessions, a forbidden pre-visit review and integer stars 1 through 5. The [eligibility test](../../apps/api/tests/candidate-eligibility.test.ts) retains incomplete source records while excluding them from prompts and suggestions.
 - In disposable PostgreSQL 17, a verified fixture received a rejection before check-in, then stored a five-star review. A new connection returned five stars for the same account.
