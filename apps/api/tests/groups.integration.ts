@@ -94,6 +94,14 @@ test("four verified members keep their caps and shared budget across rejoin and 
     assert.equal(initial.version, 1);
     const guest = guests[0];
     assert.ok(guest);
+    const reportBody = { draft, version: 1, place: "p001", reason: "wrong_price" };
+    const [report, repeated] = await Promise.all([
+      guest("report-stop", reportBody),
+      owner("report-stop", reportBody),
+    ]);
+    assert.deepEqual(report, repeated);
+    assert.ok(report.runId);
+    assert.equal(report.runId, initial.runId);
     const edit = await guest("edit-open", { draft });
     assert.equal(edit.version, 1);
     const race = await Promise.all(
@@ -117,6 +125,10 @@ test("four verified members keep their caps and shared budget across rejoin and 
     for (const post of clients) {
       const state = await post("state");
       assert.deepEqual(state.saved, [winner]);
+      assert.deepEqual(await post("stop-reports"), [report]);
+      const log = await post("run-log", { runId: report.runId });
+      assert.equal(log.run.runId, initial.runId);
+      assert.deepEqual(log.reports, [report]);
       assert.equal(state.budget, trip.budget);
       assert.equal(state.members.length, 4);
       for (const row of state.members) {
