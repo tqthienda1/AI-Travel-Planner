@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
 import postgres from "postgres";
+import { updateVisits, type Visit, type VisitRequest } from "./visits.js";
 import type { Stop } from "./catalog.js";
 import type { StopReport, SavedRun } from "@ai-travel-planner/shared";
 
@@ -61,6 +62,7 @@ export async function openDatabase(url: string) {
         created_at timestamptz not null default now()
       )`;
       await tx`alter table planner_accounts add column if not exists verified_at timestamptz`;
+      await tx`alter table planner_accounts add column if not exists visits jsonb not null default '[]'`;
       await tx`create sequence if not exists planner_mail_sequence`;
       await tx`alter table planner_accounts add column if not exists mail_floor bigint not null default 0`;
       await tx`create table if not exists planner_email_tokens (
@@ -117,6 +119,19 @@ export async function openDatabase(url: string) {
   }
   return {
     close: () => sql.end(),
+    async visits(digest: string, request: VisitRequest) {
+      return sql.begin(async (tx) => {
+        const [account] = await tx<
+          { id: string; visits: Visit[] }[]
+        >`select a.id,a.visits from planner_accounts a join planner_sessions s on s.account_id=a.id
+          where s.digest=${digest} and s.expires_at>now() and a.verified_at is not null for update of a`;
+        if (!account) return null;
+        const next = updateVisits(account.visits, request);
+        if (next && "place" in request)
+          await tx`update planner_accounts set visits=${tx.json(next)} where id=${account.id}`;
+        return next;
+      });
+    },
     async credentials(email: string) {
       const [row] = await sql<
         { password_hash: string }[]

@@ -25,6 +25,7 @@ import { openDatabase, type Member, type Group } from "./database.js";
 import { sessionKey, authRoutes } from "./auth.js";
 import type { SendMail } from "./mail.js";
 import { ExpiringMap } from "./limits.js";
+import { visitRequest, updateVisits, type Visit } from "./visits.js";
 type Draft = {
   key: string;
   trip: Trip;
@@ -119,6 +120,7 @@ export async function plannerRoutes(
   app.addHook("onClose", async () => clearInterval(cleanup));
   const sessions = new Map<string, Session>();
   const groups = new Map<string, Group>();
+  const visits = new Map<string, Visit[]>();
   const groq = configureGroq();
   async function identify(req: FastifyRequest): Promise<Session | "UNVERIFIED" | undefined> {
     if (db) {
@@ -192,6 +194,16 @@ export async function plannerRoutes(
     if (session === "UNVERIFIED") return fail(403, session);
     const { group, user } = session;
     if (action === "state" || action === "home") return state(session);
+    if (action === "visits") {
+      const parsed = visitRequest.safeParse(req.body);
+      if (!parsed.success) return fail(400, "INPUT");
+      const rows = db
+        ? await db.visits(token, parsed.data)
+        : updateVisits(visits.get(user.member) ?? [], parsed.data);
+      if (!rows) return fail(403, "CHECK_IN");
+      if (!db) visits.set(user.member, rows);
+      return rows;
+    }
     if (action === "report-stop" || action === "stop-reports" || action === "run-log")
       return stopReports(action, req, reply, group, token, db);
     if (action === "cap") {
