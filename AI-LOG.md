@@ -1,5 +1,11 @@
 # AI assistance log
 
+## KAN-75 · PA5 release dossier, self-assessment and submission archive · 24 December 2026
+
+**Tool.** Antigravity assistant integrated Thịnh's draft PR #53 with `main` (`4075093`), finalized [PA5.md](PA5.md) and [SELF_ASSESSMENT_REPORT.md](SELF_ASSESSMENT_REPORT.md) with live C1–C6 evidence and the team's Google Drive walkthrough folder link, verified checks, tagged `pa5`, and packaged the submission ZIP (with gitignored `ACCESS.md` copied only into the staged archive).
+
+**Rejected.** Avoided claiming `15/15` on C4 because the measured median ratio (`0.730797`) exceeds the `0.5` target (claimed `12/15`); kept `ACCESS.md` outside Git and excluded `node_modules`, `.next`, and local `.env` files from the ZIP.
+
 ## KAN-74 · PA5 synthesis, live deployment checks and measured model cost · 24 December 2026
 
 **Tools & scope.** Synthesized across PA5 milestones using Antigravity assistant (observability, release prep, Render CLI/API verification), OpenAI Codex (manual mode, shared edits, stop reports, visits, community, C4 measurement kit, C5 post-mortem), GitHub Actions (`CI` + live Groq `Eval`), and Render Free + Neon PostgreSQL 17.
@@ -127,6 +133,10 @@ Codex implemented account aliases, an opt-in interest matcher, posts and ad mode
 **Changed.** Added manual selection, private confirmation, menu and time editing through the existing schedule editor, and server-side run timing and edit counts. The [development evidence](docs/evidence/KAN-65.md) records the initial failures and the accepted and rejected Save requests.
 
 **Rejected.** A separate client-side cost calculation would disagree with server caps and the final validator. Both modes use the existing backend. Biome flagged the assistant's status paragraph in the picker, so the empty result now uses a native output element. Browser drag gestures and production timing still require verification.
+
+## PA5 KAN-75 · Submission review
+
+Codex reconciled Jira ownership with the local release tree, checked the public museum and queried the remote tag. The draft records separate branch evidence and release dependencies. We rejected using a prior milestone score, a guessed deployment SHA or an unverified video link. [Remaining checks](docs/PA5/submission.md).
 
 ## KAN-62 · PA4 report scope · 19 December 2026
 
