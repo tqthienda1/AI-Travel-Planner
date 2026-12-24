@@ -52,9 +52,21 @@ Before submitting the ZIP:
    - Verify sign-in, place search, group load, and Save succeed without error.
    - Record the rollback timestamp (UTC+7), previous SHA, target SHA, reason, and verification outcome in the incident/release log.
 
-## Pending release steps (requires approval & live access)
+## Live deployment verification (24 December 2026 ICT)
 
-- Merge approved PA5 branches (`KAN-64`, `KAN-66`, `KAN-67`, `KAN-69`, `KAN-70`, `KAN-72`, `KAN-73`, `KAN-75`) into `main`.
-- Push tag `pa5` and deploy exact SHA to Render Free with public HTTPS.
-- Provision and verify the four grading role accounts and read-only observability access in gitignored `ACCESS.md`.
-- Notify Long (`KAN-76`) to record the continuous ≤12-minute walkthrough on the exact deployed `pa5` SHA.
+- **Render deploy**: `dep-dcmiodoae00c73dhkbcg` (`live`) running commit [`f2f20d6883c44995ac8aba318c56ecb0a95cc998`](https://github.com/tqthienda1/AI-Travel-Planner/commit/f2f20d6883c44995ac8aba318c56ecb0a95cc998) at `https://ai-travel-planner-pa3-hcmus.onrender.com`.
+- **`GET /version` check**: HTTP `200`, returned `{ "service": "ai-travel-planner-api", "commit": "f2f20d6883c44995ac8aba318c56ecb0a95cc998", "shortCommit": "f2f20d6" }`.
+- **Observability env**: `OBSERVABILITY_TOKEN` (random 48-hex key, private) and `OBSERVABILITY_COST_CEILING_USD=0` configured on Render. Auth checks returned `401` (no auth), `403` (wrong key), and `200` (valid key).
+- **Four dedicated grading accounts provisioned and verified over HTTPS** (credentials stored exclusively in gitignored `ACCESS.md`, verified with `git check-ignore -v ACCESS.md`):
+  - `member1` (`traveler`, group owner): HTTP `200`, verified, 2 members in shared group.
+  - `member2` (`traveler`, group member): HTTP `200`, verified, joined `member1`'s group (`sameGroup: true`).
+  - `business` (`business` role in `community_profiles`): HTTP `200`, verified.
+  - `admin` (`admin` role in `community_profiles`): HTTP `200`, verified.
+
+## Pending final release steps
+
+- Update and merge PR #53 (`KAN-75`) once Long provides the stable walkthrough video URL (`KAN-76`).
+- Approve pushing annotated tag `pa5` on the final merged commit and redeploying that exact SHA on Render.
+- Record the continuous ≤12-minute walkthrough on the deployed `pa5` SHA (`KAN-76`).
+- Package submission ZIP (including `.git` and gitignored `ACCESS.md`) and submit on Classroom (`KAN-75`).
+- Monitor `pa5` SHA stability from 25 December through 31 December 2026 22:00 ICT (`KAN-77`).
