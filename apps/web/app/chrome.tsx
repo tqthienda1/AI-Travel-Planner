@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { resolveWebVersion } from "../lib/version";
 import { Icon } from "./ui-icon";
 import { AccountButton } from "./account";
+import { FooterVersion } from "./footer-version";
 
 export function SiteHeader() {
   return (
@@ -25,7 +25,6 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
-  const version = resolveWebVersion();
   return (
     <footer className="shell footer">
       <div className="footer-brand">
@@ -47,9 +46,7 @@ export function SiteFooter() {
         </a>
         <Link href="/nguon-anh">Tác giả ảnh</Link>
         <Link href="/cong-dong">Cộng đồng</Link>
-        <span className="footer-version" data-commit={version.commit}>
-          Build {version.shortCommit}
-        </span>
+        <FooterVersion />
       </div>
     </footer>
   );
