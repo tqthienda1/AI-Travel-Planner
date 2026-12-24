@@ -1,5 +1,11 @@
 # AI assistance log
 
+## KAN-75 · PA5 release dossier, self-assessment and submission archive · 24 December 2026
+
+**Tool.** Antigravity assistant integrated Thịnh's draft PR #53 with `main` (`4075093`), finalized [PA5.md](PA5.md) and [SELF_ASSESSMENT_REPORT.md](SELF_ASSESSMENT_REPORT.md) with live C1–C6 evidence and the team's Google Drive walkthrough folder link, verified checks, tagged `pa5`, and packaged the submission ZIP (with gitignored `ACCESS.md` copied only into the staged archive).
+
+**Rejected.** Avoided claiming `15/15` on C4 because the measured median ratio (`0.730797`) exceeds the `0.5` target (claimed `12/15`); kept `ACCESS.md` outside Git and excluded `node_modules`, `.next`, and local `.env` files from the ZIP.
+
 ## KAN-74 · PA5 synthesis, live deployment checks and measured model cost · 24 December 2026
 
 **Tools & scope.** Synthesized across PA5 milestones using Antigravity assistant (observability, release prep, Render CLI/API verification), OpenAI Codex (manual mode, shared edits, stop reports, visits, community, C4 measurement kit, C5 post-mortem), GitHub Actions (`CI` + live Groq `Eval`), and Render Free + Neon PostgreSQL 17.
