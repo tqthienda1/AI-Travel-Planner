@@ -8,6 +8,22 @@
 
 **Rejected.** Kept `GET /health` unchanged so existing smoke tests stay exact; avoided forwarding any database, mail, model, or observability secrets into Next.js; stopped short of tagging `pa5`, deploying to Render, or creating live `ACCESS.md` credentials pending user release authorization and teammate branch integration.
 
+## KAN-73 · Human deployment measurements · 24 December 2026
+
+**Tool.** Codex used Node.js and the [measurement functions](scripts/pa5/study.mjs) to check the tester's 20 run IDs against 70 original system events. The tester performed the runs on the deployment.
+
+**Changed.** Replaced the preparation protocol with the [paired results, reproduction steps and original events](docs/manual-vs-agent.md). Matched every Save time to the supplied results, checked confirmations and Groq rankings, and calculated the median from unrounded per-request ratios.
+
+**Rejected.** The 39.71% aggregate saving cannot decide the half-time target. The paired median was 0.730797. The [c07 trace](docs/manual-vs-agent.md#why-agent-took-longer-on-c07) also rules out attributing the entire delay to generation. Of the 6.324 extra seconds, 5.979 came after confirmation.
+
+## KAN-73 · Measurement preparation · 24 December 2026
+
+**Tool.** Codex with local Fastify, Vitest and a mock ranking provider. The [ten requests](scripts/pa5/requests.json) were authored for the group. At this stage the protocol contained no human results.
+
+**Changed.** Built a local measurement runner with alternating modes, prefilled links, per-request prior exposure, run IDs, raw log import and an English report export. The [tests](apps/api/tests/pa5-measurement.test.ts) exercise local feasibility, trace parsing, replay rejection and the median threshold. The offline feasibility test reuses stops to establish that each request can be saved. Its timings are excluded.
+
+**Rejected.** The initial parser accepted an inconsistent confirmation marked HTTP 422 with a successful outcome. The regression at `bd787a8` exposed it. The parser now requires a successful HTTP status, valid outcome and validation, and no warning or errors. Only a human on the deployment can supply the real comparison.
+
 ## KAN-67 · Read-only observability dashboard, SLOs and alert engine · 24 December 2026
 
 **Tool.** Antigravity assistant with local Fastify/Vitest tests and Next.js build checks (no live model calls or paid services).
