@@ -11,7 +11,7 @@ import { api, explain, PlannerError } from "./planner-api";
 
 type Target =
   | { kind: "new"; draft: string; version: number; place: string }
-  | { kind: "list" }
+  | { kind: "list"; submitted?: StopReport }
   | { kind: "log"; runId: string };
 export type OpenReports = (target: Target) => void;
 type Log = { run: SavedRun; reports: StopReport[] };
@@ -73,15 +73,24 @@ export function ReportDialog({
   initial,
   places,
   onClose,
-}: { initial: Target; places: { id: string; name: string }[]; onClose: () => void }) {
+}: {
+  initial: Target;
+  places: { id: string; name: string }[];
+  onClose: (refresh: boolean) => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const [target, setTarget] = useState(initial);
   const [reason, setReason] = useState<StopReason>();
   const [reports, setReports] = useState<StopReport[]>([]);
   const [log, setLog] = useState<SavedRun>();
-  const [submitted, setSubmitted] = useState<StopReport>();
+  const submitted = target.kind === "list" ? target.submitted : undefined;
+  const [refreshOnClose, setRefreshOnClose] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const sending = busy && target.kind === "new";
+  function close() {
+    if (!sending) onClose(refreshOnClose);
+  }
   const name = (id: string) => places.find((p) => p.id === id)?.name ?? id;
   useEffect(() => {
     const dialog = ref.current;
@@ -120,7 +129,7 @@ export function ReportDialog({
     };
   }, [target]);
   async function send() {
-    if (target.kind !== "new" || !reason || busy) return;
+    if (target.kind !== "new" || !reason || busy || refreshOnClose) return;
     setBusy(true);
     setError("");
     try {
@@ -130,10 +139,19 @@ export function ReportDialog({
         place: target.place,
         reason,
       });
-      setSubmitted(result);
-      setTarget({ kind: "list" });
+      setTarget({ kind: "list", submitted: result });
     } catch (e) {
-      setError(failure(e));
+      if (
+        e instanceof PlannerError &&
+        (e.codes.includes("REPORT_STALE") || e.codes.includes("PRIVATE"))
+      ) {
+        setRefreshOnClose(true);
+      }
+      setError(
+        e instanceof PlannerError && e.codes.includes("PRIVATE")
+          ? "Bạn không còn quyền báo lỗi cho lịch này. Hãy tải lại nhóm hiện tại."
+          : failure(e),
+      );
     } finally {
       setBusy(false);
     }
@@ -143,7 +161,13 @@ export function ReportDialog({
       className="planner-dialog report-dialog"
       ref={ref}
       aria-labelledby="report-title"
-      onCancel={onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && e.button === 0) close();
+      }}
     >
       <div className="dialog-body">
         <div className="dialog-top">
@@ -154,14 +178,20 @@ export function ReportDialog({
                 ? "Nhật ký lượt chạy"
                 : "Báo cáo của nhóm"}
           </h2>
-          <button type="button" className="dialog-close" aria-label="Đóng" onClick={onClose}>
+          <button
+            type="button"
+            className="dialog-close"
+            aria-label="Đóng"
+            disabled={sending}
+            onClick={close}
+          >
             <Icon name="close" />
           </button>
         </div>
         {target.kind === "new" ? (
           <>
             <strong>{name(target.place)}</strong>
-            <fieldset className="stop-reasons" disabled={busy}>
+            <fieldset className="stop-reasons" disabled={busy || refreshOnClose}>
               <legend>Điểm dừng có vấn đề gì?</legend>
               {stopReasons.map((value) => (
                 <label key={value}>
@@ -180,10 +210,10 @@ export function ReportDialog({
             <button
               type="button"
               className="button button-dark"
-              disabled={busy || !reason}
-              onClick={send}
+              disabled={busy || (!refreshOnClose && !reason)}
+              onClick={refreshOnClose ? close : send}
             >
-              {busy ? "Đang gửi…" : "Gửi báo cáo"}
+              {refreshOnClose ? "Tải lại lịch nhóm" : busy ? "Đang gửi…" : "Gửi báo cáo"}
             </button>
           </>
         ) : (
@@ -197,9 +227,7 @@ export function ReportDialog({
                 Tất cả báo cáo của nhóm
               </button>
             )}
-            {submitted && target.kind === "list" && (
-              <output>Đã ghi nhận báo cáo tại {name(submitted.place)}.</output>
-            )}
+            {submitted && <output>Đã ghi nhận báo cáo tại {name(submitted.place)}.</output>}
             {log && (
               <>
                 <RunDetails run={log} />

@@ -55,7 +55,8 @@ export function SavedStops({
   plan,
   places,
   onReports,
-}: { plan: SavedPlan; places: PlaceRef[]; onReports?: OpenReports }) {
+  busy = false,
+}: { plan: SavedPlan; places: PlaceRef[]; onReports?: OpenReports; busy?: boolean }) {
   return (
     <ol className="saved-stops">
       {plan.stops.map((stop, index) => {
@@ -76,6 +77,7 @@ export function SavedStops({
                 <button
                   type="button"
                   className="link-btn report-stop"
+                  disabled={busy}
                   aria-haspopup="dialog"
                   aria-label={`Báo lỗi tại ${places.find((p) => p.id === stop.id)?.name ?? stop.id}`}
                   onClick={() =>
@@ -270,6 +272,7 @@ export function SavedCalendar({
           type="button"
           className="link-btn"
           aria-haspopup="dialog"
+          disabled={busy}
           onClick={() => onReports({ kind: "list" })}
         >
           Báo cáo của nhóm
@@ -298,12 +301,13 @@ export function SavedCalendar({
                   </div>
                   <strong>{money(plan.total)}</strong>
                 </div>
-                <SavedStops plan={plan} places={places} onReports={onReports} />
+                <SavedStops plan={plan} places={places} onReports={onReports} busy={busy} />
                 {plan.runId && (
                   <button
                     type="button"
                     className="link-btn"
                     aria-haspopup="dialog"
+                    disabled={busy}
                     onClick={() => {
                       if (plan.runId) onReports({ kind: "log", runId: plan.runId });
                     }}

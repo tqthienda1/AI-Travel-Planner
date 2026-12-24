@@ -287,6 +287,7 @@ export function PlanFlow({
   }
 
   function reset() {
+    setReportTarget(undefined);
     setCalendarDate(undefined);
     setSecondsLeft(0);
     setReview(undefined);
@@ -647,6 +648,7 @@ export function PlanFlow({
             onEdit={(plan) =>
               perform("edit-open", async () => {
                 const initial = await api<EditSession>("edit-open", { draft: plan.draft });
+                setReportTarget(undefined);
                 setEditing({ plan, initial });
                 focusTop();
               })
@@ -663,6 +665,7 @@ export function PlanFlow({
           {stepper}
           <h2>Đã lưu lịch trình</h2>
           <p>Đã chia sẻ với nhóm.</p>
+          {error && !modal && <p role="alert">{error}</p>}
           <article className="saved">
             <div className="saved-head">
               <div>
@@ -671,12 +674,13 @@ export function PlanFlow({
               </div>
               <strong>{money(shared.total)}</strong>
             </div>
-            <SavedStops plan={shared} places={places} onReports={setReportTarget} />
+            <SavedStops plan={shared} places={places} onReports={setReportTarget} busy={busy} />
             {shared.runId && (
               <button
                 type="button"
                 className="link-btn"
                 aria-haspopup="dialog"
+                disabled={busy}
                 onClick={() => {
                   if (shared.runId) setReportTarget({ kind: "log", runId: shared.runId });
                 }}
@@ -1392,7 +1396,10 @@ export function PlanFlow({
         <ReportDialog
           initial={reportTarget}
           places={places}
-          onClose={() => setReportTarget(undefined)}
+          onClose={(refresh) => {
+            setReportTarget(undefined);
+            if (refresh) void perform("refresh", loadGroup);
+          }}
         />
       )}
       <dialog

@@ -102,6 +102,14 @@ export async function openDatabase(url: string) {
         reported_at timestamptz not null,
         primary key(draft,version,place,reason)
       )`;
+      // Also upgrade tables created before these checks were introduced.
+      const checks = await tx<{ conname: string }[]>`select conname from pg_constraint
+        where conrelid='planner_stop_reports'::regclass and contype='c'`;
+      if (!checks.some((c) => c.conname === "planner_stop_reports_version_check"))
+        await tx`alter table planner_stop_reports add constraint planner_stop_reports_version_check check(version>=0)`;
+      if (!checks.some((c) => c.conname === "planner_stop_reports_reason_check"))
+        await tx`alter table planner_stop_reports add constraint planner_stop_reports_reason_check
+          check(reason in ('closed','wrong_price','too_far','poor_fit'))`;
     });
   } catch (error) {
     await sql.end();
@@ -246,11 +254,9 @@ export async function openDatabase(url: string) {
           await tx`select p.plan from planner_saved p join planner_sessions s on s.invite=p.invite
           where s.digest=${digest} and s.expires_at>now() and p.invite=${invite} and p.draft=${entry.draft}
           for share of s,p`;
-        if (
-          !current ||
-          (current.plan.constraints ? (current.plan.version ?? 0) : 0) !== entry.version
-        )
-          return;
+        if (!current) return "PRIVATE" as const;
+        if ((current.plan.constraints ? (current.plan.version ?? 0) : 0) !== entry.version)
+          return "REPORT_STALE" as const;
         const { id, draft, version, place, reason, reportedAt } = entry;
         const [inserted] =
           await tx`insert into planner_stop_reports(id,draft,version,place,reason,reported_at)
@@ -261,8 +267,8 @@ export async function openDatabase(url: string) {
           { id: string; reportedAt: Date }[]
         >`select id,reported_at as "reportedAt"
           from planner_stop_reports where draft=${draft} and version=${version} and place=${place} and reason=${reason}`;
-        if (existing)
-          return { ...entry, id: existing.id, reportedAt: existing.reportedAt.toISOString() };
+        if (!existing) throw new Error("Could not resolve duplicate stop report.");
+        return { ...entry, id: existing.id, reportedAt: existing.reportedAt.toISOString() };
       });
     },
     async load(digest: string) {

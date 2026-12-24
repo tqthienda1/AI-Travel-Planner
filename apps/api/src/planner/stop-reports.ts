@@ -58,7 +58,8 @@ export async function stopReports(
   };
   if (db) {
     const result = await db.addReport(token, group.invite, entry);
-    if (!result) return fail(409, "REPORT_STALE");
+    if (result === "PRIVATE") return fail(403, result);
+    if (result === "REPORT_STALE") return fail(409, result);
     if (result.id !== entry.id) return result;
   } else {
     group.reports ??= [];

@@ -22,6 +22,12 @@ A version mismatch returns 409 REPORT_STALE. PostgreSQL checks the active sessio
 - [PostgreSQL tests](../../apps/api/tests/groups.integration.ts) submitted the same wrong-price report concurrently from two accounts. Both received the same ID. After switching groups the guest saw an empty list and received 403 on both direct log access and submission. After rejoining, editing and restarting the API, the four accounts still saw the original report and run. Legacy fixtures returned null run IDs. All eight integration tests passed on disposable PostgreSQL 17.
 - Local React server rendering checked owner and guest calendars, one action per stop, four reason options, disabled submission before selection and no report action in the edit comparison.
 
+## Review follow-up
+
+[Calendar controls](../../apps/web/tests/report-controls.test.ts) reproduced enabled report buttons during an outstanding request at `0307af2`. The calendar and post-Save view now disable report actions while busy. Closing a stale report refreshes group state, including the selected saved plan, without resubmitting. A simulated React dialog check covered Escape and backdrop handling during a pending POST, the reload action after 409, and returning from the run log without repeating the success message. This was a local simulation.
+
+[Group integration](../../apps/api/tests/groups.integration.ts) queued a group switch ahead of a report while holding a session lock. The report now returns 403 PRIVATE and leaves the original group's report list unchanged. Version conflicts remain 409 REPORT_STALE. Direct inserts using a negative version or unsupported reason fail the database checks. All ten PostgreSQL 17 integration tests passed after the review changes.
+
 ## Public walkthrough still to verify
 
 1. Save a new group plan, then open **Lịch đã lưu** from a second account in the group.
