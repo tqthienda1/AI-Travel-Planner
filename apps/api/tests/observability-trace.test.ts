@@ -52,10 +52,19 @@ async function fixture() {
   apps.push(app);
   const events: Record<string, unknown>[] = [];
   app.addHook("onRequest", async (req) => {
-    vi.spyOn(req.log, "info").mockImplementation((entry: unknown) => {
-      if (entry && typeof entry === "object" && "event" in entry) {
-        events.push(entry as Record<string, unknown>);
-      }
+    const capture =
+      (bindings: Record<string, unknown> = {}) =>
+      (entry: unknown) => {
+        if (entry && typeof entry === "object" && "event" in entry) {
+          events.push({ ...bindings, ...(entry as Record<string, unknown>) });
+        }
+      };
+    vi.spyOn(req.log, "info").mockImplementation(capture());
+    const originalChild = req.log.child.bind(req.log);
+    vi.spyOn(req.log, "child").mockImplementation((bindings, options) => {
+      const child = originalChild(bindings, options);
+      vi.spyOn(child, "info").mockImplementation(capture(bindings as Record<string, unknown>));
+      return child;
     });
   });
   const post = (action: string, payload: object = {}, cookie = "") =>

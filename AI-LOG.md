@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-64 · Structured run-ID observability traces · 24 December 2026
+
+**Tool.** Antigravity assistant with local Fastify/Vitest tests and mocked Groq provider callbacks (no live model calls).
+
+**Changed.** Added companion structured events (`planner.tool`, `planner.model`, `planner.repair`, `planner.run_event`) with `service: "ai-travel-planner-api"` and the existing server-generated `runId`, plus `lastToolValid` schema tracking in [agent.ts](apps/api/src/planner/agent.ts), `configuredGroqModelName()` in [provider.ts](apps/api/src/planner/provider.ts), telemetry models and `ObservabilitySink` in [trace.ts](apps/api/src/planner/trace.ts), and model-call wrapping in [routes.ts](apps/api/src/planner/routes.ts). Documented the contract in [KAN-64.md](docs/PA5/KAN-64.md).
+
+**Rejected.** Avoided adding `service` to Fastify's global Pino base object or mutating `planner.trace`, `planner.ranking`, or `GroqCall` keys, because Long's `KAN-73` parser (`scripts/pa5/study.mjs`) strictly allowlists `planner.trace` and `planner.ranking` keys and `groq.test.ts` asserts exact `GroqCall` payloads. Distinguished recovered repairs from exhausted `REPAIRS` limits (`KAN-72` follow-up) without logging prompts, arguments, or PII.
+
 ## KAN-71 · Report dialog review · 24 December 2026
 
 **Tool.** Codex with React rendering, simulated dialog events and disposable PostgreSQL 17.
