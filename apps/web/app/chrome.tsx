@@ -44,6 +44,7 @@ export function SiteFooter() {
           Open-Meteo
         </a>
         <Link href="/nguon-anh">Tác giả ảnh</Link>
+        <Link href="/cong-dong">Cộng đồng</Link>
       </div>
     </footer>
   );

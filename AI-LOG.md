@@ -20,6 +20,12 @@ Codex checked three GitHub Actions run records against commit timestamps and rer
 
 **Rejected.** An initial conditional schema selection left stops typed as unknown. TypeScript caught this in routes.ts. A discriminated action schema now narrows each validated body. The design also avoids guessing missing constraints for older plans. Browser and public deployment checks remain outstanding.
 
+## PA5 KAN-69 · Community roles
+
+During browser review Codex found oversized checkboxes and untranslated interest tags, corrected both and reran four Chromium logins. With explicit approval we backed up the original two local commits outside Git and changed the URL initialization in the failing fixture commit. The implementation tree stayed identical. The full history scan passed without scanner changes. We kept the stop-report migration during integration.
+
+Codex implemented account aliases, an opt-in interest matcher, posts and ad moderation. We rejected browser-supplied roles and sending social text to the planner. Four fixture accounts passed the [PostgreSQL integration checks](docs/PA5/KAN-69.md). The scanner flagged the first test's password-free loopback URL because of its variable name. The current fixture creates a separate database per run. We kept the scanner rules intact.
+
 ## KAN-65 · Review follow-up · 24 December 2026
 
 **Tool.** Codex reproduced four failures from the review in `fc00179`. See [regression evidence](docs/evidence/KAN-65.md#review-regressions).
