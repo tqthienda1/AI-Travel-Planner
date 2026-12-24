@@ -1,5 +1,27 @@
 # AI assistance log
 
+## KAN-74 · PA5 synthesis, live deployment checks and measured model cost · 24 December 2026
+
+**Tools & scope.** Synthesized across PA5 milestones using Antigravity assistant (observability, release prep, Render CLI/API verification), OpenAI Codex (manual mode, shared edits, stop reports, visits, community, C4 measurement kit, C5 post-mortem), GitHub Actions (`CI` + live Groq `Eval`), and Render Free + Neon PostgreSQL 17.
+
+**PA5 coverage summary.**
+- **Remaining scope (C2):** F1–F2 (`KAN-66`, PR #48), F4–F7 manual mode (`KAN-65`, PR #45), F3/F8 concurrent shared edits (`KAN-68`, PR #46), F9 stop reports linked to saved run IDs (`KAN-71`, PR #47), F10 community & ad moderation (`KAN-69`, PR #50).
+- **Release & rollback (C1):** `KAN-70` (PR #54) deployed to `https://ai-travel-planner-pa3-hcmus.onrender.com` (`dep-dcmiodoae00c73dhkbcg`, commit `f2f20d6883c44995ac8aba318c56ecb0a95cc998`). Verified `GET /version`, four dedicated grading roles (`member1`, `member2` in shared group, `business`, `admin`), and gitignored `ACCESS.md`. See [KAN-70.md](docs/PA5/KAN-70.md).
+- **Observability, SLOs & alert (C3):** `KAN-64` (PR #51) and `KAN-67` (PR #52) live at `/quan-sat` (`401`/`403`/`200` auth checks, zero paid services). All three SLOs pass (`p90: 1478 ms <= 30000 ms`, `tool schema: 100% >= 99%`, `exhausted repair: 0.00% < 5%`). Live 90 s clock drill (`runId: d422b45d-658f-4990-b6d5-2dc60763c79f`) fired persisted alert `f6a21f75-5990-4fcf-a79a-5bfdd222b8f6` (`limit_stopped`, `2026-12-24T14:32:38.653Z`), matching Render log `8ff24043-ceaf-4ca6-bc51-921869bf5353` (`2026-12-24T14:32:38.659834582Z`). See [KAN-67.md](docs/PA5/KAN-67.md).
+- **Manual vs Agent (C4):** `KAN-73` (PR #55, [docs/manual-vs-agent.md](docs/manual-vs-agent.md)) recorded 10 paired human runs (20 saved plans, 70 raw events) by Ngô Bảo Long on 24 December 2026. Agent was faster on 7/10 requests; median Agent/Manual ratio was `0.730797` (above the `0.5` target), saving `116.076 s` (`39.71%`) total.
+- **Post-mortem (C5):** `KAN-72` (PR #49, [2026-12-17-ranking-repairs.md](docs/postmortem/2026-12-17-ranking-repairs.md)) documents the real 17 December ranking repair incident with CI timeline (`14m21s` recovery) and offline regression verification.
+
+**Changed / Rejected (real assistant errors caught by checks).**
+- **TypeScript narrowing (`KAN-64`):** Resetting `lastCall = undefined` before an async call caused `tsc` to narrow the post-call read to `never`; replaced with an append-only `calls: GroqCall[]` array sliced per attempt.
+- **Secret scanner false positive (`KAN-64`):** `remainingTokens: Number.isFinite(...)` matched `secret-assignment` in `scripts/scan-secrets.mjs`; extracted a spaced local binding (`const remainingTokens = ...`) instead of altering scanner rules.
+- **Client bundle conflict (`KAN-70` + `KAN-69`):** After merging `KAN-69`, `next build` failed because client page `cong-dong/page.tsx` imported `SiteFooter`, pulling `node:child_process` from `apps/web/lib/version.ts`. Extracted client component [footer-version.tsx](apps/web/app/footer-version.tsx) fetching `/version` (`b5c7549`).
+- **Dropped AI-LOG history (`KAN-64`/`KAN-70`):** Restored two `KAN-71` entries accidentally dropped during PR #49's conflict resolution when merging `main` into `KAN-64` and `KAN-70`.
+- **Rejected shortcuts:** Declined paid monitoring SaaS, declined reading `OBSERVABILITY_TOKEN` in Next.js, declined bypassing GitHub's required `eval` check when Groq returned HTTP `429 remaining 0 of 0` (waited for key rotation before merging PRs `#50`, `#51`, `#52`, `#54`), and kept `planner.trace`, `planner.ranking`, and `GroqCall` schemas unchanged for `KAN-73`.
+
+**Data sent to the model & why.** Only approved catalog place metadata (`id`, `category`, `district`, `interests`, `period`, `holidayHours`) and normalized interest tags are sent to Groq for ranking. Zero names, emails, session cookies, group invites, personal caps, spending totals, validator diagnostics, or community content enter model prompts.
+
+**Production model & measured single-plan cost (no estimates).** From live production run `1c302ade-ba2f-49b4-b5c4-04f2b0d27c8c` (`propose` → `confirm` → `save`, 2-member group, 3 stops, `330,000 VND`, `2026-12-24`): model **`openai/gpt-oss-20b`**, HTTP `200`, `855 ms`, **`1,055` prompt tokens + `282` completion tokens = `1,337` total tokens**, **`$0.00` per plan** on Groq Free (`pricingSource: "groq-free"`, remaining rate-limit window `6,708 / 8,000`).
+
 ## KAN-70 · PA5 release version SHA, ACCESS.md hygiene and rollback prep · 24 December 2026
 
 **Tool.** Antigravity assistant with local Fastify/Vitest tests and Next.js build checks (no live deployment, tag push, or live account edits).
