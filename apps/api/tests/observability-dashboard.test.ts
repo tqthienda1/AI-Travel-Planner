@@ -91,9 +91,9 @@ it("enforces read-only Bearer auth, computes 8 metrics and SLOs, fires correlate
   const manualOpen = await send("manual", { ...trip, end: "18:00" });
   const manualDraft = manualOpen.json().draft;
   const manualConfirm = await send("confirm", { draft: manualDraft, places: ["p001"] });
-  expect(await send("save", { draft: manualDraft, stops: manualConfirm.json().stops })).toMatchObject(
-    { statusCode: 200 },
-  );
+  expect(
+    await send("save", { draft: manualDraft, stops: manualConfirm.json().stops }),
+  ).toMatchObject({ statusCode: 200 });
 
   // 2. Agent saved run with 1 recovered repair and mocked usage.
   let attempt = 0;
@@ -154,16 +154,34 @@ it("enforces read-only Bearer auth, computes 8 metrics and SLOs, fires correlate
   vi.restoreAllMocks();
   vi.stubEnv("OBSERVABILITY_TOKEN", readKey);
   vi.stubEnv("OBSERVABILITY_COST_CEILING_USD", "1.00");
-  vi.spyOn(provider, "configureGroq").mockReturnValue((record) => async () => {
+  let exhaustRepairs = true;
+  vi.spyOn(provider, "configureGroq").mockReturnValue((record) => async (prompt) => {
+    if (exhaustRepairs) {
+      record?.({
+        status: 400,
+        failure: "invalid-ranking",
+        promptTokens: 0,
+        completionTokens: 0,
+        tokenLimit: 8000,
+        remainingTokens: 8000,
+      });
+      return undefined;
+    }
     record?.({
-      status: 400,
-      failure: "invalid-ranking",
-      promptTokens: 0,
-      completionTokens: 0,
+      status: 200,
+      promptTokens: 500,
+      completionTokens: 200,
       tokenLimit: 8000,
-      remainingTokens: 8000,
+      remainingTokens: 7300,
     });
-    return undefined;
+    return {
+      scores: prompt.places.slice(0, Math.min(8, prompt.places.length)).map((p) => ({
+        id: p.id,
+        period: p.period,
+        ratings: prompt.interests.map(() => 8),
+        reason: "Phù hợp",
+      })),
+    };
   });
   const appFail = await makeApp();
   const failOwner = await appFail.join();
@@ -171,13 +189,14 @@ it("enforces read-only Bearer auth, computes 8 metrics and SLOs, fires correlate
   const failRunId = failOpen.headers["x-planner-run-id"] as string;
   expect(failOpen.json().warning).toBe("REPAIRS");
 
-  // 5. Time limit stop.
+  // 5. Time limit stop (agent confirm enforces the 90s shared clock).
+  exhaustRepairs = false;
   let now = Date.parse("2026-12-24T10:00:00Z");
   vi.spyOn(Date, "now").mockImplementation(() => now);
-  const timeoutOpen = await appFail.post("manual", { ...trip, end: "18:00" }, failOwner.cookie);
+  const timeoutOpen = await appFail.post("propose", trip, failOwner.cookie);
   const timeoutDraft = timeoutOpen.json().draft;
   now += 90000;
-  await appFail.post("confirm", { draft: timeoutDraft, places: ["p001"] }, failOwner.cookie);
+  await appFail.post("confirm", { draft: timeoutDraft, pins: [], remove: [] }, failOwner.cookie);
 
   // Summary on appWithAgent covers agent + recovered repair + blocked HOURS + valid Save.
   const summaryRes = await appWithAgent.app.inject({

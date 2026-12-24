@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-67 · Read-only observability dashboard, SLOs and alert engine · 24 December 2026
+
+**Tool.** Antigravity assistant with local Fastify/Vitest tests and Next.js build checks (no live model calls or paid services).
+
+**Changed.** Added PostgreSQL persistence tables (`planner_telemetry`, `planner_alerts`) in [database.ts](apps/api/src/planner/database.ts), pure aggregation + SLO + alert engine + read-only Bearer-authenticated API in [observability.ts](apps/api/src/planner/observability.ts), wiring in [app.ts](apps/api/src/app.ts) and [routes.ts](apps/api/src/planner/routes.ts), `GET`-only proxy in [observability/[...path].ts](apps/web/pages/api/observability/[...path].ts), dashboard UI in [quan-sat/page.tsx](apps/web/app/quan-sat/page.tsx), blank env declarations in [.env.example](.env.example), and [KAN-67.md](docs/PA5/KAN-67.md).
+
+**Rejected.** Declined enabling any paid SaaS monitoring tool or automatic paid fallback (budget is zero), avoided reading `OBSERVABILITY_TOKEN` in Next.js or embedding it in the browser bundle, and used `window.location.search` inside `useEffect` instead of un-suspensed `useSearchParams()` so static Next.js production builds remain clean. Live deployment URL, production alert timestamp, and live Groq per-plan cost remain pending deployment.
+
 ## KAN-64 · Structured run-ID observability traces · 24 December 2026
 
 **Tool.** Antigravity assistant with local Fastify/Vitest tests and mocked Groq provider callbacks (no live model calls).
