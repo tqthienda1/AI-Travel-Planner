@@ -22,7 +22,7 @@ import {
 import { configureGroq, configuredGroqModelName, liveWeather, type GroqCall } from "./provider.js";
 import { MAX_STOPS, webHoliday } from "@ai-travel-planner/shared";
 
-import { openDatabase, type Member, type Group } from "./database.js";
+import { openDatabase, type Database, type Member, type Group } from "./database.js";
 import { sessionKey, authRoutes } from "./auth.js";
 import type { SendMail } from "./mail.js";
 import { ExpiringMap } from "./limits.js";
@@ -115,10 +115,14 @@ export async function plannerRoutes(
     databaseUrl: string | undefined;
     sendMail: SendMail | undefined;
     observability?: ObservabilitySink;
+    onDatabaseReady?: (db: Database) => void;
   },
 ) {
   const db = options.databaseUrl ? await openDatabase(options.databaseUrl) : undefined;
-  if (db) app.addHook("onClose", () => db.close());
+  if (db) {
+    options.onDatabaseReady?.(db);
+    app.addHook("onClose", () => db.close());
+  }
   const drafts = new ExpiringMap<{ invite: string; draft: Draft }>(500, 3600000);
   const cleanup = setInterval(() => drafts.prune(), 60000);
   cleanup.unref();
