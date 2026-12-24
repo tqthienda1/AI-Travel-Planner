@@ -6,6 +6,7 @@ import { propose, buildSchedule, type Candidate } from "./agent.js";
 import { retimeStops } from "./day.js";
 import { manualConflict, manualPlaces, manualStops } from "./manual.js";
 import { traceStage, WebRun } from "./trace.js";
+import { stopReports } from "./stop-reports.js";
 import {
   inputs,
   money,
@@ -76,6 +77,7 @@ function withLegs(plan: Group["saved"][number]) {
     draft: plan.draft,
     date: plan.date,
     version: plan.constraints ? plan.version : undefined,
+    runId: plan.runLog?.runId,
     stops: plan.stops,
     total: plan.total,
     perPerson: plan.perPerson,
@@ -200,6 +202,8 @@ export async function plannerRoutes(
     if (session === "UNVERIFIED") return fail(403, session);
     const { group, user } = session;
     if (action === "state" || action === "home") return state(session);
+    if (action === "report-stop" || action === "stop-reports" || action === "run-log")
+      return stopReports(action, req, reply, group, token, db);
     if (action === "cap") {
       const parsed = profile.safeParse(req.body);
       if (!parsed.success)
@@ -493,6 +497,7 @@ export async function plannerRoutes(
       draft: key,
       date: trip.date,
       version: 1,
+      runLog: run.snapshot(),
       constraints: { origin: trip.origin, start: trip.start, end: trip.end, budget: trip.budget },
       stops,
       perPerson: report.perPerson,

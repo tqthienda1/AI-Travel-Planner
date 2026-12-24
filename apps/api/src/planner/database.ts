@@ -5,6 +5,7 @@ import { parseEnv } from "node:util";
 import postgres from "postgres";
 import type { Stop } from "./catalog.js";
 import { community, createCommunity } from "./community.js";
+import type { StopReport, SavedRun } from "@ai-travel-planner/shared";
 
 export type Member = { member: string; cap: number | null; interests: string[] };
 export type Saved = {
@@ -12,6 +13,7 @@ export type Saved = {
   date: string;
   // Plans saved before KAN-68 lack the information needed to revalidate edits.
   version?: number;
+  runLog?: SavedRun;
   constraints?: { origin: string; start: string; end: string; budget: number };
   stops: Stop[];
   perPerson: number[];
@@ -21,6 +23,7 @@ export type Group = {
   invite: string;
   members: Member[];
   saved: Saved[];
+  reports?: StopReport[];
   budget?: number;
   revision?: number;
 };
@@ -95,6 +98,20 @@ export async function openDatabase(url: string) {
       )`;
       await tx`create index if not exists planner_saved_by_group on planner_saved(invite,saved_at)`;
       await createCommunity(tx);
+      await tx`create table if not exists planner_stop_reports (
+        id uuid not null unique, draft uuid not null references planner_saved(draft) on delete cascade,
+        version integer not null, place text not null, reason text not null,
+        reported_at timestamptz not null,
+        primary key(draft,version,place,reason)
+      )`;
+      // Also upgrade tables created before these checks were introduced.
+      const checks = await tx<{ conname: string }[]>`select conname from pg_constraint
+        where conrelid='planner_stop_reports'::regclass and contype='c'`;
+      if (!checks.some((c) => c.conname === "planner_stop_reports_version_check"))
+        await tx`alter table planner_stop_reports add constraint planner_stop_reports_version_check check(version>=0)`;
+      if (!checks.some((c) => c.conname === "planner_stop_reports_reason_check"))
+        await tx`alter table planner_stop_reports add constraint planner_stop_reports_reason_check
+          check(reason in ('closed','wrong_price','too_far','poor_fit'))`;
     });
   } catch (error) {
     await sql.end();
@@ -224,6 +241,38 @@ export async function openDatabase(url: string) {
           await tx`update planner_groups set revision=revision+1 where invite=${group.invite}`;
         }
         await tx`update planner_sessions set invite=${group.invite} where digest=${digest}`;
+      });
+    },
+    async listReports(digest: string, invite: string, draft?: string) {
+      return sql<StopReport[]>`select r.id, r.draft, r.version, r.place, r.reason,
+        r.reported_at as "reportedAt", p.plan->>'date' as date, p.plan#>>'{runLog,runId}' as "runId"
+        from planner_stop_reports r join planner_saved p on p.draft=r.draft
+        join planner_sessions s on s.invite=p.invite and s.digest=${digest} and s.expires_at>now()
+        where p.invite=${invite} ${draft ? sql`and p.draft=${draft}` : sql``}
+        order by r.reported_at desc,r.id`;
+    },
+    async addReport(digest: string, invite: string, entry: StopReport) {
+      return sql.begin(async (tx) => {
+        // A concurrent edit or group switch must not redirect a report.
+        const [current] =
+          await tx`select p.plan from planner_saved p join planner_sessions s on s.invite=p.invite
+          where s.digest=${digest} and s.expires_at>now() and p.invite=${invite} and p.draft=${entry.draft}
+          for share of s,p`;
+        if (!current) return "PRIVATE" as const;
+        if ((current.plan.constraints ? (current.plan.version ?? 0) : 0) !== entry.version)
+          return "REPORT_STALE" as const;
+        const { id, draft, version, place, reason, reportedAt } = entry;
+        const [inserted] =
+          await tx`insert into planner_stop_reports(id,draft,version,place,reason,reported_at)
+          values(${id},${draft},${version},${place},${reason},${reportedAt})
+          on conflict(draft,version,place,reason) do nothing returning id`;
+        if (inserted) return entry;
+        const [existing] = await tx<
+          { id: string; reportedAt: Date }[]
+        >`select id,reported_at as "reportedAt"
+          from planner_stop_reports where draft=${draft} and version=${version} and place=${place} and reason=${reason}`;
+        if (!existing) throw new Error("Could not resolve duplicate stop report.");
+        return { ...entry, id: existing.id, reportedAt: existing.reportedAt.toISOString() };
       });
     },
     async load(digest: string) {

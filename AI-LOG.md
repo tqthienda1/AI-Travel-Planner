@@ -1,5 +1,21 @@
 # AI assistance log
 
+## KAN-71 · Report dialog review · 24 December 2026
+
+**Tool.** Codex with React rendering, simulated dialog events and disposable PostgreSQL 17.
+
+**Changed.** Locked report actions during calendar work, refreshed group state after a stale submission, and scoped confirmation feedback to the immediate list visit. Added database checks and a group-switch regression. See [review evidence](docs/evidence/KAN-71.md#review-follow-up).
+
+**Rejected.** Previously a missing session-to-plan match was classified as a stale version. A queued group switch in PostgreSQL reproduced REPORT_STALE after access had been lost. The transaction now returns PRIVATE in this case. A stale report requires an explicit new submission after refresh.
+
+## KAN-71 · Stop reports · 24 December 2026
+
+**Tool.** Codex with Fastify, React server rendering and disposable PostgreSQL 17. No live model calls.
+
+**Changed.** Linked four stop-report reasons to saved runs. Added the group report list, a safe run summary and reverse lookup. The [evidence](docs/evidence/KAN-71.md) covers concurrent submission, switching groups, editing and restarting the API.
+
+**Rejected.** Matching by date and place can mix two trips. A regression checks two runs on the same day at the same stop. The backend uses the original run ID and omits private model inputs. Older schedules explicitly show when a run log is unavailable.
+
 ## KAN-68 · Shared editor review · 24 December 2026
 
 **Tool.** Codex with a disposable PostgreSQL 17 instance and local tests.
