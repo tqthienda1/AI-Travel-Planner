@@ -4,6 +4,26 @@ import { SiteHeader } from "../chrome";
 import { useAccount } from "../account";
 import "./community.css";
 
+const topicLabels: Record<string, string> = {
+  architecture: "Kiến trúc",
+  art: "Nghệ thuật",
+  cafe: "Cà phê",
+  culture: "Văn hóa",
+  entertainment: "Giải trí",
+  family: "Gia đình",
+  food: "Ẩm thực",
+  history: "Lịch sử",
+  local_life: "Đời sống địa phương",
+  music: "Âm nhạc",
+  nature: "Thiên nhiên",
+  nightlife: "Về đêm",
+  photography: "Chụp ảnh",
+  religion: "Tôn giáo",
+  shopping: "Mua sắm",
+  street_food: "Ẩm thực đường phố",
+  view: "Ngắm cảnh",
+};
+
 type Entry = { id: string; body: string; author: string };
 type Feed = {
   alias: string;
@@ -129,7 +149,7 @@ function Board() {
                 value={tag}
                 defaultChecked={feed.tags.includes(tag)}
               />{" "}
-              {tag}
+              {topicLabels[tag] ?? tag}
             </label>
           ))}
           <button type="submit">{feed.tags.length ? "Lưu sở thích" : "Tham gia ghép đôi"}</button>

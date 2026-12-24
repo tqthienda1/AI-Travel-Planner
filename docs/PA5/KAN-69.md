@@ -4,6 +4,10 @@ The public [community page](https://ai-travel-planner-pa3-hcmus.onrender.com/con
 
 ## Reproduce
 
+### Chromium evidence on 24 December 2026
+
+Four isolated browser contexts signed in through the production Next.js build served on loopback with Fastify and PostgreSQL 17. The [two travelers](69-travelers.png) shared a history interest, matched at 100%, and interacted with a moment. The [business queue](69-business.png) and [admin screen](69-admin.png) show the pending ad. A traveler reload found zero matching ads until approval. After approval the traveler reported and blocked the peer. [The remaining feed](69-blocked.png) shows the approved ad without the blocked post or match.
+
 Use a fresh disposable PostgreSQL 17 container on loopback port 55493 with a local test login. The [integration script](../../apps/api/tests/community.integration.mjs) creates a unique database for each run. Discard the container after testing.
 
 ```sh
