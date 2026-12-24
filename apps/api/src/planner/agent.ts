@@ -43,6 +43,7 @@ export class Run {
   started = Date.now();
   prompts: Prompt[] = [];
   repairs = 0;
+  protected lastToolValid = true;
   remaining() {
     return 90000 - (Date.now() - this.started);
   }
@@ -64,13 +65,19 @@ export class Run {
     return true;
   }
   tool<T>(tool: keyof typeof tools, args: unknown, read: () => T) {
-    if (!this.active(1)) return;
+    if (!this.active(1)) {
+      this.lastToolValid = false;
+      return;
+    }
     if (typeof tool !== "string" || !Object.hasOwn(tools, tool)) {
+      this.lastToolValid = false;
       this.warning = "SCHEMA";
       return;
     }
     this.log.push({ tool, args, seq: this.log.length + 1 });
-    if (!tools[tool].safeParse(args).success) return;
+    const valid = tools[tool].safeParse(args).success;
+    this.lastToolValid = valid;
+    if (!valid) return;
     return read();
   }
 }

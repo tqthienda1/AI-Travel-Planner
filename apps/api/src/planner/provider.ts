@@ -25,6 +25,11 @@ export function configuredModel(record?: Recorder): Model | undefined {
   return configureGroq()?.(record);
 }
 
+export function configuredGroqModelName(): string | null {
+  if (process.env.NODE_ENV === "test" || process.env.ATP_LIVE_MODEL !== "1") return null;
+  return process.env.GROQ_MODEL?.trim() || null;
+}
+
 // Validate configuration once at startup. Each request gets its own observer.
 export function configureGroq() {
   if (process.env.NODE_ENV === "test" || process.env.ATP_LIVE_MODEL !== "1") return;
