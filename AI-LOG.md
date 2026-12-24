@@ -8,6 +8,26 @@
 
 **Rejected.** The initial parser accepted an inconsistent confirmation marked HTTP 422 with a successful outcome. The regression at `bd787a8` exposed it. The parser now requires a successful HTTP status, valid outcome and validation, and no warning or errors. Only a human on the deployment can supply the real comparison.
 
+## KAN-67 · Read-only observability dashboard, SLOs and alert engine · 24 December 2026
+
+**Tool.** Antigravity assistant with local Fastify/Vitest tests and Next.js build checks (no live model calls or paid services).
+
+**Changed.** Added PostgreSQL persistence tables (`planner_telemetry`, `planner_alerts`) in [database.ts](apps/api/src/planner/database.ts), pure aggregation + SLO + alert engine + read-only Bearer-authenticated API in [observability.ts](apps/api/src/planner/observability.ts), wiring in [app.ts](apps/api/src/app.ts) and [routes.ts](apps/api/src/planner/routes.ts), `GET`-only proxy in [observability/[...path].ts](apps/web/pages/api/observability/[...path].ts), dashboard UI in [quan-sat/page.tsx](apps/web/app/quan-sat/page.tsx), blank env declarations in [.env.example](.env.example), and [KAN-67.md](docs/PA5/KAN-67.md).
+
+**Rejected.** Declined enabling any paid SaaS monitoring tool or automatic paid fallback (budget is zero), avoided reading `OBSERVABILITY_TOKEN` in Next.js or embedding it in the browser bundle, and used `window.location.search` inside `useEffect` instead of un-suspensed `useSearchParams()` so static Next.js production builds remain clean. Live deployment URL, production alert timestamp, and live Groq per-plan cost remain pending deployment.
+
+## KAN-64 · Structured run-ID observability traces · 24 December 2026
+
+**Tool.** Antigravity assistant with local Fastify/Vitest tests and mocked Groq provider callbacks (no live model calls).
+
+**Changed.** Added companion structured events (`planner.tool`, `planner.model`, `planner.repair`, `planner.run_event`) with `service: "ai-travel-planner-api"` and the existing server-generated `runId`, plus `lastToolValid` schema tracking in [agent.ts](apps/api/src/planner/agent.ts), `configuredGroqModelName()` in [provider.ts](apps/api/src/planner/provider.ts), telemetry models and `ObservabilitySink` in [trace.ts](apps/api/src/planner/trace.ts), and model-call wrapping in [routes.ts](apps/api/src/planner/routes.ts). Documented the contract in [KAN-64.md](docs/PA5/KAN-64.md).
+
+**Rejected.** Avoided adding `service` to Fastify's global Pino base object or mutating `planner.trace`, `planner.ranking`, or `GroqCall` keys, because Long's `KAN-73` parser (`scripts/pa5/study.mjs`) strictly allowlists `planner.trace` and `planner.ranking` keys and `groq.test.ts` asserts exact `GroqCall` payloads. Distinguished recovered repairs from exhausted `REPAIRS` limits (`KAN-72` follow-up) without logging prompts, arguments, or PII.
+
+## PA5 KAN-72 · Ranking incident
+
+Codex checked three GitHub Actions run records against commit timestamps and reran 15 offline tests for the [post-mortem](docs/postmortem/2026-12-17-ranking-repairs.md). We used the measured CI interval and rejected an inference about live downtime or human response time. The production alert remains a proposal.
+
 ## KAN-71 · Report dialog review · 24 December 2026
 
 **Tool.** Codex with React rendering, simulated dialog events and disposable PostgreSQL 17.
@@ -39,6 +59,12 @@
 **Changed.** Added versioned group edits, preview, conflict comparison and explicit reload. Reused the stop controls and backend validator. [Evidence](docs/evidence/KAN-68.md) covers the two-writer race, group caps and restart.
 
 **Rejected.** An initial conditional schema selection left stops typed as unknown. TypeScript caught this in routes.ts. A discriminated action schema now narrows each validated body. The design also avoids guessing missing constraints for older plans. Browser and public deployment checks remain outstanding.
+
+## PA5 KAN-69 · Community roles
+
+During browser review Codex found oversized checkboxes and untranslated interest tags, corrected both and reran four Chromium logins. With explicit approval we backed up the original two local commits outside Git and changed the URL initialization in the failing fixture commit. The implementation tree stayed identical. The full history scan passed without scanner changes. We kept the stop-report migration during integration.
+
+Codex implemented account aliases, an opt-in interest matcher, posts and ad moderation. We rejected browser-supplied roles and sending social text to the planner. Four fixture accounts passed the [PostgreSQL integration checks](docs/PA5/KAN-69.md). The scanner flagged the first test's password-free loopback URL because of its variable name. The current fixture creates a separate database per run. We kept the scanner rules intact.
 
 ## KAN-65 · Review follow-up · 24 December 2026
 
@@ -682,3 +708,9 @@ Date: 2026-11-25 to 2026-11-26 (GMT+7). Owner: Thịnh Nguyễn Đặng Đức.
 ## Remaining evidence
 
 - Final team sign-off on `SELF_ASSESSMENT_REPORT.md`, final `pa2` tag on `main` + green tag CI run, and external redacted Groq Free Plan dashboard evidence if available.
+
+## PA5 KAN-66 · Private visits
+
+Codex integrated the latest route changes while preserving stop reports and exercised a real Chromium sign-in against disposable PostgreSQL. The browser confirmed persisted preferences, a 403 before check-in, all five ratings and the visited map. Local screenshots are labeled separately from public observations.
+
+Codex added account-scoped PostgreSQL visits, a journal, map and review tests. The first API regression failed on the unknown venue. Filtering the source catalog broke candidate-eligibility.test.ts, so we kept source records and filtered candidates only. Local pnpm check and a PostgreSQL 17 reconnect passed. [Public checks and release gaps](docs/PA5/KAN-66.md).
