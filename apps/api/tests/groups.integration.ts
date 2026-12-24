@@ -142,7 +142,50 @@ test("four verified members keep their caps and shared budget across rejoin and 
       }
     }
     const sql = postgres(target.href, { max: 1 });
+    async function waitForWriters(tx: postgres.TransactionSql, count: number) {
+      for (let i = 0; i < 200; i++) {
+        await tx`select pg_stat_clear_snapshot()`;
+        const [row] = await tx`select count(*)::int as waiting from pg_stat_activity
+                where datname=current_database() and cardinality(pg_blocking_pids(pid))>0`;
+        if (row?.waiting >= count) return;
+        await wait(25);
+      }
+      assert.fail("Group writers did not reach the lock");
+    }
     try {
+      await t.test("a session switching groups during report submission loses access", async () => {
+        const queued = await sql.begin(async (tx) => {
+          await tx`select invite from planner_sessions where invite=${invite} for update`;
+          const switched = guest("home");
+          await waitForWriters(tx, 1);
+          const posted = guest("report-stop", { ...reportBody, version: 2, reason: "closed" }, 403);
+          await waitForWriters(tx, 2);
+          return { switched, posted };
+        });
+        await queued.switched;
+        const denied = await queued.posted;
+        await guest("session", { invite });
+        assert.deepEqual(denied.errors, ["PRIVATE"]);
+        assert.deepEqual(await owner("stop-reports"), [report]);
+      });
+      await t.test(
+        "PostgreSQL rejects unsupported reasons and negative report versions",
+        async () => {
+          for (const [version, reason] of [
+            [-1, "closed"],
+            [1, "other"],
+          ] as const) {
+            await assert.rejects(
+              sql.begin(async (tx) => {
+                await tx`insert into planner_stop_reports(id,draft,version,place,reason,reported_at)
+                  values(${randomUUID()},${draft},${version},'p001',${reason},now())`;
+                throw new Error("Invalid report accepted");
+              }),
+              { code: "23514" },
+            );
+          }
+        },
+      );
       await t.test(
         "a cap update queued before an edit rejects the stale group snapshot and allows rechecking",
         async () => {
@@ -156,20 +199,10 @@ test("four verified members keep their caps and shared budget across rejoin and 
           // revision. Queue the cap writer first and observe each lock wait.
           const queued = await sql.begin(async (tx) => {
             await tx`select revision from planner_groups where invite=${invite} for update`;
-            async function waitForWriters(count: number) {
-              for (let i = 0; i < 200; i++) {
-                await tx`select pg_stat_clear_snapshot()`;
-                const [row] = await tx`select count(*)::int as waiting from pg_stat_activity
-                where datname=current_database() and cardinality(pg_blocking_pids(pid))>0`;
-                if (row?.waiting >= count) return;
-                await wait(25);
-              }
-              assert.fail("Group writers did not reach the lock");
-            }
             const cap = guest("cap", { member: guestId, cap: 50000 });
-            await waitForWriters(1);
+            await waitForWriters(tx, 1);
             const save = owner("edit-save", local, [200, 409]);
-            await waitForWriters(2);
+            await waitForWriters(tx, 2);
             return { cap, save };
           });
           await queued.cap;
