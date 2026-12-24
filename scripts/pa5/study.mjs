@@ -129,6 +129,8 @@ export function measure(entries, mode) {
     start?.stage === first &&
       start.outcome === "ok" &&
       start.status === 200 &&
+      !start.warning &&
+      start.errors.length === 0 &&
       trace.filter((e) => e.row.stage === first).length === 1,
     "Missing successful opening or wrong mode.",
   );
@@ -164,7 +166,13 @@ export function measure(entries, mode) {
   const through = trace.slice(0, trace.indexOf(saves[0]) + 1);
   check(
     through.some(
-      ({ row: r }) => r.stage === "confirm" && r.outcome === "ok" && r.validation === "passed",
+      ({ row: r }) =>
+        r.stage === "confirm" &&
+        r.status === 200 &&
+        r.outcome === "ok" &&
+        r.validation === "passed" &&
+        !r.warning &&
+        !r.errors.length,
     ),
     "Missing confirmation.",
   );

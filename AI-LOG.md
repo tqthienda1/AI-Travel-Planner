@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-73 · Measurement preparation · 24 December 2026
+
+**Tool.** Codex with local Fastify, Vitest and a mock ranking provider. The [ten requests](scripts/pa5/requests.json) were authored for the group. The [protocol](docs/manual-vs-agent.md) has no human results yet.
+
+**Changed.** Built a local measurement runner with alternating modes, prefilled links, per-request prior exposure, run IDs, raw log import and an English report export. The [tests](apps/api/tests/pa5-measurement.test.ts) exercise local feasibility, trace parsing, replay rejection and the median threshold. The offline feasibility test reuses stops to establish that each request can be saved. Its timings are excluded.
+
+**Rejected.** The initial parser accepted an inconsistent confirmation marked HTTP 422 with a successful outcome. The regression at `bd787a8` exposed it. The parser now requires a successful HTTP status, valid outcome and validation, and no warning or errors. Only a human on the deployment can supply the real comparison.
+
 ## KAN-71 · Report dialog review · 24 December 2026
 
 **Tool.** Codex with React rendering, simulated dialog events and disposable PostgreSQL 17.
