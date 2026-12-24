@@ -1,5 +1,13 @@
 # AI assistance log
 
+## KAN-66 · Public visit map recovery · 24 December 2026
+
+**Tool.** Codex checked the Render deployment at f2f20d6 through Chrome and two verified test sessions. No model was called by these checks.
+
+**Changed.** [VisitMap](apps/web/app/visit-map.tsx) positions the selected place over the visible OpenStreetMap tiles and credits the contributors. Requests send the site origin as the referrer. An external map link opens the selected coordinates only on click. [Tests](apps/web/tests/visit-map.test.ts) cover a tile boundary, mobile and desktop coverage, and the map label. See [deployment evidence](docs/PA5/KAN-66.md#public-recheck).
+
+**Rejected.** A successful journal response and a named iframe did not establish that the map was visible. Chrome showed a connection reset inside the frame. Direct requests to the embed host also failed. We replaced that dependency and kept the original rating and check-in rules.
+
 ## KAN-70 · PA5 release version SHA, ACCESS.md hygiene and rollback prep · 24 December 2026
 
 **Tool.** Antigravity assistant with local Fastify/Vitest tests and Next.js build checks (no live deployment, tag push, or live account edits).
