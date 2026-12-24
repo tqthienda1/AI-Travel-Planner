@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "./ui-icon";
 import { AccountButton } from "./account";
+import { FooterVersion } from "./footer-version";
 
 export function SiteHeader() {
   return (
@@ -45,6 +46,7 @@ export function SiteFooter() {
         </a>
         <Link href="/nguon-anh">Tác giả ảnh</Link>
         <Link href="/cong-dong">Cộng đồng</Link>
+        <FooterVersion />
       </div>
     </footer>
   );
