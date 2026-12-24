@@ -16,6 +16,7 @@ import { SiteHeader } from "../../chrome";
 import { Icon } from "../../ui-icon";
 import { PhotoCredit } from "../photo-credit";
 import styles from "./photo.module.css";
+import { Visits } from "../../visits";
 
 const days = [
   ["mon", "Thứ hai"],
@@ -192,6 +193,7 @@ export default async function PlaceDetail({
             {place.opening_hours_note && <p>{place.opening_hours_note}</p>}
           </section>
         </div>
+        <Visits detail places={[{ place: id, name: place.name, lat: place.lat, lon: place.lon }]} />
       </main>
     </>
   );
