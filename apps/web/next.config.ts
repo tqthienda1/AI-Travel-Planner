@@ -13,6 +13,10 @@ const config: NextConfig = {
   async rewrites() {
     return [
       {
+        source: "/version",
+        destination: "/api/version",
+      },
+      {
         source: "/planner/:action",
         destination: "/api/planner/:action",
       },
