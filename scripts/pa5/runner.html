@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>PA5 · Đo thời gian lập lịch</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173e35;background:#f6f5ef;font:15px/1.55 "Segoe UI",sans-serif}
+header{background:#143e34;color:#fff;padding:28px max(5vw,calc((100vw - 1130px)/2))}
+header small{color:#b9e0c5;letter-spacing:.16em;font-weight:700}header p{color:#dbe9e1;margin:6px 0}
+main{max-width:1180px;margin:auto;padding:24px}h1,h2,h3,p{margin:0 0 12px}h1,h2{font:500 clamp(28px,4vw,44px)/1.2 Georgia,serif}h2{font-size:28px}
+p,summary,small{color:#45635b}button,.link,input,select,textarea{font:inherit;border-radius:9px;padding:10px 12px}
+input,select,textarea{color:#163c32;width:100%;border:1px solid #bacac1;background:#fff;min-width:0}input[type=file]{padding:7px}textarea{resize:vertical}
+button,.link{display:inline-block;color:#fff;background:#185d48;font-weight:600;border:1px solid transparent;text-decoration:none;cursor:pointer}
+button:hover,.link:hover{background:#134635}button:disabled{opacity:.52;cursor:default}.outline{background:white;color:#184d3b;border-color:#b4c9bc}.outline:hover{background:#e7f1ea}
+label{display:block;font-size:14px;font-weight:600}label>*{margin-top:5px;font-weight:400}summary{cursor:pointer;font-weight:650}
+.card{border:1px solid #d6dfd5;background:#fff;border-radius:16px;padding:22px;margin-bottom:16px}
+.grid,.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.grid{grid-template-columns:240px minmax(0,1fr);gap:22px}nav{display:grid;gap:5px}nav button{padding:10px 13px;display:flex;justify-content:space-between;align-items:center;font-variant-numeric:tabular-nums}
+nav button[aria-current=true]{background:#184d3b;color:#fff}#count{font-weight:700;color:#e4f1a6}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+#facts{font-size:17px;font-weight:600;color:#a54518;margin-top:2px}.muted{font-size:13px;color:#537368}
+.mode{border-top:3px solid #ba6035;padding:14px 0}.mode+ .mode{border-color:#498068}
+.mode input{font:13px/1.6 Consolas,monospace}a.link{margin-bottom:10px}output{display:block;overflow-wrap:anywhere;margin-top:6px;font-size:14px}
+#message,.bad{color:#9b331c}.good{color:#216142}#result{font-weight:600}.tools{justify-content:flex-start;margin:14px 0 0}
+details ol{padding-left:22px}li{margin-bottom:8px}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;text-align:left}
+th,td{padding:8px 10px;border-bottom:1px solid #e0e8e2}th{white-space:nowrap}
+@media(max-width:780px){main{padding:13px}.card{padding:16px}.grid,.pair{grid-template-columns:1fr}nav{grid-template-columns:repeat(5,1fr)}nav button{padding:8px 4px;display:grid;justify-content:center;font-size:13px}h2{font-size:23px}}
+</style>
+<header><small>AI TRAVEL PLANNER　 /　 PA5　 /　 C4</small><div class="row"><h1>Đo thời gian lập lịch</h1><div id="count">0 / 20 lượt</div></div>
+<p>10 yêu cầu · 2 chế độ · 1 người thực hiện. Giờ đo lấy từ máy chủ.</p></header>
+<main>
+<details class="card" open><summary>Trước khi bắt đầu</summary>
+<ol>
+<li>Dùng bản HTTPS đã có Thủ công, Groq AI và Nhật ký lượt chạy. Kiểm tra quyền đọc log của dịch vụ. Chỉ chạy khi nhóm đã được phép dùng model. Công cụ này không tự gọi API.</li>
+<li>Dùng một người lập lịch. C01–C05 dùng nhóm một người. Trước C06, mời thêm một thành viên. Mỗi người chọn sở thích <b>Ẩm thực và Cà phê</b>, để trống hạn mức cá nhân. Không đổi hồ sơ giữa hai lượt.</li>
+<li>Trước mỗi cặp, ghi nhận đã xem đề chưa. Mở từng lượt theo thứ tự. Liên kết điền sẵn ngày, giờ, điểm đầu và tổng tiền. Tự chọn chế độ, số điểm và kiểm tra lại thông tin.</li>
+<li>Agent phải hiện <b>Groq AI</b>. Chọn 3 điểm, xác nhận địa điểm rồi xem lại lịch. Thủ công tự chọn 3 điểm khác nhau. Mỗi người chọn một món hoặc vé tại từng điểm. Cả hai chế độ đều phải lưu thành công. Không dùng đồng hồ ngoài.</li>
+<li>Sau Save, mở <b>Nhật ký lượt chạy</b> rồi chép mã vào đúng ô. Có thể lấy mã từ header x-planner-run-id. Nếu một lượt thất bại, ghi lại nguyên nhân riêng và đo lại cả cặp theo đúng thứ tự. Đừng chọn lượt theo tốc độ.</li>
+<li>Nhập các dòng JSON gốc planner.trace và planner.ranking từ log deployment ở cuối trang. Không nhập thông tin đăng nhập, token hay tệp .env. Xuất bản nháp sau từng cặp. Tên và ghi chú sẽ xuất hiện trong báo cáo công khai.</li>
+</ol></details>
+<section class="card"><div class="pair">
+<label>Người thực hiện<input id="tester" maxlength="90" autocomplete="off" placeholder="Họ tên dùng trong báo cáo"></label>
+<label>Địa chỉ deployment HTTPS<input id="origin" type="url" autocomplete="off"><small>Kiểm tra lại URL trước khi đo. Bản mặc định là địa chỉ cũ của PA4.</small></label>
+</div>
+<div class="row tools"><button id="backup" class="outline">Tải bản nháp</button><button class="outline" id="restore">Mở bản nháp</button><input hidden type="file" id="sessionFile" accept=".json"><span class="muted" id="storage">Dữ liệu chỉ nằm trên máy này.</span></div></section>
+<div class="grid"><nav id="nav" aria-label="Chọn yêu cầu"></nav>
+<section class="card"><div class="row"><h2 id="title"></h2><small id="group"></small></div>
+<label>Trước khi bắt đầu cặp này, bạn đã xem yêu cầu này chưa?
+<select id="seen"><option value="">Chọn câu trả lời</option><option value="yes">Đã xem</option><option value="no">Chưa xem</option></select></label>
+<p class="muted">Chọn để xem đề. Nếu đã đọc đề hoặc tập trước, chọn “Đã xem”.</p>
+<div id="brief" hidden><p id="facts"></p><p id="start"></p><output class="bad" id="linkError"></output>
+<div id="runs" class="pair"></div></div>
+<label>Ghi chú bằng tiếng Anh<textarea id="note" rows="2" maxlength="500" placeholder="Explain any slowdown or extra edits using the observed actions and events."></textarea></label>
+<p class="muted">Cần giải thích ít nhất một cặp Agent chậm hơn hoặc phải sửa nhiều hơn nếu có.</p>
+<div class="row"><button id="prev" class="outline">← Đề trước</button><button id="next">Đề kế tiếp →</button></div></section></div>
+<section class="card" id="evidence"><h2>Đối chiếu log</h2>
+<p>Chọn tất cả tệp log của đợt đo cùng lúc. Mỗi dòng chứa một đối tượng JSON gốc. Tệp mới thay thế bộ log vừa chọn. Log không lưu trong bản nháp.</p>
+<input id="logs" aria-label="Chọn tệp log" type="file" multiple>
+<details><summary>Hoặc dán các dòng JSON đã lọc</summary>
+<textarea id="pasted" aria-label="Dòng sự kiện máy chủ" rows="5" autocomplete="off" spellcheck="false" placeholder="Mỗi dòng một sự kiện planner.trace hoặc planner.ranking"></textarea>
+<button id="parse" class="outline">Đọc nội dung đã dán thay cho tệp</button></details>
+<output id="source"></output>
+<output id="message" role="alert"></output>
+<div class="scroll"><table><thead><tr><th>Đề</th><th>Thủ công (ms)</th><th>Agent (ms)</th><th>Tỷ số</th><th>Sửa (TC / AI)</th><th>Kiểm tra</th></tr></thead><tbody id="body"></tbody></table></div>
+<output id="result"></output>
+<label><input type="checkbox" id="attest" style="width:auto"> Tôi đã tự làm cả hai lượt trên deployment, kiểm tra đúng đề và nhóm cho từng mã, không dùng kết quả giả.</label>
+<div class="row tools"><button id="export" disabled>Tải manual-vs-agent.md</button><small>Kiểm tra nội dung trước khi đưa vào docs/</small></div>
+</section></main>
+<script type="module">
+/* STUDY */
+const cases=/* REQUESTS */[];
+/* RUNNER */
+</script></html>

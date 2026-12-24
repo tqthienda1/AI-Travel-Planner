@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { VisitMap } from "./visit-map";
 import { useAccount } from "./account";
 type Stop = { place: string; name: string; lat: number; lon: number };
 type Visit = { place: string; wish: boolean; visited: boolean; stars: number | null };
@@ -136,14 +137,7 @@ function Journal({ places, detail }: { places: Stop[]; detail: boolean }) {
           ) : (
             <strong>{current.name}</strong>
           )}
-          <iframe
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            title={`Bản đồ ${current.name}`}
-            width="100%"
-            height="320"
-            src={`https://www.openstreetmap.org/export/embed.html?bbox=${current.lon - 0.009},${current.lat - 0.006},${current.lon + 0.009},${current.lat + 0.006}&layer=mapnik&marker=${current.lat},${current.lon}`}
-          />
+          <VisitMap key={current.place} {...current} />
         </>
       )}
     </section>
