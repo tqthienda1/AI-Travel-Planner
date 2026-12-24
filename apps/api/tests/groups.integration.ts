@@ -102,6 +102,11 @@ test("four verified members keep their caps and shared budget across rejoin and 
     assert.deepEqual(report, repeated);
     assert.ok(report.runId);
     assert.equal(report.runId, initial.runId);
+    await guest("home");
+    assert.deepEqual(await guest("stop-reports"), []);
+    assert.deepEqual((await guest("run-log", { runId: report.runId }, 403)).errors, ["PRIVATE"]);
+    assert.deepEqual((await guest("report-stop", reportBody, 403)).errors, ["PRIVATE"]);
+    await guest("session", { invite });
     const edit = await guest("edit-open", { draft });
     assert.equal(edit.version, 1);
     const race = await Promise.all(
@@ -185,7 +190,7 @@ test("four verified members keep their caps and shared budget across rejoin and 
         for (const field of ["constraints", "version"]) {
           const legacy = randomUUID();
           await sql`insert into planner_saved(draft,invite,plan)
-            select ${legacy},invite,(plan - ${field}::text) || jsonb_build_object('draft',${legacy}::text)
+            select ${legacy},invite,(plan - ${field}::text - 'runLog') || jsonb_build_object('draft',${legacy}::text)
             from planner_saved where draft=${draft}`;
           for (const action of ["edit-open", "edit-review", "edit-save"]) {
             const body =
@@ -200,6 +205,13 @@ test("four verified members keep their caps and shared budget across rejoin and 
           assert.ok(entry);
           assert.equal(entry.version, undefined);
           assert.equal(entry.constraints, undefined);
+          const historical = await guest("report-stop", {
+            ...reportBody,
+            draft: legacy,
+            version: 0,
+          });
+          assert.equal(historical.runId, null);
+          assert.deepEqual((await owner("run-log", { runId: report.runId })).reports, [report]);
         }
       });
     } finally {

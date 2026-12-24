@@ -1,4 +1,5 @@
 export const messages: Record<string, string> = {
+  REPORT_STALE: "Lịch nhóm đã thay đổi. Mở lại Lịch đã lưu để báo lỗi ở phiên bản mới.",
   OFFLINE: "Không thể kết nối với máy chủ. Vui lòng thử lại.",
   CONFLICT:
     "Một thành viên khác đã lưu phiên bản mới. Thay đổi của bạn vẫn ở đây và chưa ghi đè lên lịch nhóm.",

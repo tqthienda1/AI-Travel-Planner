@@ -43,9 +43,9 @@ async function fixture(mode = "manual") {
       ...response.json<{ invite: string; member: string }>(),
     };
   }
-  const owner = await join(),
-    guest = await join(owner.invite),
-    outside = await join();
+  const owner = await join();
+  const guest = await join(owner.invite);
+  const outside = await join();
   const opened = await owner.post(mode, trip);
   const runId = opened.headers["x-planner-run-id"];
   const { draft } = opened.json();
@@ -102,6 +102,31 @@ it.each(["manual", "propose"])(
     expect(JSON.stringify(logged)).not.toContain(draft);
   },
 );
+
+it("separates two runs on the same date and keeps rejected validation codes on the right run", async () => {
+  const { owner, save, draft, report, runId, stops } = await fixture();
+  const invalid = await owner.post("save", {
+    draft,
+    stops: [{ ...stops[0], start: "01:00" }, stops[1]],
+  });
+  expect(invalid.statusCode).toBe(422);
+  await save();
+  const first = (await owner.post("report-stop", report)).json();
+  const next = await owner.post("manual", trip);
+  const nextDraft = next.json().draft;
+  const secondStops = (await owner.post("confirm", { draft: nextDraft, places: ["p001"] })).json()
+    .stops;
+  await owner.post("save", { draft: nextDraft, stops: secondStops });
+  const second = (await owner.post("report-stop", { ...report, draft: nextDraft })).json();
+  expect(second.runId).not.toBe(runId);
+  expect((await owner.post("stop-reports")).json()).toHaveLength(2);
+  const original = (await owner.post("run-log", { runId })).json();
+  expect(original.reports).toEqual([first]);
+  expect(original.run.blocked.HOURS).toBe(1);
+  const other = (await owner.post("run-log", { runId: second.runId })).json();
+  expect(other.reports).toEqual([second]);
+  expect(other.run.blocked).toEqual({});
+});
 
 it("blocks anonymous and cross-group reads and writes, including before Save", async () => {
   const { guest, outside, anonymous, runId, save, report } = await fixture();
