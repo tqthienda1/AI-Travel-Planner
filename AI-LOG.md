@@ -1,5 +1,9 @@
 # AI assistance log
 
+## PA5 KAN-72 · Ranking incident
+
+Codex checked three GitHub Actions run records against commit timestamps and reran 15 offline tests for the [post-mortem](docs/postmortem/2026-12-17-ranking-repairs.md). We used the measured CI interval and rejected an inference about live downtime or human response time. The production alert remains a proposal.
+
 ## KAN-68 · Shared editor review · 24 December 2026
 
 **Tool.** Codex with a disposable PostgreSQL 17 instance and local tests.
@@ -662,3 +666,9 @@ Date: 2026-11-25 to 2026-11-26 (GMT+7). Owner: Thịnh Nguyễn Đặng Đức.
 ## Remaining evidence
 
 - Final team sign-off on `SELF_ASSESSMENT_REPORT.md`, final `pa2` tag on `main` + green tag CI run, and external redacted Groq Free Plan dashboard evidence if available.
+
+## PA5 KAN-66 · Private visits
+
+Codex integrated the latest route changes while preserving stop reports and exercised a real Chromium sign-in against disposable PostgreSQL. The browser confirmed persisted preferences, a 403 before check-in, all five ratings and the visited map. Local screenshots are labeled separately from public observations.
+
+Codex added account-scoped PostgreSQL visits, a journal, map and review tests. The first API regression failed on the unknown venue. Filtering the source catalog broke candidate-eligibility.test.ts, so we kept source records and filtered candidates only. Local pnpm check and a PostgreSQL 17 reconnect passed. [Public checks and release gaps](docs/PA5/KAN-66.md).

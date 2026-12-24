@@ -4,6 +4,7 @@ import { AmountInput } from "../../amount-input";
 import { budgetPreview } from "./budget-preview";
 import { api, explain, messages, money } from "./planner-api";
 import { SharedEditor, type EditSession } from "./shared-editor";
+import { ReportDialog, type OpenReports } from "./stop-reports";
 import { Icon } from "../../ui-icon";
 import { OriginPicker } from "./origin-picker";
 import { ManualPicker, type ManualPlace } from "./manual-picker";
@@ -106,6 +107,7 @@ export function PlanFlow({
 }) {
   const [view, setView] = useState<ViewMode>("plan");
   const [editing, setEditing] = useState<{ plan: SavedPlan; initial: EditSession }>();
+  const [reportTarget, setReportTarget] = useState<Parameters<OpenReports>[0]>();
   const [modal, setModal] = useState<ModalKind>("");
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -285,6 +287,7 @@ export function PlanFlow({
   }
 
   function reset() {
+    setReportTarget(undefined);
     setCalendarDate(undefined);
     setSecondsLeft(0);
     setReview(undefined);
@@ -640,10 +643,12 @@ export function PlanFlow({
           {busyAction === "edit-open" && <output>Đang tải lịch nhóm…</output>}
           <SavedCalendar
             key={group.member}
+            onReports={setReportTarget}
             busy={busy}
             onEdit={(plan) =>
               perform("edit-open", async () => {
                 const initial = await api<EditSession>("edit-open", { draft: plan.draft });
+                setReportTarget(undefined);
                 setEditing({ plan, initial });
                 focusTop();
               })
@@ -660,6 +665,7 @@ export function PlanFlow({
           {stepper}
           <h2>Đã lưu lịch trình</h2>
           <p>Đã chia sẻ với nhóm.</p>
+          {error && !modal && <p role="alert">{error}</p>}
           <article className="saved">
             <div className="saved-head">
               <div>
@@ -668,7 +674,20 @@ export function PlanFlow({
               </div>
               <strong>{money(shared.total)}</strong>
             </div>
-            <SavedStops plan={shared} places={places} />
+            <SavedStops plan={shared} places={places} onReports={setReportTarget} busy={busy} />
+            {shared.runId && (
+              <button
+                type="button"
+                className="link-btn"
+                aria-haspopup="dialog"
+                disabled={busy}
+                onClick={() => {
+                  if (shared.runId) setReportTarget({ kind: "log", runId: shared.runId });
+                }}
+              >
+                Nhật ký lượt chạy
+              </button>
+            )}
             <small>
               {shared.perPerson.map((v, i) => `Người ${i + 1}: ${money(v)}`).join(" · ")}
             </small>
@@ -1373,6 +1392,16 @@ export function PlanFlow({
         </section>
       )}
 
+      {reportTarget && (
+        <ReportDialog
+          initial={reportTarget}
+          places={places}
+          onClose={(refresh) => {
+            setReportTarget(undefined);
+            if (refresh) void perform("refresh", loadGroup);
+          }}
+        />
+      )}
       <dialog
         ref={dialogRef}
         className="planner-dialog"
